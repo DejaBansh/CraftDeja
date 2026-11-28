@@ -1,5 +1,7 @@
 # CraftDeja — Testnachweise
 
+**Beta.28 veröffentlicht, 28.11.2026.** Tag v3.9.0-beta.28 auf 109064c9b521cb21d3ac4f48b5ee51abdd0d375b. [Workflow](https://github.com/DejaBansh/CraftDeja/actions/runs/46095301431) erfolgreich. [CurseForge-Datei 9861342](https://www.curseforge.com/wow/addons/craftdeja/files/9861342) für Forever 1.60.1, Beta. 706 Tests bestanden. Alle 89 Dateien im CDN-Paket per SHA256 mit dem Release-Dry-Run abgeglichen. Die öffentliche Hauptbeschreibung wird separat in der Author Console gepflegt.
+
 **Kochkunst 225 → 300, 28.11.2026.** Lokaler Build 3.9.0-beta.27 auf 776d0ce3b48a5c803fe22652a1b89ea21a79681f, Basis 2c50423. Release-Profil, WoWLua 706 bestanden, 0 fehlgeschlagen, 0 übersprungen. Bestandslücken, Teillieferung, fehlendes Angebot, Post, Bank, Kartenklick, Queststatus und neue Ranggrenze simuliert. Echter Kauf, Dialog und Rangbelohnung in Forever offen (COOK-6610). [Testbericht](reports/tests/20261128-024151-b65c86.zip) · [Quellprüfsummen](docs/evidence/beta27-cooking6610-manifest.json).
 
 **Release 3.9.0-beta.27, 24.11.2026.** Tag v3.9.0-beta.27 auf 8d66c68050882d99cc49c9cdc9c7a3f52aa06fbd. [GitHub Actions](https://github.com/DejaBansh/CraftDeja/actions/runs/45334384376) erfolgreich. [CurseForge-Datei 9786102](https://www.curseforge.com/wow/addons/craftdeja/files/9786102) für Forever 1.60.1, Beta. 689/0/0 im Release-Dry-Run, 89 Dateien im öffentlichen CDN-Paket einzeln per SHA256 abgeglichen. Hauptbeschreibung separat für die Author Console vorbereitet.
