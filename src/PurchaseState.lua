@@ -97,6 +97,18 @@ local function receipt(t,n,source)
     app.purchaseLog(source,t.id,n)
     if app.syncNativePurchaseQuantity then app.syncNativePurchaseQuantity(t.id)end
 end
+function app.beginAHItemPurchase(offer,need)
+    local batch=app.ahOrder
+    local row=batch and batch.rows[offer.id]
+    if not app.shoppingFresh()or app.purchasePending()or not row or row.remaining<need
+        or offer.cost>math.min(offer.quantity,need)*row.ceiling then return false end
+    local state=app.purchaseState()
+    state.sequence=state.sequence+1
+    state.transaction={nonce=state.sequence,id=offer.id,quantity=offer.quantity,cost=offer.cost,
+        auctionID=offer.auctionID,batch=batch.key,status='pending',applied=0,started=clock()}
+    app.purchaseLog('item_confirm_intent',offer.id,offer.quantity)
+    return true
+end
 function app.markAHConfirm(dialog)
     if not app.shoppingFresh()then app.flowLog('scan.confirm_blocked',{});return false end
     local q=dialog and dialog.craftDejaQuote;local t=app.purchaseState().transaction
@@ -110,6 +122,15 @@ end
 function app.purchaseSignal(event,id,quantity)
     local s=app.purchaseState();local t=s.transaction
     app.purchaseLog(event,id,quantity)
+    if event=='AUCTION_HOUSE_PURCHASE_COMPLETED'then
+        if t and t.auctionID==id and app.purchasePending()then
+            receipt(t,t.quantity-(t.applied or 0),'item_buyout_completed')
+            return true
+        end
+        return
+    end
+    -- A commodity signal cannot confirm or cancel a single-auction buyout.
+    if t and t.auctionID and (t.status=='pending'or t.status=='uncertain')then return end
     if event=='COMMODITY_PURCHASE_SUCCEEDED'then
         if t and not t.lostContext and (t.status=='pending'or t.status=='uncertain')then receipt(t,t.quantity-(t.applied or 0),'success_correlated')
         elseif t and t.status=='quoted'then t.earlySuccess=clock()end

@@ -1,5 +1,10 @@
 -- SPDX-License-Identifier: MIT
 local _,app=...
+local itemSearch
+local function sameItemKey(a,b)
+    return type(a)=='table'and type(b)=='table'and a.itemID==b.itemID and (a.itemLevel or 0)==(b.itemLevel or 0)
+        and (a.itemSuffix or 0)==(b.itemSuffix or 0) and (a.battlePetSpeciesID or 0)==(b.battlePetSpeciesID or 0)
+end
 local function clock()return app.try(GetTime)or app.try(time)or 0 end
 local words={en={auto_scan_button='Refresh prices',step_open_profession='Open your profession once so CraftDeja can read your recipes and skill.',step_auto_scanning='Full scan in progress. Wait for the results; your shopping plan will update automatically.',step_auto_scan='Prices are being refreshed automatically. Keep the auction house open.',step_auto_busy='Finish or close the Auctionator purchase dialog. The automatic scan will start afterwards.',step_auto_cooldown='Waiting for the auction-house scan cooldown. CraftDeja will retry automatically.',step_auto_unsupported='Automatic scan unavailable with this Auctionator version. Use its Scan button.',step_learn='Learn %s first. Open the recipe details to find its source.',ah_quantity_mismatch='Auctionator has not accepted the planned quantity or total. Purchase locked. Reload the offers.',ah_quantity_help='CraftDeja fills the planned quantity. Check the price and confirm the purchase yourself.'},de={auto_scan_button='Preise aktualisieren',step_open_profession='Öffne deinen Beruf einmal, damit CraftDeja Rezepte und Skill einlesen kann.',step_auto_scanning='Vollscan läuft. Warte auf das Ergebnis; dein Einkaufsplan wird danach automatisch aktualisiert.',step_auto_scan='Preise werden automatisch aktualisiert. Lass das Auktionshaus geöffnet.',step_auto_busy='Schließe zuerst den Auctionator-Kaufdialog ab. Danach startet der Scan automatisch.',step_auto_cooldown='Warte auf die AH-Scanfreigabe. CraftDeja versucht es automatisch erneut.',step_auto_unsupported='Automatischer Scan mit dieser Auctionator-Version nicht verfügbar. Nutze deren Scan-Knopf.',step_learn='Lerne zuerst %s. Die Rezeptdetails zeigen dir die Herkunft.',ah_quantity_mismatch='Auctionator hat Planmenge oder Gesamtpreis nicht übernommen. Kauf gesperrt. Angebote neu laden.',ah_quantity_help='CraftDeja trägt die Planmenge ein. Prüfe den Preis und bestätige den Kauf selbst.'}}
 for lang,entries in pairs(words)do for k,v in pairs(entries)do app.words[lang][k]=v end end
@@ -181,7 +186,12 @@ function app.addConfirmedMaterial(id,quantity,row)
 end
 function app.ahBuyingEvent(event,id,quantity)
     if event=='COMMODITY_PURCHASED'or event=='COMMODITY_PURCHASE_SUCCEEDED'or event=='COMMODITY_PURCHASE_FAILED'then app.purchaseSignal(event,id,quantity)
-    elseif event=='AUCTION_HOUSE_CLOSED'then app.ahOrder=nil
+    elseif event=='AUCTION_HOUSE_PURCHASE_COMPLETED'then
+        if app.purchaseSignal(event,id)then itemSearch=nil;app.refreshNextStep()end
+    elseif event=='ITEM_SEARCH_RESULTS_UPDATED'and itemSearch and sameItemKey(itemSearch.key,id)then
+        itemSearch.loaded=true;itemSearch.offer=nil;itemSearch.need=nil
+        app.refreshNextStep()
+    elseif event=='AUCTION_HOUSE_CLOSED'then app.ahOrder=nil;itemSearch=nil
     elseif event=='MAIL_SHOW'then app.ahMailPoll();app.mailOpen=true
     elseif event=='MAIL_CLOSED'then app.ahMailPoll();app.mailOpen=false
     elseif event=='BAG_UPDATE_DELAYED'then app.ahMailPoll()end
@@ -193,6 +203,48 @@ local function nextMissing(plan)
             if n>0 then return r,n end
         end
     end
+end
+app.words.de.ah_item_offers='Einzelauktionen öffnen'
+app.words.en.ah_item_offers='Open individual auctions'
+app.words.de.ah_item_body='Offen: %d × %s (bis %s pro Stück). Lade die Einzelauktionen.'
+app.words.en.ah_item_body='Needed: %d × %s (up to %s each). Load the individual auctions.'
+app.words.de.ah_item_buy='Kaufe %d × %s für %s per Sofortkauf. Danach holst du den Gegenstand aus der Post.'
+app.words.en.ah_item_buy='Buy %d × %s for %s at the buyout price. Then collect it from your mail.'
+app.words.de.ah_item_lot='Du brauchst %d × %s. Dieses Angebot umfasst %d Stück für insgesamt %s.'
+app.words.en.ah_item_lot='You need %d × %s. This auction contains %d for a total of %s.'
+app.words.de.ah_item_unavailable='Kein Sofortkauf passt zu Menge und Preislimit.'
+app.words.en.ah_item_unavailable='No buyout fits the required quantity and price limit.'
+local function auctionItemInfo(id)
+    local api=C_AuctionHouse
+    local key=app.try(api and api.MakeItemKey,id)
+    return key,key and app.try(api.GetItemKeyInfo,key)
+end
+local function readItemOffer(key,index,need,ceiling)
+    local result=app.try(C_AuctionHouse.GetItemSearchResultInfo,key,index)
+    if not result or not result.itemKey or result.itemKey.itemID~=key.itemID
+        or result.containsOwnerItem or result.containsAccountItem then return end
+    local quantity,cost=result.quantity,result.buyoutAmount
+    if type(result.auctionID)~='number'or result.auctionID<=0 or type(quantity)~='number'or quantity<1
+        or quantity~=math.floor(quantity)or type(cost)~='number'or cost<=0
+        or type(ceiling)~='number'or cost>math.min(quantity,need)*ceiling then return end
+    return {auctionID=result.auctionID,quantity=quantity,cost=cost,index=index}
+end
+local function bestItemOffer(search,need,ceiling)
+    if search.need==need and search.ceiling==ceiling then return search.offer end
+    local best,lot
+    local count=app.try(C_AuctionHouse.GetNumItemSearchResults,search.key)or 0
+    for i=1,count do
+        local offer=readItemOffer(search.key,i,need,ceiling)
+        if offer and offer.quantity<=need then
+            if not best or offer.cost/offer.quantity<best.cost/best.quantity then best=offer end
+        elseif offer and (not lot or offer.cost<lot.cost or offer.cost==lot.cost and offer.quantity<lot.quantity)then
+            lot=offer
+        end
+    end
+    search.offer=best or lot;search.need=need;search.ceiling=ceiling
+    app.flowLog('ah.item_offer',{item=search.key.itemID,results=count,need=need,ceiling=ceiling,
+        quantity=search.offer and search.offer.quantity or 0,cost=search.offer and search.offer.cost or 0})
+    return search.offer
 end
 local function commodityBuyer()
     return Auctionator and Auctionator.State and Auctionator.State.BuyCommodityFrameRef or AuctionatorBuyCommodityFrame
@@ -235,6 +287,29 @@ function app.ahBuyStatus(plan)
     local row,n=nextMissing(plan)
     if not row then return {phase='ah_done',body=app.caption('ah_batch_done'),button=app.caption('ah_diagnose_button')}end
     local offer={id=row.id,quantity=n,phase='ah_load',body=app.caption('ah_load_body',n,row.name),button=app.caption('ah_load_button')}
+    local itemKey,itemInfo=auctionItemInfo(row.id)
+    if itemInfo and itemInfo.isCommodity==false then
+        offer.individual=true
+        offer.button=app.caption('ah_item_offers')
+        offer.body=app.caption('ah_item_body',n,row.name,app.money(row.maxUnit or 0))
+        local search=itemSearch
+        if search and search.loaded and search.scanSerial==app.shopping.scanSerial
+            and search.planKey==app.purchaseKey(plan) and sameItemKey(search.key,itemKey)then
+            local live=bestItemOffer(search,n,row.maxUnit)
+            if live and type(C_AuctionHouse.PlaceBid)=='function'then
+                offer.phase='ah_buy';offer.auctionID=live.auctionID;offer.index=live.index
+                offer.quantity=live.quantity;offer.cost=live.cost
+                offer.button=app.caption('ah_buy_button',live.quantity,app.money(live.cost))
+                offer.body=app.caption('ah_item_buy',live.quantity,row.name,app.money(live.cost))
+                if live.quantity>n then
+                    offer.body=app.caption('ah_item_lot',n,row.name,live.quantity,app.money(live.cost))
+                end
+            else
+                offer.body=app.caption('ah_item_unavailable')..'\n'..offer.body
+            end
+        end
+        return offer
+    end
     local buyer=commodityBuyer()
     if not buyer or not app.try(buyer.IsVisible or buyer.IsShown,buyer)or buyer.expectedItemID~=row.id then return offer end
     for _,key in ipairs({'QuantityCheckConfirmationDialog','FinalConfirmationDialog'})do
@@ -298,7 +373,7 @@ function app.performAHBuy(shownPlan,shownOffer)
     local order=app.ahOrder
     app.setAHOrder(plan)
     local offer=app.ahBuyStatus(plan);local buyer=commodityBuyer()
-    if buyer then buyer.craftDejaManagedID=offer.id end
+    if buyer and not offer.individual then buyer.craftDejaManagedID=offer.id end
     if offer.phase=='ah_confirm'then
         if not shownOffer or shownOffer.phase~=offer.phase or shownOffer.id~=offer.id or shownOffer.quantity~=offer.quantity or shownOffer.cost~=offer.cost then app.actionNotice=app.caption('action_changed');app.refreshNextStep();return false end
         for _,key in ipairs({'QuantityCheckConfirmationDialog','FinalConfirmationDialog'})do
@@ -313,8 +388,27 @@ function app.performAHBuy(shownPlan,shownOffer)
         end
         return false
     elseif offer.phase=='ah_buy'then
-        if not shownOffer or shownOffer.phase~=offer.phase or shownOffer.id~=offer.id or shownOffer.quantity~=offer.quantity or shownOffer.cost~=offer.cost then app.actionNotice=app.caption('action_changed');app.refreshNextStep();return false end
+        if not shownOffer or shownOffer.phase~=offer.phase or shownOffer.id~=offer.id or shownOffer.quantity~=offer.quantity
+            or shownOffer.cost~=offer.cost or shownOffer.auctionID~=offer.auctionID then
+            app.actionNotice=app.caption('action_changed');app.refreshNextStep();return false
+        end
         if type(app.try(GetMoney))~='number'or app.try(GetMoney)<offer.cost then app.actionNotice=app.caption('vendor_buy_gold');return false end
+        if offer.individual then
+            local live=readItemOffer(itemSearch.key,offer.index,n,row.maxUnit)
+            if not live or live.auctionID~=offer.auctionID or live.quantity~=offer.quantity or live.cost~=offer.cost then
+                itemSearch.offer=nil;itemSearch.need=nil
+                app.actionNotice=app.caption('action_changed');app.refreshNextStep();return false
+            end
+            if not app.beginAHItemPurchase(offer,n)then return false end
+            app.flowLog('api.ah.item_buyout',{item=offer.id,auction=offer.auctionID,quantity=offer.quantity,cost=offer.cost})
+            local ok,err=pcall(C_AuctionHouse.PlaceBid,offer.auctionID,offer.cost)
+            if not ok and app.purchasePending()then
+                app.purchasePending().status='uncertain'
+                app.flowLog('api.ah.item_buyout_error',{reason=tostring(err)})
+            end
+            app.refreshNextStep()
+            return ok
+        end
         if not app.applyNativeAHQuantity(buyer,offer.id,offer.quantity,offer.cost)then
             app.actionNotice=app.caption('ah_quantity_mismatch');app.refreshNextStep();return false
         end
@@ -328,16 +422,26 @@ function app.performAHBuy(shownPlan,shownOffer)
         if not ok then app.actionNotice=app.caption('ah_select_native');app.refreshNextStep();return false end
     end
     local a=Auctionator;local bus=a and a.EventBus
-    local key=app.try(C_AuctionHouse and C_AuctionHouse.MakeItemKey,row.id)
-    local info=key and app.try(C_AuctionHouse and C_AuctionHouse.GetItemKeyInfo,key)
+    local key,info=auctionItemInfo(row.id)
     app.flowLog('ah.load.check',{item=row.id,quantity=n,hasKey=key~=nil,hasInfo=info~=nil,isCommodity=info and info.isCommodity or false,hasBuyer=buyer~=nil,hasBus=bus~=nil,hasEvents=a and a.Buying and a.Buying.Events~=nil or false})
-    if not key or not info or not info.isCommodity or not buyer or not bus or type(bus.Fire)~='function'or not a.Buying or not a.Buying.Events then
+    local events=a and a.Buying and a.Buying.Events
+    local individual=info and info.isCommodity==false
+    local show=events and (individual and events.ShowItemBuy or info and info.isCommodity and buyer and events.ShowCommodityBuy)
+    if not key or not show or not bus or type(bus.Fire)~='function'then
         app.actionNotice=app.caption('ah_select_native');app.refreshNextStep();return false
     end
     -- Same event as clicking Auctionator's result row; only loads offers.
     app.try(bus.RegisterSource,bus,app,'CraftDeja')
-    local ok,err=pcall(bus.Fire,bus,app,a.Buying.Events.ShowCommodityBuy,{itemKey=key,purchaseQuantity=n},info)
-    app.flowLog('api.ah.load.result',{item=row.id,quantity=n,ok=ok,result=tostring(err),expected=buyer.expectedItemID or 0,shown=app.try(buyer.IsShown,buyer)or false,visible=app.try(buyer.IsVisible or buyer.IsShown,buyer)or false})
+    if individual then
+        itemSearch={key=key,scanSerial=app.shopping.scanSerial,planKey=app.purchaseKey(plan)}
+    end
+    local ok,err=pcall(bus.Fire,bus,app,show,{itemKey=key,purchaseQuantity=n},info)
+    if not ok and individual then itemSearch=nil end
+    if ok and individual then
+        local tabEvents=a.Shopping and a.Shopping.Tab and a.Shopping.Tab.Events
+        if tabEvents and tabEvents.BuyScreenShown then app.try(bus.Fire,bus,app,tabEvents.BuyScreenShown)end
+    end
+    app.flowLog('api.ah.load.result',{item=row.id,quantity=n,individual=individual or false,ok=ok,result=tostring(err),expected=buyer and buyer.expectedItemID or 0,shown=buyer and app.try(buyer.IsShown,buyer)or false,visible=buyer and app.try(buyer.IsVisible or buyer.IsShown,buyer)or false})
     app.try(bus.UnregisterSource,bus,app)
     app.refreshNextStep();return ok
 end

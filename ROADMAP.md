@@ -1,7 +1,21 @@
 # CraftDeja — nächste Schritte
 
-Stand: 23.11.2026. Funktionsstand: PROJECT_STATE.md.
+Stand: 29.11.2026. Funktionsstand: PROJECT_STATE.md.
 Priorisierte Planung; Abnahmekriterien und Belege: [docs/OPEN_ITEMS.md](docs/OPEN_ITEMS.md).
+
+## Arbeitsfolge nach dem Addon-Scan vom 29.11.
+
+Basis: development, e0808fe, 3.9.0-beta.28. Statische Sichtung aller 63 Lua-Dateien unter src, vertiefte Prüfung von Ereignissen, Guide, Händler und Zielbeständen. Der Vergleich identischer Acht-Zeilen-Blöcke ab 250 Zeichen zwischen verschiedenen Laufzeitmodulen (ohne Datentabellen, äußere Leerzeichen entfernt) ergab keine Treffer. Mehrfach ausgeführte Arbeit entsteht hier auch durch verschiedene Aufrufwege. Die Laufzeitwirkung ist noch zu messen.
+
+| Reihenfolge | Aufgabe und Codebeleg | Abnahme |
+|---|---|---|
+| 1 | Ausgangswert in WoWLua erfasst. Mit aktiver Auffüllung 40 Angebotsabfragen in zehn Sekunden Leerlauf, ohne Auffüllung 0. Beide Varianten rufen dabei die Guide-Ansicht zehnmal auf. | Teilkauf und Händlerwechsel korrekt. Vollständige Messreihe unter [Testnachweise](TEST_RESULTS.md). Vergleich mit üblichem Addonset in Forever offen (PERF-MERCHANT). |
+| 2 | Händlerangebot einmal pro gültigem Angebotsstand lesen. In StockRefill.lua durchsuchen checkMerchant, vendorPurchasePlan und refreshNextStep über merchantStock dasselbe Sortiment. Run.lua ruft vendorBuyTick auch im Sekundentakt auf. Nur die Angebotsdaten wiederverwenden. Taschenbestand, Bedarf und Kaufbestätigung getrennt aktuell halten. | Nach dem ersten Einlesen null weitere vollständige Angebotsscans beim unveränderten Händler im Leerlauf. Preis-, Verfügbarkeits- und Händlerwechsel erkennen. Ziel 20 bei Bestand 12, Teilkauf und volles Inventar liefern weiterhin die richtige Aktion. Vor dem Kauf das konkrete Angebot erneut prüfen. |
+| 3 | Guide-Aktualisierungen beim Händler bündeln. UnifiedUI.lua und StockRefill.lua fordern bei MERCHANT_SHOW beide eine erzwungene Aktualisierung an, wenn Auffüllen aktiv ist. Erst nach Verarbeitung des Händlerzustands die Anzeige einmal aufbauen. | Ein sichtbarer Endzustand pro unverändertem Ereignisschub. Kein verlorener Klick, keine Giftaktion im Ingenieursauftrag, kein automatisches Öffnen eines geschlossenen Guides. Bei nachgereichten Angebotsdaten weiter aktualisieren. |
+| 4 | Weitere Kandidaten nachmessen. Run.lua prüft jede Sekunde mehrere Teilsysteme. Die Suche in StockRefill.lua durchläuft im erweiterten Suchmodus Taschen und Katalogzutaten. WorkshopStock.lua hält die Kandidaten bereits vor. Kaltes Öffnen, Tippen, neue Itemdaten und geschlossenen Guide getrennt messen. | Nur nachgewiesene Mehrarbeit ändern. Vorher/Nachher mit identischem Inventar prüfen. Neu gelernte Rezepte erscheinen, auch nach Berufswechsel. Während nativer Serien bleiben Vollscans aus. |
+| 5 | Gesamtfluss absichern. Nach den gezielten Regressionen vollständige WoWLua-Suite im Release-Profil ausführen. In Forever zuerst Händler → Amboss → Herstellung und Kochkunst 225/225 → Quest 6610 → 225/300 prüfen. | Vergleichszähler, Testbericht und Live-Befunde getrennt dokumentieren. Den nächsten öffentlichen Build nach Freigabe als stabile Version paketieren. |
+
+Für die Bearbeitung: Sol · Mittel für Messungen und isolierte Änderungen, Hoch für Käufe mit zeitversetzten Ereignissen und widersprüchliche Guide-Zustände.
 
 - **Beschaffung und Serien (PROC-27)** im Forever-Client abnehmen. Beim Händler und im AH dieselbe Rezeptvorschau mit dem aktiven Beruf prüfen. Beim grünen Zauberstab und bei Kochkunst den Einkauf und die tatsächlich vorbereitete Serie vergleichen.
 

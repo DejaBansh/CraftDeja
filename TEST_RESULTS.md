@@ -1,5 +1,25 @@
 # CraftDeja — Testnachweise
 
+**AH-Losgröße bei Einzelauktionen, 29.11.2026.** Lokaler Arbeitsbaum auf e0808fe14ee5ecab12400d8ff46539fab07c0f7f, Basis 3.9.0-beta.28. Release-Build und vollständige WoWLua-Suite mit 709 bestanden, 0 fehlgeschlagen, 0 übersprungen in 232,88 s. Fall aus dem Screenshot bei Bedarf 1 und Budget 42s 75c geprüft. Der Einzelkauf für 42s 98c bleibt außerhalb des Budgets. Das Los mit zwei Ruten für 38s 44c erscheint mit voller Menge und Gesamtpreis und wird nach Bestätigung mit zwei Stück zur Post gebucht. Echter Sofortkauf und Abholung in Forever offen. 82 Paketdateien gegen den lokalen Release-Build per SHA256 geprüft. [Testbericht](reports/tests/20261129-212533-5f9f92.zip) · [Prüfsummen](docs/evidence/beta28-ah-item-lot-manifest.json)
+
+**Sofortkauf im Guide, 29.11.2026.** Lokaler Arbeitsbaum auf e0808fe14ee5ecab12400d8ff46539fab07c0f7f, Paketbasis 3.9.0-beta.28. WoWLua 0.13.14, Release-Build, 709 bestanden, 0 fehlgeschlagen, 0 übersprungen in 248,56 s. Gemischten Einkauf für Echtsilberrute und Arkanitrute mit passenden und unzulässigen Angeboten, Preisänderung, doppeltem Klick, unpassenden und doppelten Bestätigungen sowie Postabholung geprüft. Bestätigung und Bestand wurden simuliert. Das Forever-Log bestätigt bisher das Öffnen der Angebotsansicht. 82 Dateien im Testbuild per SHA256 mit dem Release-Build abgeglichen. [Testbericht](reports/tests/20261129-211403-68da6f.zip) · [Prüfsummen](docs/evidence/beta28-ah-item-buyout-manifest.json)
+
+**Einzelauktionen für AH-Zutaten, 29.11.2026.** Lokaler Arbeitsbaum auf e0808fe14ee5ecab12400d8ff46539fab07c0f7f, Paketbasis 3.9.0-beta.28. WoWLua 0.13.14, vollständige Suite mit Release-Build, 709 bestanden, 0 fehlgeschlagen, 0 übersprungen in 226,25 s. Zwei Stapelwaren und eine Einzelauktion im selben Rutenauftrag getestet. Die Einzelauktion wird beim Öffnen nicht als Kauf verbucht. Der Emulator-Test simuliert den Eingang über den Taschenbestand. Echter Kauf und Abholung in Forever sind offen. 82 Dateien des lokalen Testpakets per SHA256 mit dem Release-Build abgeglichen. [Testbericht](reports/tests/20261129-210143-72813c.zip) · [Prüfsummen](docs/evidence/beta28-ah-item-material-manifest.json)
+
+## Händlerabfragen, Ausgangsmessung vom 29.11.2026
+
+3.9.0-beta.28 auf e0808fe14ee5ecab12400d8ff46539fab07c0f7f. WoWLua 0.13.14 mit zwei Angeboten, sichtbarem Guide und Berufsfenster geschlossen. Gezielt StockRefillSuite und GuideIdleSuite ausgeführt, **22 bestanden, 0 fehlgeschlagen, 0 übersprungen**. Die Werte zählen Aufrufe von `readMerchantOffer`, `refreshNextStep` und `renderNextStep` in dieser Reihenfolge. Der Aufruf der Renderfunktion zählt auch dann, wenn die UI den gleichen Zustand behält.
+
+| Phase | Auffüllung an | Auffüllung aus |
+|---|---:|---:|
+| Händler öffnen | 24 / 5 / 5 | 4 / 3 / 3 |
+| Drei Händler-Updates | 36 / 6 / 6 | 6 / 3 / 3 |
+| Zehn Sekunden Leerlauf | 40 / 10 / 10 | 0 / 10 / 10 |
+| Teilkauf und Bestandsereignis | 18 / 5 / 5 | |
+| Händler schließen und zweiten öffnen | 24 / 5 / 5 | |
+
+Der sichtbare Kaufbedarf wechselt nach drei gekauften Stück von 8 auf 5. Beim Händlerwechsel bleiben 5 offen und es erfolgt kein weiterer Kauf. Der erste Messlauf gibt die Zähler über gezielte Diagnosefehler aus, weil WoWLua die Ausgaben bestandener Tests ausblendet. Der anschließende erfolgreiche Lauf prüft dieselben Abläufe und verwendet die Messwerte als Obergrenzen. Quell- und Testprüfsummen stehen in der jeweiligen METADATEN.json. Live-Messung und Release-Build sind offen. [Messprotokoll](reports/tests/20261129-205702-23850f.zip) · [Bestandener Testlauf](reports/tests/20261129-205726-795c2e.zip)
+
 **Beta.28 veröffentlicht, 28.11.2026.** Tag v3.9.0-beta.28 auf 109064c9b521cb21d3ac4f48b5ee51abdd0d375b. [Workflow](https://github.com/DejaBansh/CraftDeja/actions/runs/46095301431) erfolgreich. [CurseForge-Datei 9861342](https://www.curseforge.com/wow/addons/craftdeja/files/9861342) für Forever 1.60.1, Beta. 706 Tests bestanden. Alle 89 Dateien im CDN-Paket per SHA256 mit dem Release-Dry-Run abgeglichen. Die öffentliche Hauptbeschreibung wird separat in der Author Console gepflegt.
 
 **Kochkunst 225 → 300, 28.11.2026.** Lokaler Build 3.9.0-beta.27 auf 776d0ce3b48a5c803fe22652a1b89ea21a79681f, Basis 2c50423. Release-Profil, WoWLua 706 bestanden, 0 fehlgeschlagen, 0 übersprungen. Bestandslücken, Teillieferung, fehlendes Angebot, Post, Bank, Kartenklick, Queststatus und neue Ranggrenze simuliert. Echter Kauf, Dialog und Rangbelohnung in Forever offen (COOK-6610). [Testbericht](reports/tests/20261128-024151-b65c86.zip) · [Quellprüfsummen](docs/evidence/beta27-cooking6610-manifest.json).

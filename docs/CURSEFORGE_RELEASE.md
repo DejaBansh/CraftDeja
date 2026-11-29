@@ -1,5 +1,7 @@
 # CraftDeja — versioned CurseForge releases
 
+Seit 29.11.2026 ist jeder reguläre öffentliche Push ein stabiler Release. Dafür eine neue freie stabile Versionsnummer in Paketmanifest, Laufzeit und gebauter TOC verwenden, den passenden Tag `vX.Y.Z` setzen und im Dry Run den Dateityp `release` prüfen. Beta-Tags sind ausdrücklich beauftragten Vorabversionen vorbehalten.
+
 **Beta.28 veröffentlicht, 28.11.2026.** Tag v3.9.0-beta.28 auf 109064c9b521cb21d3ac4f48b5ee51abdd0d375b. [Workflow](https://github.com/DejaBansh/CraftDeja/actions/runs/46095301431) erfolgreich. [CurseForge-Datei 9861342](https://www.curseforge.com/wow/addons/craftdeja/files/9861342) für Forever 1.60.1, Beta. 706 Tests bestanden. Alle 89 Dateien im CDN-Paket per SHA256 mit dem Release-Dry-Run abgeglichen. Die öffentliche Hauptbeschreibung wird separat in der Author Console gepflegt.
 
 **Release 3.9.0-beta.27, 24.11.2026.** Tag v3.9.0-beta.27 auf 8d66c68050882d99cc49c9cdc9c7a3f52aa06fbd. [GitHub Actions](https://github.com/DejaBansh/CraftDeja/actions/runs/45334384376) erfolgreich. [CurseForge-Datei 9786102](https://www.curseforge.com/wow/addons/craftdeja/files/9786102) für Forever 1.60.1, Beta. 689/0/0 im Release-Dry-Run, 89 Dateien im öffentlichen CDN-Paket einzeln per SHA256 abgeglichen. Hauptbeschreibung separat für die Author Console vorbereitet.

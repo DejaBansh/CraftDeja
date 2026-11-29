@@ -49,3 +49,100 @@ local function scenario()
 local c=setup();mock.stub(c.a,"shoppingFresh",function()return true end)
 local p=c.a.shoppingPlan();assert(p and p.recipe.id==c.rod.id and p.crafts==1,"AH still shops parent enchantment")
 end
+
+@test("RodSuite: two commodities followed by an individual buyout within the planned need")
+local function mixedShopping()
+ for _,example in ipairs({{id=11144,lot=true},{id=16206,lot=false}})do
+  local rodItem=example.id
+  local c=setup()
+  local a=c.a
+  c.rod.groups={{amount=1,choices={7971}},{amount=1,choices={11135}},{amount=1,choices={rodItem}}}
+  c.prices[7971]=1296;c.prices[11135]=2412;c.prices[rodItem]=4088
+  mock.stub(a,"shoppingFresh",function()return true end)
+  mock.setField(a.character,"ahPurchase",{sequence=0,log={}})
+  mock.setField(a.character,"ahMail",{})
+  mock.setField(a.shopping,"scanSerial",1)
+  mock.player:setMoney(10000)
+  mock.stub(C_AuctionHouse,"MakeItemKey",function(id)return {itemID=id}end)
+  mock.stub(C_AuctionHouse,"GetItemKeyInfo",function(key)return {isCommodity=key.itemID~=rodItem}end)
+  local calls:any={}
+  local results:any={
+   {auctionID=1,itemKey={itemID=rodItem},quantity=1,buyoutAmount=3700,containsOwnerItem=true},
+   {auctionID=2,itemKey={itemID=rodItem},quantity=4,buyoutAmount=4000},
+   {auctionID=3,itemKey={itemID=rodItem},quantity=1,buyoutAmount=5000},
+   {auctionID=4,itemKey={itemID=rodItem,itemLevel=40},quantity=1,buyoutAmount=3988},
+   {auctionID=5,itemKey={itemID=rodItem},quantity=1,buyoutAmount=3989},
+  }
+  local purchases=0
+  local expectedID,expectedPrice,expectedQuantity=5,3989,1
+  mock.stub(C_AuctionHouse,"GetNumItemSearchResults",function()return #results end)
+  mock.stub(C_AuctionHouse,"GetItemSearchResultInfo",function(_,i)return results[i]end)
+  mock.stub(C_AuctionHouse,"PlaceBid",function(id,price)
+   assert(id==expectedID and price==expectedPrice)
+   purchases=purchases+1
+  end)
+  local buyer={}
+  mock.setField(_G,"Auctionator",{
+   State={BuyCommodityFrameRef=buyer},
+   Buying={Events={ShowCommodityBuy="commodity",ShowItemBuy="individual"}},
+   Shopping={Tab={Events={BuyScreenShown="shown"}}},
+   EventBus={Fire=function(_,_,name,row)
+    calls[#calls+1]={event=name,id=row and row.itemKey.itemID,quantity=row and row.purchaseQuantity}
+   end}
+  })
+  for _,id in ipairs({7971,11135,rodItem})do
+   local plan=a.shoppingPlan()
+   local offer=a.ahBuyStatus(plan)
+   assert(offer.id==id and offer.quantity==1)
+   assert(a.performAHBuy(plan,offer))
+   local last=calls[#calls]
+   if id==rodItem then
+    assert(offer.individual and offer.button=="Einzelauktionen öffnen")
+    assert(last.event=="shown" and calls[#calls-1].event=="individual" and calls[#calls-1].id==id)
+    assert(a.confirmedMail(id)==0 and a.ahBuyStatus(a.shoppingPlan()).phase=="ah_load")
+    mock.fireEvent("ITEM_SEARCH_RESULTS_UPDATED",{itemID=123})
+    assert(a.ahBuyStatus(a.shoppingPlan()).phase=="ah_load")
+    mock.fireEvent("ITEM_SEARCH_RESULTS_UPDATED",{itemID=id})
+    local live=a.ahBuyStatus(a.shoppingPlan())
+    assert(live.phase=="ah_buy" and live.auctionID==4 and live.cost==3988)
+    results[4].buyoutAmount=4200
+    assert(not a.performAHBuy(a.shoppingPlan(),live) and purchases==0)
+    live=a.ahBuyStatus(a.shoppingPlan())
+    assert(live.auctionID==5 and live.cost==3989)
+    if example.lot then
+     -- Live 1-unit need: the only single costs more than the total budget.
+     c.prices[id]=3887
+     results={
+      {auctionID=6,itemKey={itemID=id},quantity=2,buyoutAmount=3844},
+      {auctionID=7,itemKey={itemID=id},quantity=1,buyoutAmount=4298},
+      {auctionID=8,itemKey={itemID=id},quantity=4,buyoutAmount=4300},
+     }
+     mock.fireEvent("ITEM_SEARCH_RESULTS_UPDATED",{itemID=id})
+     live=a.ahBuyStatus(a.shoppingPlan())
+     expectedID,expectedPrice,expectedQuantity=6,3844,2
+     assert(live.auctionID==expectedID and live.cost==expectedPrice and live.quantity==expectedQuantity)
+     assert(live.body:find("umfasst 2 Stück",1,true))
+    end
+    assert(a.performAHBuy(a.shoppingPlan(),live) and purchases==1)
+    assert(a.ahBuyStatus(a.shoppingPlan()).phase=="ah_wait" and a.confirmedMail(id)==0)
+    assert(not a.performAHBuy(a.shoppingPlan(),live) and purchases==1)
+    mock.fireEvent("COMMODITY_PURCHASE_SUCCEEDED")
+    mock.fireEvent("AUCTION_HOUSE_PURCHASE_COMPLETED",4)
+    assert(a.purchasePending() and a.confirmedMail(id)==0)
+    mock.fireEvent("AUCTION_HOUSE_PURCHASE_COMPLETED",expectedID)
+    mock.fireEvent("AUCTION_HOUSE_PURCHASE_COMPLETED",expectedID)
+    assert(not a.purchasePending() and a.confirmedMail(id)==expectedQuantity)
+    assert(a.nextStep(a.shoppingPlan()).kind=="mail")
+    mock.fireEvent("MAIL_SHOW")
+    c.stock[id]=expectedQuantity
+    mock.fireEvent("BAG_UPDATE_DELAYED")
+    assert(a.confirmedMail(id)==0)
+    mock.fireEvent("MAIL_CLOSED")
+   else
+    assert(last.event=="commodity" and last.id==id and last.quantity==1)
+   end
+   if id~=rodItem then c.stock[id]=1 end
+  end
+  assert(a.ahBuyStatus(a.shoppingPlan()).phase=="ah_done")
+ end
+end

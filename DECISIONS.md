@@ -3,6 +3,8 @@
 Stand: 17.11.2026. Dauerhafte Gründe und Grenzen; aktuelle Ergebnisse stehen in TEST_RESULTS.md.
 Die vollständige Entscheidungshistorie bleibt im [Archiv](docs/archive/2026-11-17-handoff/DECISIONS.md).
 
+- **Mehrmenge bei AH-Einzelauktionen.** Ein größeres Los kommt infrage, wenn kein Angebot innerhalb der benötigten Menge und des Preislimits verfügbar ist. Der Gesamtpreis muss in das Budget der offenen Stücke passen. Die Aktion zeigt die tatsächliche Kaufmenge und den Gesamtpreis. Die Bestätigung derselben Auktions-ID bucht die gesamte Kaufmenge zur Post.
+
 - **Kompakter Guide und Optionen.** Beide Ansichten verwenden dieselbe Kopfzeile, Materialpalette und Texttasten. Das Werkstattpult wird als beschrifteter Eintrag im Zahnradmenü angeboten. Die reguläre Itemgrafik bleibt beim Rezept sichtbar.
 
 - **Meisterpult im Addon (23.11.2026).** Die freigegebene Vorschau verwendet dunkles Walnussbraun für Fensterflächen (`#34271F`), Sattellederbraun für die Haupttaste (`#65412B`), mattes Messing für Kanten (`#C3A672`) und Creme für Text (`#F2EBDD`). Griffmulde und Präzisionsschieber ergänzen die Haupttaste. [Designreferenz](docs/assets/mockups/meisterpult/index.html)

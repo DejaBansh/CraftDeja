@@ -29,6 +29,71 @@ end
 @afterEach
 local function errors()local all=mock.errors();assert(#all==0,table.concat(all,'\n'))end
 
+local function measureMerchant(a, refill, limits)
+ mock.setField(a.options,'stockRefill',refill)
+ local counts={offers=0,refresh=0,render=0}
+ local readOffer,refresh,render=a.readMerchantOffer,a.refreshNextStep,a.renderNextStep
+ mock.stub(a,'readMerchantOffer',function(...)counts.offers=counts.offers+1;return readOffer(...)end)
+ mock.stub(a,'refreshNextStep',function(...)counts.refresh=counts.refresh+1;return refresh(...)end)
+ mock.stub(a,'renderNextStep',function(...)counts.render=counts.render+1;return render(...)end)
+ local function phase(name, action)
+  counts.offers,counts.refresh,counts.render=0,0,0
+  action()
+  local task=a.nextStepWindow.task or {}
+  local offer=task.offer or {}
+  local limit=limits[name]
+  assert(counts.offers<=limit[1] and counts.refresh<=limit[2] and counts.render<=limit[3],
+   ('%s offers=%d refresh=%d render=%d task=%s missing=%s'):format(
+    name,counts.offers,counts.refresh,counts.render,task.kind or '-',tostring(offer.missing)))
+ end
+ local function open(name, maxStack)
+  mock.openMerchant({name=name,items={{id=159,price=5,stack=1,available=-1,maxStack=maxStack},
+   {id=117,price=5,stack=1,available=-1,maxStack=20}}})
+ end
+ supplies(12,25)
+ assert(a.setStockTarget(159,20))
+ a.showCentralGuide()
+ phase('open',function()open('Erster Händler',3)end)
+ phase('three_updates',function()
+  for _=1,3 do mock.fireEvent('MERCHANT_UPDATE')end
+ end)
+ phase('idle_10s',function()mock.waitSeconds(10)end)
+ local guide=a.nextStepWindow
+ if refill then
+  assert(guide.task.kind=='stock_vendor' and guide.task.offer.missing==8 and guide.task.offer.quantity==3)
+  local purchased=0
+  mock.stub(_G,'BuyMerchantItem',function(_,quantity)purchased=purchased+quantity end)
+  phase('partial_purchase',function()
+   mock.click(guide.primaryCTA)
+   assert(purchased==3 and a.vendorPurchase.pending)
+   supplies(15,25)
+   mock.fireEvent('BAG_UPDATE_DELAYED')
+   mock.waitSeconds(1.2)
+  end)
+  assert(guide.task.kind=='stock_vendor' and guide.task.offer.missing==5)
+  phase('switch',function()
+   mock.closeMerchant()
+   open('Zweiter Händler',20)
+  end)
+  assert(guide.task.offer.missing==5 and guide.task.offer.quantity==5 and purchased==3)
+ else
+  assert(guide.task.kind~='stock_vendor')
+ end
+ mock.closeMerchant()
+end
+
+@test('Stock merchant measurement: refill enabled')
+local function measureRefillEnabled()
+ measureMerchant(setup(),true,{
+  open={24,5,5},three_updates={36,6,6},idle_10s={40,10,10},partial_purchase={18,5,5},switch={24,5,5}
+ })
+end
+
+@test('Stock merchant measurement: refill disabled')
+local function measureRefillDisabled()
+ measureMerchant(setup(),false,{open={4,3,3},three_updates={6,3,3},idle_10s={0,10,10}})
+end
+
 @test('Stock: shared finished-item arithmetic and fixed batch rounding')
 local function mathCases()
  local a=setup();supplies(12,3)

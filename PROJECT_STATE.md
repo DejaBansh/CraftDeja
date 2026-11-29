@@ -1,5 +1,7 @@
 # CraftDeja — aktueller Projektstand
 
+Lokale Korrektur vom 29.11.2026 (AH-ITEM-MATERIAL). Der Guide öffnet für AH-Zutaten die Einzelauktionen und bietet einen passenden Sofortkauf mit Menge und Gesamtpreis an. Fehlt ein Angebot innerhalb der benötigten Menge und des Preislimits, kann er ein größeres Los innerhalb des Budgets für die offenen Stücke anbieten. Der Spieler löst den angezeigten Kauf per Klick aus. Der Guide ordnet die Bestätigung anhand der Auktions-ID zu und zeigt danach die Postabholung.
+
 **Beta.28 veröffentlicht, 28.11.2026.** Tag v3.9.0-beta.28 auf 109064c9b521cb21d3ac4f48b5ee51abdd0d375b. [Workflow](https://github.com/DejaBansh/CraftDeja/actions/runs/46095301431) erfolgreich. [CurseForge-Datei 9861342](https://www.curseforge.com/wow/addons/craftdeja/files/9861342) für Forever 1.60.1, Beta. 706 Tests bestanden. Alle 89 Dateien im CDN-Paket per SHA256 mit dem Release-Dry-Run abgeglichen. Die öffentliche Hauptbeschreibung wird separat in der Author Console gepflegt.
 
 Lokaler Stand vom 28.11.2026: Bei Kochkunst 225/225 bereitet der Guide Quest 6610 mit AH-Einkauf, Post, Bank und Kartenführung ins Gasthaus von Gadgetzan vor. Geprüfter Commit 776d0ce3b48a5c803fe22652a1b89ea21a79681f. Die öffentliche beta.27 auf 8d66c68 ist der vorherige Stand.

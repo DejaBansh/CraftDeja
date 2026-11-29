@@ -1,0 +1,17 @@
+{
+  "version": "3.9.1",
+  "channel": "release",
+  "projectId": 1796977,
+  "gameVersion": "1.60.1",
+  "gameVersionTypeId": 88568,
+  "approved": true,
+  "historyReviewComplete": true,
+  "baseline": {
+    "channel": "release",
+    "displayName": "CraftDeja 3.9.0-beta.28",
+    "fileId": 9861342,
+    "gitCommit": "109064c9b521cb21d3ac4f48b5ee51abdd0d375b",
+    "sha256": "37101539261E3BBA664BD2639FDFBC6C95C6F68FCEB8E1E95EF6D0609B2DE609",
+    "status": "Public file screenshot shows Release (green R); CDN payload previously verified."
+  }
+}

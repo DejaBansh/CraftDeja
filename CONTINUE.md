@@ -1,5 +1,11 @@
 # CraftDeja — hier beginnen
 
+**29.11.2026 · Sofortkauf für einzelne AH-Zutaten.** Forever-Log beta.28 bestätigt geladene Angebote für Echtsilberrute (11144). Beim Preislimit 42s 75c zeigt der Screenshot das sichtbare Einzelstück für 42s 98c und günstigere Lose mit Mehrmenge. Der Guide bietet ein solches Los jetzt mit voller Menge und Gesamtpreis an, wenn das Budget für den offenen Bedarf reicht. Live-Abnahme AH-ITEM-MATERIAL offen.
+
+**29.11.2026 · Händlermessung.** Auf e0808fe zählt WoWLua bei zehn Sekunden Leerlauf mit aktiver Auffüllung 40 Angebotsabfragen, ohne Auffüllung 0. Der Teilkauf senkt den Bedarf von 8 auf 5. 22 gezielte Tests bestanden. Nächster Schritt ist der gemeinsame Angebotsstand aus Punkt 2 der [Roadmap](ROADMAP.md). Die Auswirkung im Forever-Client ist offen.
+
+**29.11.2026 · Veröffentlichungskanal.** Tim möchte künftige öffentliche Updates als stabile Releases. Für den nächsten Push eine freie stabile Versionsnummer gemäß Releaseablauf vorbereiten. Der CurseForge-Screenshot zeigt Datei 9861342 inzwischen mit Typ R, der WowUp-Screenshot zeigt CraftDeja als „Ignoriert“.
+
 **Beta.28 veröffentlicht, 28.11.2026.** Tag v3.9.0-beta.28 auf 109064c9b521cb21d3ac4f48b5ee51abdd0d375b. [Workflow](https://github.com/DejaBansh/CraftDeja/actions/runs/46095301431) erfolgreich. [CurseForge-Datei 9861342](https://www.curseforge.com/wow/addons/craftdeja/files/9861342) für Forever 1.60.1, Beta. 706 Tests bestanden. Alle 89 Dateien im CDN-Paket per SHA256 mit dem Release-Dry-Run abgeglichen. Die öffentliche Hauptbeschreibung wird separat in der Author Console gepflegt.
 
 **28.11.2026 · Kochkunst 225/225** · Lokaler Prüfcommit 776d0ce3b48a5c803fe22652a1b89ea21a79681f auf development. 706 WoWLua-Tests bestanden. Forever-Installation mit vollständigem Backup und SHA256 geprüft. [Installationsbericht](reports/install/verified-20261128-024534-bericht.zip). Nächster Schritt ist die Live-Abnahme COOK-6610 bei Dirge. Die CurseForge-Beschreibung für beta.27 hat Tim laut eigener Rückmeldung manuell aktualisiert.

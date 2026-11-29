@@ -241,7 +241,7 @@ function app.applyGuideCTA(f,plan)
     elseif kind=='ah_list'then title,label='shopping_list_update','shopping_list_update'
     elseif kind=='ah_buy'then title,label='cta_material','cta_buy'
     elseif kind=='ah_confirm'then title,label='cta_confirm','cta_confirm'
-    elseif kind=='ah_load'then title,label='cta_ah_search','cta_ah_search'
+    elseif kind=='ah_load'then title,label='cta_ah_search',task.offer and task.offer.individual and 'ah_item_offers'or 'cta_ah_search'
     elseif kind=='ah_wait'then title,label='cta_purchase_check','cta_purchase_check'
     elseif kind=='ah_done'then title,label='cta_purchase_done','cta_details'
     elseif kind=='mail'then title,label='cta_mail','cta_mail_check'
@@ -286,7 +286,8 @@ function app.applyGuideCTA(f,plan)
     if kind=='cooldown'or kind=='rod_wait'or kind=='vendor_wait'or kind=='stock_wait'then primary:Disable()end
     local cost=task.offer and task.offer.cost
     if kind=='vendor'and task.atVendor then local offer=app.isPoison()and f.vendorQuote or f.vendorOffer;cost=offer and offer.cost end
-    if cost and (kind=='ah_buy'or kind=='ah_confirm'or kind=='vendor'and task.atVendor)then primary:SetText(primary:GetText()..' · '..app.money(cost))end
+    if kind=='ah_buy'and task.offer and task.offer.individual then primary:SetText(task.offer.button)
+    elseif cost and (kind=='ah_buy'or kind=='ah_confirm'or kind=='vendor'and task.atVendor)then primary:SetText(primary:GetText()..' · '..app.money(cost))end
     if kind=='stock_vendor'then primary:SetText(app.caption('vendor_named_action',task.offer.name,task.offer.quantity)..' · '..app.money(cost))end
     f.primaryCTA=primary;f.secondaryCTA=secondary
     if kind=='quest_price' then primary:Disable() end
