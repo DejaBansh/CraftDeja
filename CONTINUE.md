@@ -1,5 +1,7 @@
 # CraftDeja — hier beginnen
 
+**30.11.2026 · Stabiler Release 3.9.2 hochgeladen.** Tag `v3.9.2` auf `d6439cab4986c08a3b274642cec7372d294c3e82`. GitHub Actions meldet 722 bestandene Tests. CurseForge hat die Datei als Release mit Markdown-Patchnotes angenommen. Der öffentliche CDN-Download ist bytegenau mit dem Uploadnachweis abgeglichen. Status der öffentlichen Dateiseite noch offen. Die Hauptbeschreibung liegt für die Author Console bereit. [CurseForge-Datei 9933249](https://www.curseforge.com/wow/addons/craftdeja/files/9933249) · [Workflow](https://github.com/DejaBansh/CraftDeja/actions/runs/46458136476)
+
 **30.11.2026 · Stabiler Release 3.9.2 freigegeben.** Lokaler Dry Run mit 722 bestandenen WoWLua-Tests und 93 geprüften Paketdateien. Der Dry Run beruht auf `db9668fc` im privaten Abzug. Tim hat den Push beauftragt. Dateifreigabe und öffentliche Sichtbarkeit separat nachweisen. Die [Option-D-Beschreibung](releases/3.9.2/description.md) wird in der Author Console gepflegt. [Patchnotes](releases/3.9.2/patchnotes.md) · [Prüfnachweise](TEST_RESULTS.md)
 
 **30.11.2026 · Roadmap-Punkt 5 und Abnahme.** Tim akzeptiert den installierten Stand `d0b1208f`. Weitere passende Charaktere stehen aktuell nicht bereit. Beide Ranghinweise sind in Forever bestätigt. Die vollständigen Abläufe für Kupferrohr und Quest 6610 bleiben als Live-Nachtests offen und sind in WoWLua geprüft. Nächster Schritt ist die Vorbereitung eines stabilen Release-Kandidaten. [Testnachweise](TEST_RESULTS.md)

@@ -2,6 +2,8 @@
 
 ## Stabiler Release-Kandidat 3.9.2 · 30.11.2026
 
+Der Tag `v3.9.2` auf `d6439cab4986c08a3b274642cec7372d294c3e82` hat in GitHub Actions **722 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 573,01 s. Der Uploadnachweis nennt CurseForge-Datei 9933249, Kanal `release` und Forever-Spielversions-ID 17053. Das CDN-ZIP stimmt bytegenau mit dem Uploadnachweis überein (SHA256 `3C6664E7EC49F1D670F21064395EA5224559FA5C7D8178ED4A885C8A0FE3454A`). Die Dateiseite lieferte beim Abruf HTTP 403. Die Hauptbeschreibung wartet auf die Übernahme in der Author Console. [Workflow](https://github.com/DejaBansh/CraftDeja/actions/runs/46458136476) · [Uploadnachweis](https://github.com/DejaBansh/CraftDeja/actions/runs/46458136476/artifacts/15398211916)
+
 Öffentlicher Vergleichsstand ist GitHub-Tag `v3.9.1` auf `51cd410e164c975677710f9422d0d82b40464a31`. Alle 89 Dateien der CurseForge-Datei 9919318 stimmen mit dem reproduzierten Tag-Build überein. [Vergleichsbericht](reports/tests/curseforge-baseline-3.9.1/comparison.json)
 
 | Vollständiger WoWLua-Lauf (0.13.14, Camelot, Release) | Git-Stand | Bestanden / fehlgeschlagen / übersprungen | Dauer |
@@ -11,7 +13,7 @@
 
 Das installierbare ZIP enthält 93 geprüfte Dateien unter `CraftDeja/`. Die TOC meldet Version 3.9.2, Interface 16001 und Release-Profil. Laufzeit, Texturen, Lizenzen und ZIP-Prüfsummen sind geprüft. Dev-Runtime und Laufzeitinstrumentierung sind im Paket abwesend. ZIP-SHA256 `9036AF3C469E5C933DAB629BCAD0F4A022C45EE437491DD773F5B9755773E447`. [ZIP](reports/tests/rc392/reports/dry392/artifacts/CraftDeja-3.9.2.zip) · [Dry-Run-Nachweis](reports/tests/rc392/reports/dry392/artifacts/release-evidence.json) · [Quell- und Testprüfsummen](docs/evidence/index.json)
 
-`Test-ReleasePipeline.ps1` meldet 26 bestandene Prüfungen mit simulierter CurseForge-API. Die Vorschau enthält den Kanal `release`, Markdown-Patchnotes und Spielversion 1.60.1. Die numerische CurseForge-Spielversions-ID wird beim freigegebenen Upload über die offizielle API ermittelt. Die Freigabe steht aus. Für diesen Kandidaten gab es keinen neuen Live-Lauf. Die vollständigen Forever-Abläufe für Kupferrohr und Quest 6610 bleiben offen. [Offene Abnahmen](docs/OPEN_ITEMS.md)
+`Test-ReleasePipeline.ps1` meldet 26 bestandene Prüfungen mit simulierter CurseForge-API. Die Dry-Run-Vorschau enthielt den Kanal `release`, Markdown-Patchnotes und Spielversion 1.60.1. Für diesen Kandidaten gab es keinen neuen Live-Lauf. Die vollständigen Forever-Abläufe für Kupferrohr und Quest 6610 bleiben offen. [Offene Abnahmen](docs/OPEN_ITEMS.md)
 
 ## Roadmap-Punkt 5 · Forever-Abnahme vom 30.11.2026
 

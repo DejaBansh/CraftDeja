@@ -2,6 +2,23 @@
   "projectId": 1796977,
   "files": [
     {
+      "version": "3.9.2",
+      "fileId": 9933249,
+      "fileName": "CraftDeja-3.9.2.zip",
+      "channel": "release",
+      "status": "API accepted and public CDN ZIP verified. Public file listing not yet verified",
+      "apiUploadStatus": "accepted_moderation_pending",
+      "description": "manual_author_console_required",
+      "sourceCommit": "d6439cab4986c08a3b274642cec7372d294c3e82",
+      "packagedVersion": "3.9.2",
+      "zipSHA256": "3C6664E7EC49F1D670F21064395EA5224559FA5C7D8178ED4A885C8A0FE3454A",
+      "remotePayloadChecksumVerified": true,
+      "downloadUrl": "https://edge.forgecdn.net/files/9933/249/CraftDeja-3.9.2.zip",
+      "workflowRun": "https://github.com/DejaBansh/CraftDeja/actions/runs/46458136476",
+      "gameVersionId": 17053,
+      "evidence": "Tagged build passed 722 tests. Public CDN ZIP matched the GitHub Actions upload receipt by SHA256."
+    },
+    {
       "version": "3.9.1",
       "fileId": 9919318,
       "fileName": "CraftDeja-3.9.1.zip",

@@ -1,6 +1,6 @@
 # CraftDeja — aktueller Projektstand
 
-Der stabile Kandidat **3.9.2** ist im lokalen Dry Run aus Commit `db9668fc` geprüft und zur Veröffentlichung freigegeben. Die bestätigte öffentliche Version zum Zeitpunkt der Freigabe ist **3.9.1**. [Release-Unterlagen](releases/3.9.2/REVIEW.md)
+**3.9.2** wurde als stabiler Forever-Release auf Basis von `d6439cab` hochgeladen. Die API hat Datei 9933249 angenommen und der CDN-Download stimmt mit dem hochgeladenen ZIP überein. Die Anzeige auf der öffentlichen Dateiseite ist noch offen. Die Hauptbeschreibung liegt separat zur Übernahme in der Author Console bereit. [Workflow](https://github.com/DejaBansh/CraftDeja/actions/runs/46458136476)
 
 In Forever ist seit 30.11.2026 der lokale Testbuild `d0b1208f` auf Basis `v3.9.1` installiert. Die 93 installierten Dateien und die vollständige Sicherung des vorherigen Builds `1d0734e5` sind per SHA256 geprüft. [Installationsbericht](reports/install/roadmap5-20261130-153510-4043f5/INSTALLATION.json)
 
@@ -22,7 +22,7 @@ Lokale Korrektur vom 29.11.2026 (AH-ITEM-MATERIAL). Der Guide öffnet für AH-Zu
 
 Lokaler Stand vom 28.11.2026: Bei Kochkunst 225/225 bereitet der Guide Quest 6610 mit AH-Einkauf, Post, Bank und Kartenführung ins Gasthaus von Gadgetzan vor. Geprüfter Commit 776d0ce3b48a5c803fe22652a1b89ea21a79681f. Die öffentliche beta.27 auf 8d66c68 ist der vorherige Stand.
 
-Stand: 30.11.2026. Zuletzt freigegebener Tag laut [Übergabe](CONTINUE.md) ist `v3.9.1` auf `51cd410e164c975677710f9422d0d82b40464a31`. Lokale Kandidaten und die aktuellen Quellprüfsummen stehen in [TEST_RESULTS.md](TEST_RESULTS.md).
+Stand: 30.11.2026. Zuletzt freigegebener Tag laut [Übergabe](CONTINUE.md) ist `v3.9.2` auf `d6439cab4986c08a3b274642cec7372d294c3e82`. Lokale Kandidaten und die aktuellen Quellprüfsummen stehen in [TEST_RESULTS.md](TEST_RESULTS.md).
 Arbeitsregeln: AGENTS.md. Planung: ROADMAP.md. Nachweise: TEST_RESULTS.md.
 
 Der lokale Build enthält OneForAll-Rezeptquellen für acht Berufe und Zutatenhändler. Die Quellenansicht, Einkaufsvorschläge und Kartenführung verwenden diese Referenzen. Beobachtete Rezeptangebote haben auf der Karte Vorrang. Berufsstandorte liefern keine neuen Lehrer-Rezept-Zuordnungen. Prüfstand: TEST_RESULTS.md, Live-Abnahme OFA-SOURCES.
