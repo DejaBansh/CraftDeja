@@ -58,32 +58,32 @@ The package contains only `CraftDeja/` at root, TOC/interface/release marker and
 
 ## Dry run
 
-GitHub → Actions → **CurseForge release** → Run workflow → choose the feature branch containing this workflow → mode `dry-run`, tag `v3.9.0-beta.23`. The input is validated as the candidate version, not pushed.
+GitHub → Actions → **CurseForge release** → Run workflow → choose the branch containing the candidate → mode `dry-run` → enter its version tag, for example `v3.9.2`. The input identifies the candidate version.
 
 The workflow must be present on the default branch before GitHub exposes `workflow_dispatch` in the normal Actions UI. This task does not merge main. Until then use the local equivalent:
 
 ```powershell
 pwsh -NoProfile -File tools/Test-ReleasePipeline.ps1
-pwsh -NoProfile -File tools/New-CurseForgeRelease.ps1 -Tag v3.9.0-beta.23 -DryRun -OutputPath reports/my-release-dry-run
+pwsh -NoProfile -File tools/New-CurseForgeRelease.ps1 -Tag v3.9.2 -DryRun -OutputPath reports/my-release-dry-run
 ```
 
 Run from a clean committed worktree. Artifacts live in `<OutputPath>/artifacts/`: installable ZIP, description.md, patchnotes.md, release.json, REVIEW.md, upload-metadata.preview.json, release-evidence.json and TEST-REPORT.zip. The contained source clone/tag stays local and does not affect real refs. Failed tests retain automatic ZIP reports under `<OutputPath>/source/reports/tests/`.
 
-## Publishing a new approved beta
+## Publishing a new approved release
 
-Prepare the new version fields, release directory, verified baseline and dry run first.
+Use the stable Release channel for public updates. Prepare the new version fields, release directory, verified stable baseline and dry run first. Use a beta tag for an explicitly requested beta publication.
 Push the reviewed feature branch. Once the selected commit contains both approved texts and
 has passed the dry run, create and push its new tag. Substitute the actual approved version
 and commit in this PowerShell example.
 
 ```powershell
-$tag = 'vX.Y.Z-beta.N'
+$tag = 'vX.Y.Z'
 $reviewedCommit = 'REVIEWED_COMMIT_SHA'
 git tag -a $tag $reviewedCommit -m "CraftDeja $tag"
 git push origin "refs/tags/$tag"
 ```
 
-The tag push makes the tagged workflow available even before any separate main merge; do not force or move an existing tag. If this version was already manually uploaded, use the next version with newly reviewed texts instead. A stable release uses `v3.9.0` only after changing both actual version fields, creating that version's approved release directory and testing it; this is not a way to relabel the current beta as stable.
+The tag push triggers the workflow from the tagged commit. If the version was already uploaded manually, prepare the next version with newly reviewed texts and a new tag.
 
 ## Partial success and duplicate prevention
 

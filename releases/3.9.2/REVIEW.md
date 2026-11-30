@@ -1,0 +1,7 @@
+# CraftDeja 3.9.2 · Release-Prüfung
+
+- CurseForge führt [Datei 9919318](https://www.curseforge.com/wow/addons/craftdeja/files/9919318) als Release für Forever 1.60.1. Der öffentliche GitHub-Tag `v3.9.1` zeigt auf `51cd410e164c975677710f9422d0d82b40464a31`. Alle 89 Dateien im CDN-Archiv stimmen mit einem reproduzierbaren Release-Build dieses Tags überein. [Vergleich](../../reports/tests/curseforge-baseline-3.9.1/comparison.json)
+- Der Kandidat umfasst den Stand `d0b1208f` vom 30.11.2026 und die Versionsanhebung. Enthalten sind die Messingoberfläche, Händler- und Trainerkarten, Ranghinweise, der Kauf handelbarer Rezeptbücher im Blizzard-AH sowie die gezielten Änderungen an Händlerabfragen und Zielbestandssuche. [Testnachweise](../../TEST_RESULTS.md)
+- Die vollständigen Abläufe für Kupferrohr und Quest 6610 sind in WoWLua geprüft. In Forever wurden die Ranghinweise bei Ingenieurskunst 75/75 und Kochkunst 225/225 geprüft. Die noch offenen Live-Schritte sind unter LIVE-24 und COOK-6610 hinterlegt. [Offene Abnahmen](../../docs/OPEN_ITEMS.md)
+- Die DE/EN-Beschreibung nutzt das Option-D-Werkstattbanner mit Alt-Text und verweist auf den Release-Kanal. Ein aktuelles Guide-Bild kann ergänzt werden, wenn eine Aufnahme dieses Stands auf CurseForge bereitsteht. [Designreferenz](../../docs/assets/marketing/2026-11-21-curseforge/D/desktop.html)
+- Tim hat den Push der stabilen Version 3.9.2 am 30.11.2026 freigegeben. `approved` gilt für die hier abgelegten Texte und den geprüften Addon-Stand.

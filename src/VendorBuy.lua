@@ -15,9 +15,8 @@ function app.vendorPurchasePlan()
     if not plan or not plan.stockKnown then return nil end
     if app.completeShoppingPlan then plan=app.completeShoppingPlan(plan)end
     local offers={}
-    for slot=1,(app.try(GetMerchantNumItems)or 0)do
-        local offer=app.readMerchantOffer(slot)
-        if offer and offer.available==-1 then offers[offer.id]=offer end
+    for _,offer in ipairs(app.merchantOffers())do
+        if offer.available==-1 and offer.purchasable~=false then offers[offer.id]=offer end
     end
     local rows={}
     for _,row in ipairs(plan.rows)do
@@ -55,16 +54,18 @@ function app.retryVendorPurchase()
     end
     state.status='vendor_buy_changed';app.offerVendorPurchase();return true
 end
-function app.buyVendorMaterial(id)
+function app.buyVendorMaterial(id,shown)
     if not state.open or state.pending then return false end
-    local shown
-    for _,row in ipairs(state.plan and state.plan.rows or {})do if row.id==id then shown=row end end
+    if not shown then
+        for _,row in ipairs(state.plan and state.plan.rows or {})do if row.id==id then shown=row;break end end
+    end
     app.observeMerchant();app.refresh(false)
     local plan=app.vendorPurchasePlan();local current
-    for _,row in ipairs(plan and plan.rows or {})do if row.id==id then current=row end end
-    if not shown or not current then app.offerVendorPurchase();return false end
-    if current.slot~=shown.slot or current.cost~=shown.cost or current.quantity~=shown.quantity or current.price~=shown.price or current.stockVisit~=shown.stockVisit then
-        state.status='vendor_buy_changed';state.plan=plan;app.renderVendorBuy();return false
+    for _,row in ipairs(plan and plan.rows or {})do if row.id==id then current=row;break end end
+    if not shown then app.offerVendorPurchase();return false end
+    if not current or current.slot~=shown.slot or current.cost~=shown.cost or current.quantity~=shown.quantity or current.price~=shown.price or current.bundle~=shown.bundle or current.stockVisit~=shown.stockVisit then
+        state.status='vendor_buy_changed';app.actionNotice=app.caption(state.status)
+        state.plan=plan;app.renderVendorBuy();return false
     end
     local money=app.try(GetMoney);local before=bags(id)
     if not money or money<current.cost then state.status='vendor_buy_gold';app.actionNotice=app.caption(state.status);app.renderVendorBuy();return false end
@@ -92,7 +93,13 @@ function app.vendorBuyTick()
     if state.open and app.vendorBuyWindow and app.vendorBuyWindow:IsShown()then app.renderVendorBuy()end
 end
 function app.vendorBuyEvent(event)
-    if event=='MERCHANT_SHOW'then state.open=true;state.dismissed=false;state.status=nil;app.offerVendorPurchase()
-    elseif event=='MERCHANT_UPDATE'and state.open then app.vendorBuyTick();if not state.pending then app.offerVendorPurchase()end
-    elseif event=='MERCHANT_CLOSED'then state.open=false;if app.vendorBuyWindow then app.vendorBuyWindow:Hide()end end
+    if event=='MERCHANT_SHOW'then
+        state.open=true;state.dismissed=false;state.status=nil
+        app.observeMerchant();app.offerVendorPurchase()
+    elseif event=='MERCHANT_UPDATE'and state.open then
+        app.observeMerchant();app.vendorBuyTick();if not state.pending then app.offerVendorPurchase()end
+    elseif event=='MERCHANT_CLOSED'then
+        state.open=false;state.offers=nil
+        if app.vendorBuyWindow then app.vendorBuyWindow:Hide()end
+    end
 end

@@ -187,10 +187,16 @@ end
 local function merchant()
  local c=setup();local a=c.a;c.skill=65;c.prices[2880]=106;c.read();c.bags(20,0)
  a.sessions[40]={profile={id=40,skill=100,cap=150},recipes={},confirmed=1}
+ mock.fireEvent('TRADE_SKILL_SHOW');mock.waitSeconds(.35)
+ local reads,read=0,a.readRecipes
+ mock.stub(a,'readRecipes',function(...)reads=reads+1;return read(...)end)
  c.vendor();assert(a.active.profile.id==202,'Poison merchant stole active profession')
  assert(a.nextStepWindow.task.kind=='vendor','Expected missing flux vendor, received '..a.nextStepWindow.task.kind)
  assert(a.nextStepWindow.primaryCTA:GetText():find('Schwacher Fluxus',1,true),'Vendor action does not name flux')
  assert(a.nextStepWindow.vendorOffer.quantity==10,'65 to 75 needs ten flux')
+ assert(reads==0,'Opening a merchant started a full profession read')
+ mock.fireEvent('TRADE_SKILL_LIST_UPDATE');mock.waitSeconds(.35)
+ assert(reads==1,'A native recipe-list update did not refresh the profession')
 end
 @test('Undercity: 60 to 65 and 65 to 75 share quantities with Auctionator without restarting searches')
 local function quantities()
@@ -404,7 +410,7 @@ local function openMerchantGuide()
  a.showCentralGuide();c.vendor();a.refreshNextStep(true)
  local g=a.nextStepWindow
  assert(g:IsVisible() and g.primaryCTA:IsVisible() and g.primaryCTA.meisterpultAction)
- assert(g.guideFrameAsset=='MeisterpultFrame' and g.vendorOffer.quantity==10)
+ assert(g.guideFrameAsset=='GuideBrassFrame' and g.vendorOffer.quantity==10)
  return a,g
 end
 @test('Meisterpult merchant controls share the guide finish')
@@ -433,7 +439,7 @@ local function optionsFinish()
  assert(page:IsVisible() and page.rows[7]:GetText()==a.caption('workshop'))
  assert(page.note:GetTop()<page.rows[7]:GetBottom())
  assert(g.back:IsVisible() and not g.materialReview:IsVisible())
- assert(g.guideFrameAsset=='MeisterpultFrame')
+ assert(g.guideFrameAsset=='GuideBrassFrame' and g.brassHeader:IsVisible())
 end
 @test('Undercity: genuine active poison order still offers poison ingredients at a mixed merchant')
 local function poison()

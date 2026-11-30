@@ -1,5 +1,31 @@
 # Data provenance and limitations
 
+## Recipe Registry Forever comparison, 2026-11-30
+
+Compared the published MIT Recipe Registry Forever 0.2.0 archive (CurseForge
+file 9827154, data build `1.60.1.71139`, SHA-256
+`CD89181834375A29A3272419FF2191FEE01AE2FA84B91A72208580E8626AA97A`)
+against CraftDeja's static catalogue by unique spell ID. The comparison found
+2,505 shared IDs, 13 Registry-only records without a removal flag, five
+CraftDeja-only IDs, 197 differing numeric learning-skill values, and 13
+reagent differences on shared entries that Registry does not mark removed.
+Those are review candidates. A client record alone does not prove that a
+recipe is obtainable. [Release and download](https://www.curseforge.com/wow/addons/recipe-registry/files/9827154)
+
+In a separate routing audit, the effective source categories after the existing
+data merges mark 466 recipes as trainer-taught across the nine supported
+crafting professions. The routing code finds a trainer with valid coordinates
+for 455 of them, leaving 11. This uses effective categories and accepts valid
+coordinates for either faction. The earlier roadmap measurement used a
+different selection and is retained as historical. Registry names candidate
+teachers for four of the 11 gaps (10630, 10632, 1249637 and 1306126). Forever
+Wowhead also lists Brumn Winterhoof for both leatherworking spells and Brek
+Stonehoof for both mining spells. Registry entries without NPC IDs need
+identity and access checks before they can become guide waypoints. The audit
+does not modify live catalogue data. Local outputs are under
+`reports/recipe-registry-audit/`. [Brumn Winterhoof's Forever offers](https://www.wowhead.com/forever/npc=7869/brumn-winterhoof) ·
+[Brek Stonehoof's Forever offers](https://www.wowhead.com/forever/npc=3001/brek-stonehoof)
+
 ## Recipe and merchant references from OneForAll Forever, 2026-11-23
 
 [Pinned upstream](https://github.com/smoergi/OneForAll_Forever/tree/d66ac9b9cdb47c0a4152e835b137bef85bdc127f/OneForAll/Data). The eight profession recipe files supply 1,353 vendor, 1,714 creature-drop and 71 quest associations. BossDrops supplies 168 additional boss/recipe associations through recipe scroll item IDs. The generated dataset also contains 1,661 spell-to-scroll mappings, vendor ID lists for 94 reagents, 580 merchant locations and 289 trainer location records. A trainer location alone cannot establish which spells the trainer teaches. Neither stock nor a live price follows from a reference location. Recipe-specific faction fields and NPC faction data are used where available; unclassified locations remain visible in details.

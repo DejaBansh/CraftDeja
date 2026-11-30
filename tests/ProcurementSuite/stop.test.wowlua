@@ -1,17 +1,18 @@
 import test, afterEach from "wowlua:test"
 import * as mock from "wowlua:mock"
 local a=_G['CraftDeja']
-local function setup()
- local r={id=991912,profession=185,scroll=991913,skill=105,learned=false}
- local c:any={r=r,item=r.scroll,stock=0,price=1150,buys=0,searches=0}
- mock.setField(a,'active',{profile={id=185,skill=65,cap=75},recipes={[r.id]=r}})
+local function setup(manual:boolean?)
+ local r=manual and {id=7935,profession=129,scroll=6454,skill=130,learned=false} or {id=991912,profession=185,scroll=991913,skill=105,learned=false}
+ local c:any={r=r,item=r.scroll,stock=0,price=manual and 6500 or 1150,buys=0,searches=0}
+ mock.setField(a,'active',{profile={id=r.profession,skill=manual and 130 or 65,cap=manual and 225 or 75},recipes={[r.id]=r}})
  mock.setField(a,'decision',{current={recipe=r,needsLearning=true}})
  mock.setField(a,'nativeCraftHandoff',nil);mock.setField(a,'craftBatch',nil)
  mock.setField(a.vendorPurchase,'pending',nil);mock.setField(a.vendorPurchase,'open',false)
  mock.setField(a.shopping,'open',true)
- mock.setField(a.character,'recipeAHRequests',{});mock.setField(a.character,'ahMail',{})
+ mock.setField(a.character,'recipeAHRequests',{[c.item]={id=c.item,auction=555,bags=0}})
+ mock.setField(a.character,'ahMail',{})
  mock.setField(a.character,'recipeShopPrices',{[1234]={[c.item]={unit=1000,at=time()}}})
- mock.stub(a,'sourceList',function()return {{id=1234,kind='vendor',side='Both'}}end)
+ mock.stub(a,'sourceList',function()return manual and {{id=1234,kind='drop',side='Both'}} or {{id=1234,kind='vendor',side='Both'}}end)
  mock.stub(a,'accessInfo',function()return {item=c.item}end)
  mock.stub(a,'canRecommend',function()return true end)
  mock.stub(a,'inventoryFor',function()return {bags=c.stock,total=c.stock}end)
@@ -25,33 +26,79 @@ local function setup()
  mock.stub(C_AuctionHouse,'GetItemKeyInfo',function()return {isCommodity=false}end)
  mock.stub(C_AuctionHouse,'GetNumItemSearchResults',function()return 1 end)
  mock.stub(C_AuctionHouse,'GetItemSearchResultInfo',function()return {auctionID=444,itemKey={itemID=c.item},quantity=1,buyoutAmount=c.price}end)
- mock.stub(C_AuctionHouse,'SendSearchQuery',function()c.searches=c.searches+1 end)
- mock.stub(C_AuctionHouse,'PlaceBid',function(id,price)assert(id==444 and price==1150);c.buys=c.buys+1 end)
- mock.stub(_G,'GetMoney',function()return 2000 end)
+ local native=CreateFrame('Frame',nil,UIParent)
+ native.SelectBrowseResult=function(_,row)assert(row.itemKey.itemID==c.item);c.searches=c.searches+1 end
+ mock.setField(_G,'AuctionHouseFrame',native)
+ c.native=native
+ mock.stub(C_AuctionHouse,'SendSearchQuery',function(key)assert(key.itemID==c.item);c.lastQuery=key.itemID end)
+ mock.stub(C_AuctionHouse,'PlaceBid',function()c.buys=c.buys+1 end)
+ mock.stub(_G,'GetMoney',function()return manual and 9000 or 2000 end)
+ if manual then return c end
  a.showProcurement();c.panel=_G['CraftDejaProcurement']
  assert(c.panel and c.panel:IsShown())
  c.panel:GetScript('OnUpdate')(c.panel,0.016)
  return c
+end
+@test('Guide searches the drop-only Strong Anti-Venom manual and advances after the auction receipt')
+local function manualPurchase()
+ local c=setup(true)
+ local task=a.recipeLearningTask(c.r)
+ assert(task.kind=='recipe_auction' and task.item==6454 and not task.sourceTarget)
+ mock.setField(a,'guideRequested',true)
+ mock.setField(a,'professionLoading',nil)
+ mock.setField(a,'problem',nil)
+ mock.setField(a.shopping,'goal','rank')
+ mock.stub(a,'productionEnabled',function()return false end)
+ mock.stub(a,'shoppingFresh',function()return false end)
+ a.refreshNextStep(true)
+ local guide=a.nextStepWindow
+ assert(guide.task.kind=='recipe_auction',guide.task.kind)
+ mock.click(guide.action)
+ local f=_G['CraftDejaProcurement']
+ assert(f:IsShown() and f.shownRow.mode=='item_offers' and f.shownRow.id==6454)
+ mock.click(f.buy);assert(c.searches==1 and c.lastQuery==6454 and c.buys==0)
+ mock.fireEvent('ITEM_SEARCH_RESULTS_UPDATED',{itemID=6453})
+ mock.fireEvent('AUCTION_HOUSE_PURCHASE_COMPLETED',444)
+ assert(a.confirmedMail(6454)==0)
+ mock.fireEvent('ITEM_SEARCH_RESULTS_UPDATED',{itemID=6454})
+ assert(f.shownRow.mode=='item_offers' and f.body:GetText():find(a.money(6500),1,true))
+ c.price=7000;mock.fireEvent('ITEM_SEARCH_RESULTS_UPDATED',{itemID=6454})
+ assert(f.body:GetText():find(a.money(7000),1,true) and c.buys==0)
+ mock.fireEvent('AUCTION_HOUSE_PURCHASE_COMPLETED',555)
+ assert(a.confirmedMail(6454)==0)
+ mock.fireEvent('AUCTION_HOUSE_PURCHASE_COMPLETED',444)
+ assert(a.confirmedMail(6454)==1 and a.recipeLearningTask(c.r).kind=='recipe_owned')
+ mock.fireEvent('AUCTION_HOUSE_PURCHASE_COMPLETED',444)
+ assert(a.confirmedMail(6454)==1)
 end
 @afterEach
 local function cleanup()
  local f=_G['CraftDejaProcurement'];if f then f:Hide()end
  assert(#mock.errors()==0,table.concat(mock.errors(),"\n"))
 end
-@test("Recipe stop checks exact item and final buyout on click and reconciles matching auction receipt")
+@test("Recipe stop displays vendor comparison and reconciles the player's matching native purchase")
 local function purchase()
  local c=setup();local f=c.panel
+ assert(f:GetBackdrop()==nil and f.brassHeader:IsVisible() and f.workshopSlices[1]:IsVisible())
  mock.click(f.buy);assert(c.searches==1)
  mock.fireEvent('ITEM_SEARCH_RESULTS_UPDATED',{itemID=c.item})
- assert(f.shownRow.mode=='buy' and f.shownRow.cost==1150)
- c.price=1151;mock.click(f.buy);assert(c.buys==0)
- c.price=1150;mock.fireEvent('ITEM_SEARCH_RESULTS_UPDATED',{itemID=c.item})
- mock.click(f.buy);assert(c.buys==1 and a.character.recipeAHRequests[c.item])
+ assert(f.shownRow.mode=='item_offers' and f.shownRow.limit==1150)
+ c.price=1151;mock.fireEvent('ITEM_SEARCH_RESULTS_UPDATED',{itemID=c.item})
+ assert(f.body:GetText():find(a.caption('stop_empty'),1,true) and c.buys==0)
+ mock.fireEvent('AUCTION_HOUSE_CLOSED')
  mock.fireEvent('AUCTION_HOUSE_PURCHASE_COMPLETED',445);assert(a.confirmedMail(c.item)==0)
  mock.fireEvent('AUCTION_HOUSE_PURCHASE_COMPLETED',444)
- assert(a.confirmedMail(c.item)==1 and not a.character.recipeAHRequests[c.item])
- assert(not f.shownRow and not f.buy:IsEnabled())
+ assert(a.confirmedMail(c.item)==1 and not f:IsShown())
  assert(a.recipeLearningTask(c.r).kind=='recipe_owned')
+end
+@test('Recipe stop fills the native search text if the direct item view is unavailable')
+local function manualFallback()
+ local c=setup();local f=c.panel
+ mock.setField(c.native,'SelectBrowseResult',nil)
+ mock.setField(c.native,'SetSearchText',function(_,text)c.searchText=text end)
+ mock.click(f.buy)
+ assert(c.searchText==a.itemName(c.item) and c.buys==0)
+ assert(f.body:GetText():find(a.caption('recipe_auction_manual'),1,true))
 end
 @test("Vendor stop rechecks slot, price and inventory and does not repeat while bags lag")
 local function vendor()

@@ -363,7 +363,6 @@ function app.poisonTick()
 end
 function app.poisonVendorQuote()
     if not app.isPoison()or not state().job or not app.vendorPurchase.open then return nil end
-    app.observeMerchant()
     local plan=app.vendorPurchasePlan();if not plan or #plan.rows==0 then return false end
     local q={serial=state().job.serial,epoch=app.poisonMerchantEpoch,limits={},cost=0,spent=0};local signature={}
     for _,row in ipairs(plan.rows)do
@@ -501,7 +500,7 @@ function app.renderPoisonPlanner()
         local row=f.rows[i]
         if not row then
             row=CreateFrame('Frame',nil,f.content,'BackdropTemplate');row:SetSize(508,100);row:SetPoint('TOPLEFT',0,-(i-1)*104)
-            row:SetBackdrop({bgFile=app.uiPath('Card')});row:SetBackdropColor(1,1,1,.85)
+            row:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8'});row:SetBackdropColor(.19,.13,.095,.94)
             row.icon=row:CreateTexture(nil,'ARTWORK');row.icon:SetSize(38,38);row.icon:SetPoint('TOPLEFT',6,-10)
             row.name=app.createLabel(row,14,52,-8,440);row.name:SetHeight(23)
             row.stock=app.createLabel(row,11,52,-34,440);row.stock:SetHeight(30)
@@ -567,7 +566,7 @@ function app.showPoisonPlanner()
         f.content=CreateFrame('Frame',nil,scroll);f.content:SetSize(508,104);scroll:SetScrollChild(f.content)
         f.empty=app.createLabel(f.content,12,12,-14,480);f.empty:SetHeight(68)
         f.status=app.createLabel(f,12,24,-260,532);f.status:SetHeight(32)
-        f.statusBackdrop=f:CreateTexture(nil,'BACKGROUND',nil,6);f.statusBackdrop:SetColorTexture(.07,.035,.12,.9);f.statusBackdrop:SetSize(532,36)
+        f.statusBackdrop=f:CreateTexture(nil,'BACKGROUND',nil,6);f.statusBackdrop:SetColorTexture(.18,.12,.08,.9);f.statusBackdrop:SetSize(532,36)
         f.apply=app.createButton(f,24,-302,170,'',function()if state().job then app.cancelPoisonOrder()else app.startPoisonOrder()end;app.renderPoisonPlanner()end)
         f.shop=app.createButton(f,202,-302,170,'',function()app.showPoisonMaterials()end)
         f.craft=app.createButton(f,380,-302,176,'',function()app.preparePoisonQueue();app.renderPoisonPlanner()end)

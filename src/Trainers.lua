@@ -114,12 +114,7 @@ function app.rankTrainerTask()
 end
 function app.showRankTrainer(trainer)
     if not trainer then return false end
-    local marked=app.markMerchant(trainer)
-    if WorldMapFrame then
-        app.try(WorldMapFrame.Show,WorldMapFrame)
-        app.try(WorldMapFrame.SetMapID,WorldMapFrame,trainer.map)
-        app.updateMerchantMarker(1)
-    end
+    local marked=app.showGuideMapTarget(trainer)
     app.flowLog('trainer.mark',{npc=trainer.npc,profession=trainer.profession,fromCap=trainer.fromCap,toCap=trainer.toCap,map=trainer.map,x=trainer.x,y=trainer.y,marked=marked})
     return marked
 end

@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 local _,app=...
 local open,pending,elapsed,poll,shopPoll=false,false,0,0,0
+local merchantGuidePending=false
 app.professionOpen=false
 function app.craftRefreshBusy()
     return app.craftBatch~=nil or app.active and app.professionOpen and
@@ -161,12 +162,14 @@ events:SetScript('OnEvent',function(_,event,arg,castGUID,spellID)
         -- Blizzard's crafting panel may close when the AH opens. CraftDeja is
         -- independent and keeps the last fully read profession for shopping.
         app.refresh(false)
-    elseif event=='MERCHANT_SHOW'or event=='MERCHANT_UPDATE'then
-        app.merchantUIEvent=true
-        app.observeMerchant();app.vendorBuyEvent(event);if open then schedule()end
-        app.merchantUIEvent=nil
-        app.invalidateWorkshopStock()
-    elseif event=='MERCHANT_CLOSED'then app.vendorBuyEvent(event);app.invalidateWorkshopStock()
+    elseif event=='MERCHANT_SHOW'or event=='MERCHANT_CLOSED'or event=='MERCHANT_UPDATE'and app.vendorPurchase.open then
+        -- The offer, purchase confirmation and refill state change immediately.
+        -- The guide projects their combined state before the next frame is drawn.
+        local deferred=app.merchantGuideDeferred
+        app.merchantGuideDeferred=true
+        app.vendorBuyEvent(event)
+        app.merchantGuideDeferred=deferred
+        merchantGuidePending=true
     elseif event=='AUCTION_HOUSE_SHOW'then
         if app.nativeProfessionVisible()==true then open=true;app.professionOpen=true;schedule()else professionClosed()end
         poll=0;app.refresh(open)
@@ -214,6 +217,8 @@ local function passiveHiddenGuide()
 end
 events:SetScript('OnUpdate',function(_,delta)
     if not app.saved then return end
+    local merchantUpdate=merchantGuidePending or app.vendorPurchase.pending and shopPoll+delta>=1
+    if merchantUpdate then app.merchantGuideDeferred=true end
     app.inventoryTick(delta)
     app.updateMerchantMarker(delta)
     if app.craftRefreshDeferred and not app.craftRefreshBusy()then
@@ -232,7 +237,9 @@ events:SetScript('OnUpdate',function(_,delta)
             app.checkCraftBatch();app.traceState()
             if not passiveHiddenGuide()then app.refreshNextStep()end
         end
-        app.purchasePoll();app.ahMailPoll();app.shoppingPoll();app.bindAuctionBuying();app.vendorBuyTick();if not busy then app.poisonTick()end
+        app.purchasePoll();app.ahMailPoll();app.shoppingPoll()
+        if app.shopping.open then app.bindAuctionBuying()end
+        app.vendorBuyTick();if not busy then app.poisonTick()end
         if not busy and app.shoppingWindow and app.shoppingWindow:IsShown()then app.renderShopping()end end
     if pending then
         elapsed=elapsed+delta
@@ -256,6 +263,13 @@ events:SetScript('OnUpdate',function(_,delta)
             if app.professionLoading or p and (not old or p.id~=old.id or p.skill~=old.skill or p.cap~=old.cap)then schedule()end
         end
     else poll=0 end
+    if merchantUpdate then app.merchantGuideDeferred=nil end
+    local merchantChanged=merchantGuidePending
+    if merchantUpdate or merchantChanged then
+        merchantGuidePending=false
+        app.refreshNextStep(true)
+        if merchantChanged then app.invalidateWorkshopStock()end
+    end
 end)
 function app.command(message)
     local action,argument=string.match(message or '','^%s*(%S*)%s*(.-)%s*$')

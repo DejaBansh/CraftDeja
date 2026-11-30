@@ -6,6 +6,21 @@ for lang,entries in pairs(words)do for k,v in pairs(entries)do app.words[lang][k
 local mailWords={en={step_mail_list='Go to a mailbox and collect:',step_mail_check='Check collected mail',step_mail_after='Then:',step_mail_vendor='%d x %s from a reagent vendor',step_mail_finish='Craft using the collected materials.',step_mail_wait='Open the mailbox and take the attachments. This step updates when they reach your bags.'},de={step_mail_list='Gehe zum Briefkasten und hole ab:',step_mail_check='Postbestand prüfen',step_mail_after='Danach:',step_mail_vendor='%d x %s beim Händler kaufen',step_mail_finish='Mit den abgeholten Materialien herstellen.',step_mail_wait='Briefkasten öffnen und Anhänge abholen. Sobald sie in deinen Taschen sind, geht es weiter.'}}
 for lang,entries in pairs(mailWords)do for k,v in pairs(entries)do app.words[lang][k]=v end end
 
+local function guideVendor(task)
+    if task.kind=='vendor' then return task.vendor end
+    if task.kind=='learn' and task.sourceTarget and task.sourceTarget.kind=='vendor' then return task.sourceTarget end
+    if task.kind=='rank' and not task.levelBlocked and task.trainer and task.trainer.book then return task.trainer end
+end
+local function vendorKey(v)
+    if not v or not app.validLocation(v) then return end
+    return table.concat({v.npc or v.id or v.name or '',v.map,v.floor or 0,v.x,v.y},':')
+end
+local function showGuideVendor(v,key)
+    if not key then return false end
+    local target=app.copy(v);target.guideVendor=key
+    return app.showGuideMapTarget(target)
+end
+
 function app.nextStep(plan)
     if plan and plan.recipe and plan.recipe.learned and not app.craftBatch then
         local tool=app.craftRequirementTask(plan.recipe,true)
@@ -123,18 +138,22 @@ function app.renderNextStep(plan,keepVisible,override)
         f.action=app.createButton(f,18,-214,324,'',function()
             local t=f.task;if not t then return end;app.actionNotice=nil
             if app.unifiedAction and app.unifiedAction(f)then return end
-            app.flowLog('click.next',{task=t.kind,recipe=f.plan and f.plan.recipe.id or 0})
+            app.flowLog('click.next',{task=t.kind,recipe=t.recipe and t.recipe.id or f.plan and f.plan.recipe.id or 0})
             if t.kind=='poison'then app.showPoisonPlanner()
             elseif t.kind=='vendor'then
                 if t.atVendor then app.showVendorBuy()
-                elseif t.vendor then f.marked=app.markMerchant(t.vendor);app.renderNextStep(f.plan,true)
+                elseif t.vendor then f.marked=showGuideVendor(t.vendor,vendorKey(t.vendor))
                 else app.showMerchants()end
             elseif t.kind=='ah'then if app.shoppingFresh()then app.searchShopping()else app.requestShopping()end
             elseif t.kind=='ah_list'then app.refreshShoppingList();app.refreshNextStep(true)
             elseif t.kind=='scan'then app.autoScanTick(true)
             elseif t.kind=='review'then app.showCatalogue()
             elseif t.kind=='recipe_owned'then app.refresh(app.professionOpen==true);app.refreshNextStep(true)
-            elseif t.kind=='learn'then f.marked=app.showRecipeSource(t.recipe or app.decision.current.recipe)
+            elseif t.kind=='recipe_auction'then app.showProcurement(t.recipe)
+            elseif t.kind=='learn'then
+                local vendor=guideVendor(t)
+                if vendor then f.marked=showGuideVendor(vendor,vendorKey(vendor))
+                else f.marked=app.showRecipeSource(t.recipe or app.decision.current.recipe)end
             elseif t.kind=='station'then app.refresh(false);app.refreshNextStep(true);if f.task and f.task.kind=='station'then app.showCraftStation(f.task,true)end
             elseif t.kind=='rod_collect'then app.refresh(false);app.refreshNextStep(true)
             elseif t.kind=='tool'then if not app.professionOpen then app.openCraftProfession(t.recipe and t.recipe.id)else app.refresh(false);app.refreshNextStep(true)end
@@ -142,7 +161,11 @@ function app.renderNextStep(plan,keepVisible,override)
             elseif t.kind=='craft_native'then app.focusNativeCraft()
             elseif t.kind=='craft'then app.craftNext(f.plan)
             elseif t.kind=='mail'then app.ahMailPoll();app.refresh(false);app.refreshNextStep(true)
-            elseif (t.kind=='rank' or t.kind=='quest_visit')and t.trainer then f.marked=app.showRankTrainer(t.trainer);app.refreshNextStep(true)
+            elseif (t.kind=='rank' or t.kind=='quest_visit')and t.trainer then
+                local vendor=guideVendor(t)
+                if vendor then f.marked=showGuideVendor(vendor,vendorKey(vendor))
+                else f.marked=app.showRankTrainer(t.trainer)end
+                app.refreshNextStep(true)
             elseif t.kind=='open'then app.openCraftProfession()
             elseif t.kind=='ah_buy'or t.kind=='ah_confirm'or t.kind=='ah_load'or t.kind=='ah_wait'or t.kind=='ah_done'then app.performAHBuy(f.plan,t.offer)
             elseif f.plan then app.showDetails(f.plan.recipe,true)end
@@ -151,6 +174,7 @@ function app.renderNextStep(plan,keepVisible,override)
         f:HookScript('OnShow',function()if app.updateProfessionGuideButtons then app.updateProfessionGuideButtons()end end)
         f:HookScript('OnHide',function()
             app.guideRequested=false
+            if app.guideLevelAlert then app.guideLevelAlert:Hide()end
             if app.updateProfessionGuideButtons then app.updateProfessionGuideButtons()end
         end)
     end
@@ -159,20 +183,29 @@ function app.renderNextStep(plan,keepVisible,override)
     if task.kind~="quest_visit" and app.clearGuideMarker then app.clearGuideMarker("questID") end
     local target=task.sourceTarget
     local marker=app.mapTarget or app.character and app.character.mapTarget
-    if marker and marker.recipeID and app.clearGuideMarker and (not target or marker.recipeID~=target.recipeID or marker.npc~=target.id or marker.map~=target.map or marker.x~=target.x or marker.y~=target.y) then
+    if marker and marker.recipeID and not marker.guideVendor and app.clearGuideMarker and (not target or marker.recipeID~=target.recipeID or marker.npc~=target.id or marker.map~=target.map or marker.x~=target.x or marker.y~=target.y) then
         app.clearGuideMarker('recipeID')
     end
     if (task.kind~='station'or not task.station)and app.clearStationMarker then app.clearStationMarker()end
     if plan and app.syncShoppingList then app.syncShoppingList(plan);if not override and app.shopping.listStale then task=app.nextStep(plan)end end
-    if app.shopping.open and not app.shoppingFresh()and app.active and not app.craftBatch and task.kind~='open'and task.kind~='loading'then
+    if app.shopping.open and not app.shoppingFresh()and app.active and not app.craftBatch
+        and not task.levelBlocked and task.kind~='open'and task.kind~='loading'and task.kind~='recipe_auction'and task.kind~='recipe_owned'then
         task={kind='scan',key='scan',body=app.scanWaitText()};plan=nil
+    end
+    local vendor=guideVendor(task)
+    local destination=vendorKey(vendor)
+    if task.kind~='scan' and task.kind~='loading' then
+        if not destination then f.autoVendorMapKey=nil end
+        if marker and marker.guideVendor and marker.guideVendor~=destination then app.clearGuideMarker('guideVendor')end
     end
     app.tracePlan(plan,task)
     if f.taskKey~=task.key then
         f.taskKey=task.key;f.marked=false;app.actionNotice=nil
-        if task.vendor then f.marked=app.markMerchant(task.vendor)end
-        if task.trainer and not task.levelBlocked then f.marked=app.markMerchant(task.trainer)end
-        if task.sourceTarget then f.marked=app.markMerchant(task.sourceTarget)end
+        if destination and destination==f.autoVendorMapKey then
+            f.marked=marker and marker.guideVendor==destination or false
+        end
+        if task.trainer and not task.levelBlocked and task.kind~='rank' then f.marked=app.markMerchant(task.trainer)end
+        if task.sourceTarget and task.sourceTarget.kind~='trainer' and task.sourceTarget.kind~='vendor' then f.marked=app.markMerchant(task.sourceTarget)end
         if task.station then f.marked=app.showCraftStation(task,false)end
     end
     local important=app.isImportantTask(task)
@@ -241,9 +274,25 @@ function app.renderNextStep(plan,keepVisible,override)
     local label=task.kind=='done'and 'skill_goal_done_button'or task.kind=='rank'and 'goal_rank_button'or task.kind=='craft_native'and 'craft_native_show'or task.kind=='craft_queue'and 'craft_queue_button'or task.kind=='review'and 'step_review_button'or task.kind=='loading'and 'profession_loading_button'or task.kind=='scan'and 'scan_locked_button'or task.kind=='open'and 'open'or task.kind=='learn'and 'learn_first'or task.kind=='vendor'and (task.atVendor and 'step_buy'or 'step_map')or task.kind=='ah'and 'compact_search'or task.kind=='craft'and (app.professionOpen and app.nativeProfessionVisible()~=false and (plan and app.requiresEnchantTarget(plan.recipe) and 'action_enchant_select'or 'action_craft_one')or 'open')or 'step_details'
     f.action:SetText(task.kind=='poison'and app.caption('poison_title')or task.kind=='rank'and task.trainer and app.caption(task.levelBlocked and 'trainer_later'or 'trainer_show')or task.kind=='mail'and app.caption('step_mail_check')or task.offer and task.offer.button or app.caption(label));if task.kind=='done'or task.kind=='scan'or task.kind=='rank'and not task.trainer or task.kind=='loading'or task.kind=='craft_queue'or task.offer and task.offer.disabled then f.action:Disable()end;app.styleButton(f.action,task.offer and 'coin'or task.kind=='rank'and 'merchant'or task.kind=='vendor'and 'merchant'or task.kind=='ah'and 'coin'or task.kind=='craft'and 'hammer'or 'bag',false)
     if task.kind=='learn'and task.sourceTarget then f.action:SetText(app.caption('recipe_source_map'));app.styleButton(f.action,'map',false)end
+    if task.kind=='recipe_auction'then f.action:SetText(app.caption('recipe_auction_search'));app.styleButton(f.action,'coin',false)end
     if task.kind=='station'then f.action:SetText(app.caption('station_check'))end
     if task.kind=='production_choose'then f.action:SetText(app.caption('ui_change'))end
     if app.guideRequested then f:Show()else f:Hide()end
+    local trainer=task.kind=='rank'and not task.levelBlocked and task.trainer
+        or task.sourceTarget and task.sourceTarget.kind=='trainer'and task.sourceTarget
+    if destination and f:IsVisible() and not app.unifiedView and not task.atVendor and not app.vendorPurchase.open
+        and f.autoVendorMapKey~=destination then
+        f.autoVendorMapKey=destination
+        f.marked=showGuideVendor(vendor,destination)
+        f.notice:SetText(app.caption(task.kind=='learn' and (f.marked and 'recipe_source_marked' or 'recipe_source_coordinates')
+            or (f.marked and 'step_marked' or 'step_no_marker')))
+    end
+    if not trainer or destination then f.autoTrainerMapKey=nil
+    elseif f:IsVisible()and not app.unifiedView and not app.trainerVisitOpen and f.autoTrainerMapKey~=task.key then
+        f.autoTrainerMapKey=task.key
+        f.marked=app.showGuideMapTarget(trainer)
+    end
+    app.updateGuideLevelAlert(f,task)
     app.updateNativeCue(task,plan)
 end
 
@@ -255,11 +304,16 @@ function app.refreshNextStep(force)
     if not force and not app.professionOpen and not app.shopping.open and not(f and f:IsShown())then return end
     local plan,task
     local d=app.decision
+    local learning=d and d.current.needsLearning and d.current.recipe
+    local follow=d and d.followup
+    if not learning and follow and follow.candidate and follow.candidate.needsLearning
+        and app.active and follow.level<=app.active.profile.skill then learning=follow.candidate.recipe end
+    local learningItem=learning and (app.accessInfo(learning).item or learning.scroll)
     local rod,rodTask,rodActive
     if not app.craftBatch then rod,rodTask,rodActive=app.rodPreparationPlan()end
     if app.professionLoading then
         task={kind='loading',key='loading',body=app.caption('profession_loading')}
-    elseif app.active and not app.craftBatch and app.shopping.open and not app.shoppingFresh()then
+    elseif app.active and not app.craftBatch and app.shopping.open and app.problem~='rank_full' and not learningItem and not app.shoppingFresh()then
         task={kind='scan',key='scan',body=app.scanWaitText()}
     elseif app.nativeCraftHandoff then
         plan=app.nativeCraftHandoff.plan

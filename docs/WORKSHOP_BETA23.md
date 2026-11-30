@@ -17,7 +17,7 @@ Das alte Hauptfenster aus Screen.lua wird von UnifiedUI.lua absichtlich ausgeble
 
 ## Grafiken und Licht
 
-Vier eigens mit Imagegen erstellte Einzelgrafiken, keine texttragenden Mockups: WorkshopCard, WorkshopLogoFrame, WorkshopGoblin und WorkshopAction. Unverändertes bisheriges CraftDeja-Logo in neuer Fassung; neues Goblin-Werkstattmotiv separat am Kopfbereich. Hochauflösende transparente PNG-Quellen in docs/assets/workshop, RGBA32-TGA in Art. Kartenrahmen als neun Teilflächen, damit Ecken/Nieten bei anderer Fenstergröße erhalten bleiben.
+Die vier Einzelgrafiken sind WorkshopCard, WorkshopLogoFrame, WorkshopGoblin und WorkshopAction. Das Goblin-Werkstattmotiv sitzt separat im Kopfbereich. Hochauflösende transparente PNG-Quellen liegen in docs/assets/workshop, die RGBA32-TGA-Dateien in Art. Kartenrahmen nutzen neun Teilflächen, damit Ecken und Nieten bei anderer Fenstergröße ihre Proportionen behalten.
 
 Export: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/Export-WorkshopTextures.ps1`. Das Skript delegiert bei PowerShell Core an vorhandenes Windows PowerShell für System.Drawing; es installiert nichts. Unterstützte Potenz-von-zwei-Größen: Karte 2048×1024, Aktionsbutton 2048×512, Logo-Fassung und Goblin 1024×1024. Transparenz bleibt erhalten. Text, Preise, Mengen und Status sind echte FontStrings/EditBox-/Button-Elemente.
 

@@ -2,7 +2,7 @@
 local _,app=...
 local function move(w,x,y)w:ClearAllPoints();w:SetPoint('TOPLEFT',x,-y)end
 local function label(parent,size,x,y,w,text)
-    local t=app.createLabel(parent,size,x,-y,w);t:SetText(text or '');t:SetTextColor(.86,.92,.98);return t
+    local t=app.createLabel(parent,size,x,-y,w);t:SetText(text or '');t:SetTextColor(.94,.87,.77);return t
 end
 local function card(parent,x,y,w,h)
     local f=CreateFrame('Frame',nil,parent);f:SetSize(w,h);f:SetPoint('TOPLEFT',x,-y);app.workshopCard(f);return f
@@ -33,8 +33,7 @@ local function augment(f)
     f.title:SetText('CraftDeja');f.title:SetFont(STANDARD_TEXT_FONT or 'Fonts\\FRIZQT__.TTF',22,'')
     move(f.title,80,22);f.title:SetWidth(700)
     f.close:ClearAllPoints();f.close:SetPoint('TOPRIGHT',-18,-18)
-    if f.logo then f.logo:SetSize(40,40);move(f.logo,24,18)end
-    d.badge=f:CreateTexture(nil,'ARTWORK');d.badge:SetTexture(app.uiPath('WorkshopLogoFrame'));d.badge:SetSize(59,59);d.badge:SetPoint('TOPLEFT',14,-8)
+    if f.logo then f.logo:SetSize(46,46);move(f.logo,18,12)end
     d.goblin=f:CreateTexture(nil,'ARTWORK');d.goblin:SetTexture(app.uiPath('WorkshopGoblin'));d.goblin:SetSize(102,102);d.goblin:SetPoint('TOPRIGHT',-57,-4)
     d.subtitle=label(f,13,80,53,870)
     d.sidebar=card(f,18,104,178,638);d.navigation={}
@@ -59,7 +58,7 @@ local function augment(f)
     d.summary=label(d.bottom,12,24,18,690)
     d.profession=label(d.center,27,24,70,595);d.profession:SetHeight(38)
     d.skill=label(d.center,14,24,115,595)
-    d.progress=CreateFrame('StatusBar',nil,d.center);d.progress:SetSize(596,8);d.progress:SetPoint('TOPLEFT',24,-143);d.progress:SetStatusBarTexture('Interface\\Buttons\\WHITE8X8');d.progress:SetStatusBarColor(.27,.85,.66);d.progress:SetMinMaxValues(0,1);d.progress:SetValue(0)
+    d.progress=CreateFrame('StatusBar',nil,d.center);d.progress:SetSize(596,8);d.progress:SetPoint('TOPLEFT',24,-143);d.progress:SetStatusBarTexture('Interface\\Buttons\\WHITE8X8');d.progress:SetStatusBarColor(.80,.60,.36);d.progress:SetMinMaxValues(0,1);d.progress:SetValue(0)
     d.list=CreateFrame('ScrollFrame',nil,d.center,'UIPanelScrollFrameTemplate');d.list:SetPoint('TOPLEFT',24,-172);d.list:SetSize(590,315)
     d.listChild=CreateFrame('Frame',nil,d.list);d.listChild:SetSize(571,315);d.list:SetScrollChild(d.listChild);d.rows={}
     d.action=app.createButton(d.right,22,-60,342,'',dispatch);d.action.fixedRole=true
@@ -112,8 +111,8 @@ function app.renderWorkshopDashboard()
     f.title:SetText('CraftDeja');d.subtitle:SetText(app.caption('workshop')..'  /  '..app.caption('ws_'..d.page))
     for key,b in pairs(d.navigation)do
         b:SetText(app.caption('ws_'..key)..(key=='stock'and low>0 and ' · '..low or ''));local active=key==d.page
-        local t=b:GetNormalTexture();if t then t:SetColorTexture(unpack(active and {.10,.29,.36,1}or {.035,.055,.09,1}))end
-        b.label:SetTextColor(unpack(active and {.62,1,.88}or {.75,.83,.94}))
+        local t=b:GetNormalTexture();if t then t:SetColorTexture(unpack(active and {.39,.24,.13,1}or {.15,.105,.075,1}))end
+        b.label:SetTextColor(unpack(active and {1,.88,.68}or {.87,.79,.69}))
     end
     d.guide:SetText(app.caption('ws_guide'))
     d.editOrder:SetText(app.caption('ui_change'))
@@ -157,7 +156,7 @@ function app.renderWorkshopDashboard()
                 local b=rowAt(d,n);b.recipe=r;b.segment=s;b.item=nil
                 b:SetText(string.format('%02d  ',i)..app.recipeName(r)..'\n'..app.caption('ws_segment',s.from,s.to,s.crafts));b:Show()
                 if not d.selectedRecipe then d.selectedRecipe=r;d.selectedSegment=s end
-                if d.selectedRecipe and d.selectedRecipe.id==r.id then b:GetNormalTexture():SetColorTexture(.07,.24,.27,1)end
+                if d.selectedRecipe and d.selectedRecipe.id==r.id then b:GetNormalTexture():SetColorTexture(.39,.24,.13,1)end
             end
             if n==0 and plan and plan.recipe then n=1;local b=rowAt(d,1);b.recipe=plan.recipe;b.item=nil;b.segment=nil;b:SetText(app.recipeName(plan.recipe)..'\n'..app.caption('ws_segment',plan.from or 0,plan.target or 0,plan.crafts or 0));b:Show()end
         end

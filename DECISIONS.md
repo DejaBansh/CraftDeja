@@ -3,6 +3,14 @@
 Stand: 17.11.2026. Dauerhafte Gründe und Grenzen; aktuelle Ergebnisse stehen in TEST_RESULTS.md.
 Die vollständige Entscheidungshistorie bleibt im [Archiv](docs/archive/2026-11-17-handoff/DECISIONS.md).
 
+- **Zielbestandssuche.** Die Prüfung von Katalogzutaten gilt pro Listenaufbau. Beim nächsten Aufbau werden Namen und Typen erneut aus dem Client gelesen. Beim Tippen wird die vorhandene Kandidatenliste gefiltert.
+
+- **Händlerangebote.** Guide und Auffüllung übernehmen den Angebotsstand aus den Händlerereignissen. Der Bestand wird weiterhin separat ausgewertet. Vor einem Materialkauf wird das konkrete Angebot erneut gelesen, damit Preis, Menge und Verfügbarkeit zum bestätigten Klick passen.
+
+- **Guide bei Händlerereignissen.** Die Transaktion wird synchron verarbeitet. Die Vorschau übernimmt den letzten Zustand der Ereignisfolge beim nächsten UI-Frame. Ein Händlersignal löst allein kein erneutes Einlesen der Berufsliste aus. Dafür gelten die nativen Berufs- und Datenereignisse.
+
+- **Rezeptbücher im Auktionshaus.** CraftDeja öffnet die Angebote und zeigt beobachtete Preise oder Händlergrenzen als Orientierung. Spieler wählen und bestätigen den Kauf im Blizzard-AH. Eine Kaufmeldung wird über die beobachtete Auktions-ID zugeordnet. WoW Forever 71139 blockiert den Aufruf von CraftDeja aus dem Rezeptfenster.
+
 - **Mehrmenge bei AH-Einzelauktionen.** Ein größeres Los kommt infrage, wenn kein Angebot innerhalb der benötigten Menge und des Preislimits verfügbar ist. Der Gesamtpreis muss in das Budget der offenen Stücke passen. Die Aktion zeigt die tatsächliche Kaufmenge und den Gesamtpreis. Die Bestätigung derselben Auktions-ID bucht die gesamte Kaufmenge zur Post.
 
 - **Kompakter Guide und Optionen.** Beide Ansichten verwenden dieselbe Kopfzeile, Materialpalette und Texttasten. Das Werkstattpult wird als beschrifteter Eintrag im Zahnradmenü angeboten. Die reguläre Itemgrafik bleibt beim Rezept sichtbar.

@@ -190,9 +190,44 @@ local function animation()
  assert(not g.primaryCTA:IsEnabled()and not g.primaryCTA.workshopReadyState and not g.primaryCTA.readyAnimation:IsPlaying())
  a.renderNextStep(p,true,{kind='craft',key='ws:ready',batch=2,available=2,body='Zwei Herstellungen sind bereit.'})
  local b=g.primaryCTA;local n=b.workshopPulses or 0;assert(b.workshopReadyState)
+ assert(n>0 and b.workshopGlow:IsShown(),'Ready signal did not start')
  a.renderNextStep(p,true,{kind='craft',key='ws:ready',batch=2,available=2,body='Zwei Herstellungen sind bereit.'})
  assert((b.workshopPulses or 0)==n,'Repeated render restarted ready pulse')
- g:Hide();assert(not b.readyAnimation:IsPlaying());assert(b:GetScript('OnUpdate')==nil)
+ g:Hide();assert(not b.readyAnimation:IsPlaying()and not b.workshopGlow:IsShown());assert(b:GetScript('OnUpdate')==nil)
+end
+@test('Workshop brass guide: German CTA, colored price, details and blocked level')
+local function brassGuide()
+ local c=fixture();local a=c.a;local g=a.nextStepWindow;local p=g.plan
+ local name='Runenverzierte Echtsilberrute mit fehlendem Handwerksmaterial'
+ mock.setField(a.options,'language','de')
+ mock.setField(a.active,'profile',{id=333,skill=215,cap=225})
+ mock.stub(a,'itemName',function()return name end)
+ a.renderNextStep(p,true,{kind='ah_buy',key='brass:buy',body='Kaufe zwei Stück und prüfe anschließend die Post.',
+  offer={id=11144,cost=10213,quantity=2,individual=true,button='2 kaufen: '..a.money(10213)}})
+ g:SetScale(.65)
+ local b=g.primaryCTA
+ assert(g:GetWidth()==420 and g.consoleHeader:IsShown()and g.consoleContext:IsShown())
+ assert(g.headerChrome.logo:IsVisible())
+ assert(g.outputName:GetText()==name and g.outputName:GetBottom()>b:GetTop() and g.output:GetBottom()>g.consoleRule:GetTop())
+ local label=b:GetText()
+ for _,color in ipairs({'|cffffd166','|cffd4dce5','|cffe49a70'})do assert(label:find(color,1,true))end
+ assert(b:GetBottom()>g.workshopStatus:GetTop())
+ local compact=g:GetHeight()
+ mock.click(g.workshopToggle)
+ assert(g.workshopExpanded and g.consoleDetailsRule:IsShown()and g:GetHeight()>compact)
+ mock.waitSeconds(.65)
+end
+@test('Workshop brass guide: blocked cooking rank stays readable and quiet')
+local function brassBlocked()
+ local c=fixture();local a=c.a;local g=a.nextStepWindow
+ mock.setField(a.options,'language','de')
+ mock.setField(a.active,'profile',{id=185,skill=225,cap=225})
+ a.renderNextStep(nil,true,{kind='rank',key='brass:blocked',body='Erreiche Charakterstufe 35, um Kochkunst weiter zu steigern.',
+  levelBlocked=true,requiredLevel=35,trainer={name='Dirge Quikcleave',level=35,skill=225,map=1446,x=52.6,y=28}})
+ assert(g.body:GetText()=='Charakterstufe 35 nötig' and g.workshopStatus:GetText():find('Kochkunst'))
+ assert(g.primaryCTA:GetText()=='Rang noch gesperrt' and not g.primaryCTA:IsEnabled())
+ assert(not g.primaryCTA.workshopReadyState and not g.primaryCTA.workshopGlow:IsShown())
+ mock.waitSeconds(.65)
 end
 @test('Workshop: a stale dashboard action cannot execute a newly changed action')
 local function staleAction()

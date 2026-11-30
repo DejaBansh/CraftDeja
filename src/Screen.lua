@@ -6,14 +6,14 @@ local function text(parent,size,x,y,width,colour)
     local f=parent:CreateFontString(nil,'OVERLAY')
     f:SetFont(STANDARD_TEXT_FONT or 'Fonts\\FRIZQT__.TTF',size,'')
     f:SetPoint('TOPLEFT',x,y);f:SetWidth(width);f:SetJustifyH('LEFT');f:SetJustifyV('TOP');f:SetWordWrap(true)
-    f:SetTextColor(unpack(colour or {0.9,0.87,0.94}));return f
+    f:SetTextColor(unpack(colour or {.94,.88,.80}));return f
 end
 local function button(parent,x,y,w,label,click)
     return app.createButton(parent,x,y,w,label,click)
 end
 local function panel(parent,x,y,w,h)
     local p=CreateFrame('Frame',nil,parent,'BackdropTemplate');p:SetSize(w,h);p:SetPoint('TOPLEFT',x,y)
-    p:SetBackdrop({bgFile=app.uiPath('Card')});p:SetBackdropColor(1,1,1,.87);return p
+    p:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8'});p:SetBackdropColor(.19,.13,.095,.94);return p
 end
 local function window(name,width,height)
     local f=CreateFrame('Frame',name,UIParent,'BackdropTemplate');f:SetSize(width,height);f:SetPoint('CENTER');f:SetClampedToScreen(true)
@@ -185,7 +185,7 @@ function app.showCatalogue()
         f.rows={}
         for i=1,8 do
             local row=CreateFrame('Button',nil,f);row:SetSize(674,47);row:SetPoint('TOPLEFT',18,-123-(i-1)*49)
-            local highlight=row:CreateTexture(nil,'HIGHLIGHT');highlight:SetAllPoints();highlight:SetColorTexture(0.45,0.26,0.65,0.3)
+            local highlight=row:CreateTexture(nil,'HIGHLIGHT');highlight:SetAllPoints();highlight:SetColorTexture(.65,.44,.24,.30)
             row.name=text(row,12,6,-4,660,gold);row.info=text(row,10,6,-24,660)
             row:SetScript('OnClick',function(self)app.showDetails(self.recipe,false)end);f.rows[i]=row
         end

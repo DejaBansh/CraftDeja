@@ -143,3 +143,23 @@ local function routeChange()
     c.tick(1)
     assert(c.refreshes==2)
 end
+
+@test('Guide idle measures polling with hidden and visible guide and rebinds at the AH')
+local function polling()
+    local c=setup()
+    local counts={}
+    for _,name in ipairs({'purchasePoll','ahMailPoll','shoppingPoll','bindAuctionBuying','vendorBuyTick','poisonTick'})do
+        counts[name]=0
+        mock.stub(c.a,name,function()counts[name]=counts[name]+1 end)
+    end
+    c.tick(10)
+    local closed,hidden=counts.bindAuctionBuying,c.refreshes
+    c.visible=true;c.tick(10)
+    local visible,openGuide=counts.bindAuctionBuying-closed,c.refreshes-hidden
+    c.a.shopping.open=true;c.tick(1)
+    local ah=counts.bindAuctionBuying-closed-visible
+    assert(hidden==0 and openGuide==10 and ah==1 and closed==0 and visible==0,
+        ('refresh hidden=%d visible=%d; AH binding hidden=%d visible=%d AH=%d; other calls=%d/%d/%d/%d/%d'):format(
+            hidden,openGuide,closed,visible,ah,counts.purchasePoll,counts.ahMailPoll,
+            counts.shoppingPoll,counts.vendorBuyTick,counts.poisonTick))
+end

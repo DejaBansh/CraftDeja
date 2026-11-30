@@ -106,7 +106,7 @@ local function drawRows(page)
             local source=recipe and recipe.profession and app.caption('stock_source_craft',app.professionName(recipe.profession))or app.caption('stock_source_track')
             row.name:SetText(entry.name..'\n'..source)
             row.name.icon:Hide();row.icon:SetTexture(entry.icon)
-            if page.selected==entry.id then row.name:GetNormalTexture():SetColorTexture(.06,.23,.27,1)end
+            if page.selected==entry.id then row.name:GetNormalTexture():SetColorTexture(.39,.24,.13,1)end
             local stock=page.stocks[entry.id]
             row.bags:SetText(stock and tostring(stock.bags or '?')or '–')
             row.goal:SetText(stock and tostring(stock.goal)or '–')
@@ -243,7 +243,7 @@ local function drawSources(page,entry,target)
             page.sourceButtons[i]=button
         end
         button.sourceKey=source.key;button:SetText(source.name);button:Show()
-        if source.key==page.sourceKey then button:GetNormalTexture():SetColorTexture(.06,.23,.27,1)end
+        if source.key==page.sourceKey then button:GetNormalTexture():SetColorTexture(.39,.24,.13,1)end
     end
     for i=#sources+1,#page.sourceButtons do page.sourceButtons[i]:Hide()end
     page.sourceChild:SetHeight(math.max(95,#sources*46))

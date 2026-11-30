@@ -255,16 +255,19 @@ function app.stockSearchCandidates(linkID,mode)
             pending[linkID]=true;app.try(C_Item and C_Item.RequestLoadItemDataByID,linkID)
         end
         -- Only use names already cached from the broader reference catalogue.
+        local checked={}
         for _,catalog in pairs(app.catalog)do for _,r in pairs(catalog)do
             for id in pairs(r.ingredients or {})do
-                if not items[id]and app.try(C_Item and C_Item.GetItemNameByID,id)and consumable(id)then item(id)end
+                if not items[id]and not checked[id]then
+                    checked[id]=true
+                    if app.try(C_Item and C_Item.GetItemNameByID,id)and consumable(id)then item(id)end
+                end
             end
         end end
     end
     if app.vendorPurchase.open then
-        for slot=1,app.try(GetMerchantNumItems)or 0 do
-            local offer=app.readMerchantOffer(slot)
-            if offer and offer.available==-1 and consumable(offer.id)and (mode or items[offer.id])then item(offer.id).vendor=true end
+        for _,offer in ipairs(app.merchantOffers())do
+            if offer.available==-1 and consumable(offer.id)and (mode or items[offer.id])then item(offer.id).vendor=true end
         end
     end
     for id,row in pairs(items)do
@@ -302,9 +305,8 @@ end
 function app.stockMerchantRelevant(recipe)
     local reagents={}
     for _,g in ipairs(recipe.groups or {})do for _,id in ipairs(g.choices)do reagents[id]=true end end
-    for slot=1,app.try(GetMerchantNumItems)or 0 do
-        local row=app.readMerchantOffer(slot)
-        if row and row.available==-1 and reagents[row.id]then return true end
+    for _,row in ipairs(app.merchantOffers())do
+        if row.available==-1 and reagents[row.id]then return true end
     end
     return false
 end
@@ -369,15 +371,15 @@ local function merchantStock()
     local direct,related={},{}
     local configured=targets()
     if not next(configured)then return end
-    for slot=1,app.try(GetMerchantNumItems)or 0 do
-        local row=app.readMerchantOffer(slot)
-        if row and row.available==-1 then
-            related[row.id]=true
-            local target=configured[row.id]
-            if target and not target.recipe and consumable(row.id)then
-                local stock=app.stockPosition(row.id,target.goal,row.bundle)
-                local max=app.try(GetMerchantItemMaxStack,slot)or row.bundle
-                if stock and stock.missing>0 and max>=row.bundle then
+    for _,offer in ipairs(app.merchantOffers())do
+        if offer.available==-1 and offer.purchasable~=false then
+            related[offer.id]=true
+            local target=configured[offer.id]
+            if target and not target.recipe and consumable(offer.id)then
+                local stock=app.stockPosition(offer.id,target.goal,offer.bundle)
+                local max=app.try(GetMerchantItemMaxStack,offer.slot)or offer.bundle
+                if stock and stock.missing>0 and max>=offer.bundle then
+                    local row=app.copy(offer)
                     row.missing=stock.missing;row.quantity=math.min(math.floor(max/row.bundle),stock.crafts)*row.bundle
                     row.cost=row.price*(row.quantity/row.bundle);row.stock=stock;row.stockVisit=merchantVisit
                     direct[#direct+1]=row
@@ -421,7 +423,7 @@ local vendorEvent=app.vendorBuyEvent
 app.vendorBuyEvent=function(event)
     if event=='MERCHANT_SHOW'then merchantVisit=merchantVisit+1 end
     vendorEvent(event)
-    if app.options.stockRefill and (event=='MERCHANT_SHOW'or event=='MERCHANT_UPDATE')then checkMerchant();app.refreshNextStep(true)end
+    if app.options.stockRefill and (event=='MERCHANT_SHOW'or event=='MERCHANT_UPDATE')then checkMerchant()end
 end
 local vendorTick=app.vendorBuyTick
 app.vendorBuyTick=function()
@@ -434,6 +436,7 @@ app.vendorBuyTick=function()
 end
 local refresh=app.refreshNextStep
 app.refreshNextStep=function(force)
+    if app.merchantGuideDeferred then return end
     if app.saved and not app.professionLoading and not stockJob()then
         local rows,related=merchantStock()
         local pending=app.vendorPurchase.pending
@@ -472,9 +475,7 @@ end
 app.unifiedAction=function(f)
     local task=f.task
     if task.kind=='stock_vendor'then
-        local shown=task.offer
-        app.vendorPurchase.plan={rows={shown}}
-        app.buyVendorMaterial(shown.id);app.refreshNextStep(true);return true
+        app.buyVendorMaterial(task.offer.id,task.offer);app.refreshNextStep(true);return true
     elseif task.kind=='stock_open'then
         local target=task.target
         if targets()[target.id]==target then app.startStockTarget(target.id)end

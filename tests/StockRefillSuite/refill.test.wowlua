@@ -32,6 +32,7 @@ local function errors()local all=mock.errors();assert(#all==0,table.concat(all,'
 local function measureMerchant(a, refill, limits)
  mock.setField(a.options,'stockRefill',refill)
  local counts={offers=0,refresh=0,render=0}
+ local phases={}
  local readOffer,refresh,render=a.readMerchantOffer,a.refreshNextStep,a.renderNextStep
  mock.stub(a,'readMerchantOffer',function(...)counts.offers=counts.offers+1;return readOffer(...)end)
  mock.stub(a,'refreshNextStep',function(...)counts.refresh=counts.refresh+1;return refresh(...)end)
@@ -42,9 +43,9 @@ local function measureMerchant(a, refill, limits)
   local task=a.nextStepWindow.task or {}
   local offer=task.offer or {}
   local limit=limits[name]
-  assert(counts.offers<=limit[1] and counts.refresh<=limit[2] and counts.render<=limit[3],
-   ('%s offers=%d refresh=%d render=%d task=%s missing=%s'):format(
-    name,counts.offers,counts.refresh,counts.render,task.kind or '-',tostring(offer.missing)))
+  local result=('%s offers=%d refresh=%d render=%d task=%s missing=%s'):format(
+    name,counts.offers,counts.refresh,counts.render,task.kind or '-',tostring(offer.missing))
+  phases[#phases+1]={ok=counts.offers==limit[1] and counts.render==limit[2],text=result}
  end
  local function open(name, maxStack)
   mock.openMerchant({name=name,items={{id=159,price=5,stack=1,available=-1,maxStack=maxStack},
@@ -53,9 +54,10 @@ local function measureMerchant(a, refill, limits)
  supplies(12,25)
  assert(a.setStockTarget(159,20))
  a.showCentralGuide()
- phase('open',function()open('Erster Händler',3)end)
+ phase('open',function()open('Erster Händler',3);mock.waitSeconds(.08)end)
  phase('three_updates',function()
   for _=1,3 do mock.fireEvent('MERCHANT_UPDATE')end
+  mock.waitSeconds(.08)
  end)
  phase('idle_10s',function()mock.waitSeconds(10)end)
  local guide=a.nextStepWindow
@@ -74,24 +76,28 @@ local function measureMerchant(a, refill, limits)
   phase('switch',function()
    mock.closeMerchant()
    open('Zweiter Händler',20)
+   mock.waitSeconds(.08)
   end)
   assert(guide.task.offer.missing==5 and guide.task.offer.quantity==5 and purchased==3)
  else
   assert(guide.task.kind~='stock_vendor')
  end
  mock.closeMerchant()
+ local output,passed={},true
+ for _,p in ipairs(phases)do output[#output+1]=p.text;passed=passed and p.ok end
+ assert(passed,table.concat(output,'\n'))
 end
 
 @test('Stock merchant measurement: refill enabled')
 local function measureRefillEnabled()
  measureMerchant(setup(),true,{
-  open={24,5,5},three_updates={36,6,6},idle_10s={40,10,10},partial_purchase={18,5,5},switch={24,5,5}
+  open={4,1},three_updates={6,1},idle_10s={0,10},partial_purchase={2,3},switch={4,1}
  })
 end
 
 @test('Stock merchant measurement: refill disabled')
 local function measureRefillDisabled()
- measureMerchant(setup(),false,{open={4,3,3},three_updates={6,3,3},idle_10s={0,10,10}})
+ measureMerchant(setup(),false,{open={4,1},three_updates={6,1},idle_10s={0,10}})
 end
 
 @test('Stock: shared finished-item arithmetic and fixed batch rounding')
@@ -107,8 +113,9 @@ local function vendor()
  local a=setup();supplies(12,3)
  assert(a.setStockTarget(159,20)and a.setStockTarget(117,6))
  local sent:any={};mock.stub(_G,'BuyMerchantItem',function(slot,n)sent[#sent+1]={slot=slot,n=n}end)
- mock.openMerchant({name='Lebensmittelhändler',items={}});assert(not a.nextStepWindow:IsShown())
- mock.closeMerchant();merchant();mock.fireEvent('MERCHANT_UPDATE')
+ mock.openMerchant({name='Lebensmittelhändler',items={}});mock.waitSeconds(.08)
+ assert(not a.nextStepWindow:IsShown())
+ mock.closeMerchant();merchant();mock.fireEvent('MERCHANT_UPDATE');mock.waitSeconds(.08)
  local g=a.nextStepWindow;assert(not g:IsShown()and #sent==0)
  local p=a.vendorPurchasePlan();assert(#p.rows==2 and p.rows[1].missing==8 and p.rows[1].quantity==10 and p.rows[1].cost==50)
  assert(p.rows[2].missing==3 and p.rows[2].quantity==3)
@@ -121,7 +128,8 @@ local function vendor()
  mock.click(g.primaryCTA);assert(#sent==2 and sent[2].n==3)
  supplies(22,6);mock.waitSeconds(1.2);assert(not a.vendorPurchase.pending and not a.vendorPurchasePlan())
  assert(g.task.key=='stock_vendor_done')
- mock.closeMerchant();supplies(19,6);merchant();assert(g.task.offer.id==159 and g.task.offer.missing==1 and g.task.offer.quantity==5)
+ mock.closeMerchant();supplies(19,6);merchant();mock.waitSeconds(.08)
+ assert(g.task.offer.id==159 and g.task.offer.missing==1 and g.task.offer.quantity==5)
  assert(#sent==2,'A new vendor visit sent a purchase without a click')
 end
 @test('Stock: gold and full bags are rejected, disabled refill offers no purchase')
@@ -139,7 +147,8 @@ end
 local function reload()
  local a=setup();supplies(12,25);assert(a.setStockTarget(159,20))
  a.initialize();assert(a.options.stockRefill and a.character.stockTargets[159].goal==20)
- merchant();local p=a.vendorPurchasePlan();assert(p and p.rows[1].quantity==10 and not a.nextStepWindow:IsShown())
+ merchant();mock.waitSeconds(.08)
+ local p=a.vendorPurchasePlan();assert(p and p.rows[1].quantity==10 and not a.nextStepWindow:IsShown())
 end
 @test('Stock: a draft for additional poisons does not replace the active food vendor action')
 local function draftPriority()
@@ -156,8 +165,60 @@ local function lateData()
  mock.stub(_G,'GetMerchantNumItems',function()return ready and 1 or 0 end)
  mock.stub(a,'readMerchantOffer',function(slot)return {id=159,name='Quellwasser',slot=slot,unit=5,bundle=5,price=25,available=-1}end)
  mock.stub(_G,'GetMerchantItemMaxStack',function()return 20 end)
- mock.fireEvent('MERCHANT_SHOW');assert(not a.vendorPurchasePlan())
- ready=true;mock.fireEvent('MERCHANT_UPDATE');assert(a.vendorPurchasePlan().rows[1].quantity==10 and not a.nextStepWindow:IsShown())
+ mock.fireEvent('MERCHANT_SHOW');mock.waitSeconds(.08);assert(not a.vendorPurchasePlan())
+ ready=true;mock.fireEvent('MERCHANT_UPDATE');mock.waitSeconds(.08)
+ assert(a.vendorPurchasePlan().rows[1].quantity==10 and not a.nextStepWindow:IsShown())
+ a.showCentralGuide();assert(a.nextStepWindow.task.offer.quantity==10)
+end
+@test('Stock: a merchant burst paints only the final offer, and closing before a paint clears it')
+local function merchantBurst()
+ local a=setup();supplies(12,6);assert(a.setStockTarget(159,20));a.showCentralGuide()
+ local price,sent=5,0
+ mock.stub(_G,'GetMerchantNumItems',function()return 1 end)
+ mock.stub(a,'readMerchantOffer',function(slot)
+  return {id=159,name='Quellwasser',slot=slot,unit=price,bundle=1,price=price,available=-1}
+ end)
+ mock.stub(_G,'GetMerchantItemMaxStack',function()return 20 end)
+ mock.stub(_G,'BuyMerchantItem',function()sent=sent+1 end)
+ local guide=a.nextStepWindow
+ local render=a.renderNextStep
+ local states={}
+ mock.stub(a,'renderNextStep',function(...)
+  render(...)
+  states[#states+1]=guide.task.offer and guide.task.offer.cost or guide.task.kind
+ end)
+ mock.fireEvent('MERCHANT_SHOW')
+ price=6;mock.fireEvent('MERCHANT_UPDATE')
+ price=7;mock.fireEvent('MERCHANT_UPDATE')
+ mock.waitSeconds(.08)
+ assert(#states==1 and states[1]==56,'Expected only the final 56-copper offer: '..table.concat(states,','))
+ mock.click(guide.primaryCTA);assert(sent==1 and a.vendorPurchase.pending)
+ states={}
+ mock.fireEvent('MERCHANT_UPDATE');mock.fireEvent('MERCHANT_CLOSED');mock.waitSeconds(.08)
+ assert(#states==1 and states[1]~='vendor_wait' and type(states[1])~='number' and sent==1)
+ assert(a.vendorPurchase.pending,'Closing the merchant lost a confirmed request')
+end
+@test('Stock: an offer change is read on update and a silent price change requires a new purchase click')
+local function reprice()
+ local a=setup();supplies(12,25);assert(a.setStockTarget(159,20))
+ local price,available,sent=5,-1,0
+ mock.stub(_G,'GetMerchantNumItems',function()return 1 end)
+ mock.stub(a,'readMerchantOffer',function(slot)
+  return {id=159,name='Quellwasser',slot=slot,unit=price,bundle=1,price=price,available=available}
+ end)
+ mock.stub(_G,'GetMerchantItemMaxStack',function()return 20 end)
+ mock.stub(_G,'BuyMerchantItem',function()sent=sent+1 end)
+ mock.fireEvent('MERCHANT_SHOW');a.showCentralGuide()
+ local guide=a.nextStepWindow
+ assert(guide.task.offer.cost==40 and not a.merchantOffers()[1].quantity)
+ price=6;mock.click(guide.primaryCTA)
+ assert(sent==0 and not a.vendorPurchase.pending and guide.task.offer.cost==48)
+ available=0;mock.fireEvent('MERCHANT_UPDATE');mock.waitSeconds(.08)
+ assert(guide.task.kind~='stock_vendor' and sent==0)
+ available=-1;price=7;mock.fireEvent('MERCHANT_UPDATE');mock.waitSeconds(.08)
+ assert(guide.task.offer.cost==56 and guide.task.offer.missing==8)
+ mock.click(guide.primaryCTA);assert(sent==1 and a.vendorPurchase.pending)
+ mock.fireEvent('MERCHANT_CLOSED');assert(a.vendorPurchase.offers==nil)
 end
 @test('Stock: learned alchemy recipe starts on reagent merchant visit and waits for actual multi-yield output')
 local function alchemy()
@@ -199,7 +260,7 @@ local function workshop()
  p.goal:SetText('20');p.goal:GetScript('OnEnterPressed')(p.goal)
  assert(a.character.stockTargets[159].goal==20 and p.pool[1].missing:GetText()=='8')
  assert(p.overview:GetText():find('1 unter Ziel',1,true))
- merchant()
+ merchant();mock.waitSeconds(.08)
  assert(p.guideReady and p.preview:GetText():find('Quellwasser',1,true))
  assert(not a.nextStepWindow:IsShown())
  mock.click(p.action)
@@ -237,6 +298,42 @@ local function layout()
   assert(p.help:GetTop()<p.scroll:GetBottom())
   assert(p.headings[3]:GetRight()<p.headings[4]:GetLeft())
  end
+end
+
+@test('Stock search measures cold open, text filtering and late item data')
+local function searchWork()
+ local a=setup();mock.setField(a,'routeWindow',nil);supplies(12,6)
+ local recipe={id=2330,profession=171,learned=true,confirmed=true,outputFromClient=true,outputItemID=118}
+ mock.setField(a,'active',{profile={id=171,skill=65,cap=75},recipes={[2330]=recipe},confirmed=1})
+ local catalog={};for i=1,96 do catalog[i]={ingredients={[50001]=1,[50002]=1}}end
+ mock.setField(a,'catalog',{[171]=catalog})
+ local lookup,byID=0,C_Item.GetItemNameByID
+ mock.stub(C_Item,'GetItemNameByID',function(id)
+  if id==50001 or id==50002 then lookup=lookup+1;return id==50001 and 'Erz' or nil end
+  return byID(id)
+ end)
+ local instant=C_Item.GetItemInfoInstant
+ mock.stub(C_Item,'GetItemInfoInstant',function(id)if id==50001 then return id,nil,nil,nil,nil,7 end;return instant(id)end)
+ local builds,build=0,a.stockSearchCandidates
+ mock.stub(a,'stockSearchCandidates',function(...)builds=builds+1;return build(...)end)
+ local loaded=false;local name=a.itemName
+ mock.stub(a,'itemName',function(id)if id==118 then return loaded and 'Ätherischer Heiltrank' or '#118' end;return name(id)end)
+ a.showStockTargets();local page=a.routeWindow.workshop.stockPage
+ local cold=builds;assert(#page.filtered==1 and page.pending[118])
+ mock.click(page.add);local expanded,expandedLookups=builds-cold,lookup
+ local start=builds
+ local function typeSearch(text)
+  page.search:SetText(text);page.search:GetScript('OnTextChanged')(page.search)
+ end
+ for _,prefix in ipairs({'q','qu','quel','quell'})do typeSearch(prefix)end
+ local typing=builds-start;assert(#page.filtered==1 and page.filtered[1].id==159)
+ typeSearch('ÄTHERISCHER');assert(#page.filtered==0)
+ mock.fireEvent('GET_ITEM_INFO_RECEIVED',50003,true);local unrelated=builds-start
+ loaded=true;mock.fireEvent('GET_ITEM_INFO_RECEIVED',118,true)
+ local late,lateLookups=builds-start-unrelated,lookup-expandedLookups
+ assert(#page.filtered==1 and page.filtered[1].name=='Ätherischer Heiltrank')
+ assert(cold==1 and expanded==1 and typing==0 and unrelated==0 and late==1 and expandedLookups==2 and lateLookups==2,
+  ('candidate builds cold=%d expanded=%d typing=%d unrelated=%d late=%d; catalog lookups expanded=%d late=%d'):format(cold,expanded,typing,unrelated,late,expandedLookups,lateLookups))
 end
 
 @test('Stock: migrate unlocked poison targets by output and keep the extra order independent')

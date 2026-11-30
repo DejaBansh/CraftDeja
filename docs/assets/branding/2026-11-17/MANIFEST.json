@@ -1,5 +1,5 @@
 {
-  "status": "New branding artwork, separate from unchanged active addon assets; not installed or published",
+  "status": "Source artwork for the current CraftDeja brand. The square icon is used in the local addon build.",
   "tool": "built-in image_gen",
   "files": [
     {

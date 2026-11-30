@@ -1,8 +1,32 @@
 # CraftDeja — hier beginnen
 
+**30.11.2026 · Stabiler Release 3.9.2 freigegeben.** Lokaler Dry Run mit 722 bestandenen WoWLua-Tests und 93 geprüften Paketdateien. Der Dry Run beruht auf `db9668fc` im privaten Abzug. Tim hat den Push beauftragt. Dateifreigabe und öffentliche Sichtbarkeit separat nachweisen. Die [Option-D-Beschreibung](releases/3.9.2/description.md) wird in der Author Console gepflegt. [Patchnotes](releases/3.9.2/patchnotes.md) · [Prüfnachweise](TEST_RESULTS.md)
+
+**30.11.2026 · Roadmap-Punkt 5 und Abnahme.** Tim akzeptiert den installierten Stand `d0b1208f`. Weitere passende Charaktere stehen aktuell nicht bereit. Beide Ranghinweise sind in Forever bestätigt. Die vollständigen Abläufe für Kupferrohr und Quest 6610 bleiben als Live-Nachtests offen und sind in WoWLua geprüft. Nächster Schritt ist die Vorbereitung eines stabilen Release-Kandidaten. [Testnachweise](TEST_RESULTS.md)
+
+**30.11.2026 · Zielbestandssuche und Guide-Leerlauf (PERF-STOCK-IDLE).** Die erweiterte Suche prüft jede Katalogzutat höchstens einmal je Listenaufbau. Die Suche filtert beim Tippen die vorhandene Liste. Die periodische Suche nach der Auctionator-Kaufansicht läuft bei geöffnetem AH. [Testnachweise](TEST_RESULTS.md)
+
+**30.11.2026 · Guide bei Händlerereignissen (PERF-MERCHANT).** Die Händlerereignisse eines Frames ergeben einen Guide-Aufbau. Das Werkstattpult übernimmt danach denselben nächsten Schritt. Der gemeinsame Live-Vergleich für Punkte 2 und 3 bleibt offen. [Testnachweise](TEST_RESULTS.md)
+
+**30.11.2026 · Händlerangebote (PERF-MERCHANT).** Der Guide und die Zielbestände lesen denselben Angebotsstand. In zehn Sekunden Leerlauf mit aktiver Auffüllung sinken die WoWLua-Angebotsabfragen von 40 auf 0. Teilkauf, Preisänderung und der Wechsel zu einem anderen Händler sind geprüft. [Testnachweise](TEST_RESULTS.md)
+
+**30.11.2026 · Händlerkarte und Ranghinweis.** Der sichtbare Guide öffnet neue Händlerziele auf der passenden Karte, mit Ausschnitt und Markierung. Mengenänderungen beim selben Ziel öffnen die Karte nicht erneut. Ein blockierter Berufsrang zeigt einmal einen schließbaren Hinweis mit aktueller und benötigter Charakterstufe. Live-Abnahme NAV-VENDOR-MAP und RANK-LEVEL-ALERT.
+
+**30.11.2026 · Rezeptkauf im Blizzard-AH.** Tim bestätigt, dass der Rezeptkauf nach der Umstellung auf die Blizzard-Kaufbestätigung läuft. Der Forever-Log zeigte zuvor drei blockierte CraftDeja-Kaufaufrufe für Handbuch 6454 bei 76 Silber. WoWLua belegt die Zuordnung zur Post nach passender Auktions-ID. AH-RECIPE-BOOK.
+
+**30.11.2026 · Erster Rezeptabgleich.** Recipe Registry 0.2.0 wurde anhand der veröffentlichten Forever-Datei für Build 71139 verglichen. Vier offene Rezepte haben konkrete Lehrerkandidaten. Vor der Übernahme NPC-Zuordnung und Zugang prüfen. [Datenquellen](DATA_SOURCES.md)
+
+**30.11.2026 · Trainerkarte.** Für den Guide öffnet ein belegtes Lehrerziel die passende Karte einmal beim sichtbaren Schrittwechsel. Der Kartenausschnitt wird zum benannten Marker verschoben und herangezoomt. Erste Hilfe unterscheidet Starkes Gegengift (Handbuch 6454) von Einfacher Schlammpackung (1259342, unter anderem bei Arnok). Katalogprüfung und Forever-Abnahme unter NAV-TRAINER-MAP.
+
+**30.11.2026 · Messingdesign in den Zusatzfenstern.** Das Fenster „Rezepte bis Skill 300 prüfen“, Optionen, Werkstattpult und weitere CraftDeja-Fenster verwenden den gemeinsamen Messingrahmen und warme Schaltflächen. Das aktuelle Goblin-Motiv ist in Guide, Zusatzfenstern, Minimap und Weltkartenmarker hinterlegt. Die aktuelle Projektdokumentation verweist auf diese Fassung.
+
+**30.11.2026 · Messingkonsole.** Tim hat Entwurf A gewählt. Der kompakte Guide zeigt Berufsfortschritt, Aktion und Gegenstand über dem Hauptbutton. Neue TGA-Texturen und einmaliger Button-Impuls sind im lokalen Testbuild. Live-Abnahme GUIDE-BRASS offen. Automatische Händlerkarte und Stufen-Pop-up bleiben Folgeaufgaben in der [Roadmap](ROADMAP.md).
+
+**29.11.2026 · Release 3.9.1.** Tag `v3.9.1` auf `51cd410e164c975677710f9422d0d82b40464a31`. Die 89 Dateien der öffentlichen [CurseForge-Datei 9919318](https://www.curseforge.com/wow/addons/craftdeja/files/9919318) stimmen mit dem reproduzierbaren Build des Tags überein. Der Release ist der Vergleichsstand für 3.9.2. [GitHub Actions](https://github.com/DejaBansh/CraftDeja/actions/runs/46308551610)
+
 **29.11.2026 · Sofortkauf für einzelne AH-Zutaten.** Forever-Log beta.28 bestätigt geladene Angebote für Echtsilberrute (11144). Beim Preislimit 42s 75c zeigt der Screenshot das sichtbare Einzelstück für 42s 98c und günstigere Lose mit Mehrmenge. Der Guide bietet ein solches Los jetzt mit voller Menge und Gesamtpreis an, wenn das Budget für den offenen Bedarf reicht. Live-Abnahme AH-ITEM-MATERIAL offen.
 
-**29.11.2026 · Händlermessung.** Auf e0808fe zählt WoWLua bei zehn Sekunden Leerlauf mit aktiver Auffüllung 40 Angebotsabfragen, ohne Auffüllung 0. Der Teilkauf senkt den Bedarf von 8 auf 5. 22 gezielte Tests bestanden. Nächster Schritt ist der gemeinsame Angebotsstand aus Punkt 2 der [Roadmap](ROADMAP.md). Die Auswirkung im Forever-Client ist offen.
+**29.11.2026 · Händlermessung.** Auf e0808fe zählt WoWLua bei zehn Sekunden Leerlauf mit aktiver Auffüllung 40 Angebotsabfragen, ohne Auffüllung 0. Der Teilkauf senkt den Bedarf von 8 auf 5. 22 gezielte Tests bestanden. Diese Messung dokumentiert den Ausgangspunkt für Punkt 2 der [Roadmap](ROADMAP.md).
 
 **29.11.2026 · Veröffentlichungskanal.** Tim möchte künftige öffentliche Updates als stabile Releases. Für den nächsten Push eine freie stabile Versionsnummer gemäß Releaseablauf vorbereiten. Der CurseForge-Screenshot zeigt Datei 9861342 inzwischen mit Typ R, der WowUp-Screenshot zeigt CraftDeja als „Ignoriert“.
 

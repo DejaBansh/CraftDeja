@@ -1,0 +1,17 @@
+{
+  "version": "3.9.2",
+  "channel": "release",
+  "projectId": 1796977,
+  "gameVersion": "1.60.1",
+  "gameVersionTypeId": 88568,
+  "approved": true,
+  "historyReviewComplete": true,
+  "baseline": {
+    "channel": "release",
+    "displayName": "CraftDeja 3.9.1",
+    "fileId": 9919318,
+    "gitCommit": "51cd410e164c975677710f9422d0d82b40464a31",
+    "sha256": "06D978CF2CA5066817C7DF3ADB9A6FC4332F4B15C1400C618871E200B3096A4E",
+    "status": "Public Forever Release. All 89 files in the public ZIP match a reproducible build of the published GitHub tag."
+  }
+}

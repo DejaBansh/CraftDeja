@@ -5,6 +5,14 @@ local words={
     recipe_in_storage={'Hole %s aus dem Lager und lerne es.','Collect %s from storage and learn it.'},
     recipe_in_mail={'Hole %s aus der Post und lerne es.','Collect %s from your mail and learn it.'},
     recipe_owned_check={'Lernfortschritt prüfen','Check learning progress'},
+    recipe_auction_title={'Rezept im AH beschaffen','Get recipe at the AH'},
+    recipe_auction_search={'Rezept im AH suchen','Search AH for recipe'},
+    recipe_auction_body={'Öffne die Angebote für %s und bestätige den Sofortkauf im Auktionshaus.','Open the listings for %s and confirm the buyout in the auction house.'},
+    recipe_auction_open={'Angebote im WoW-AH öffnen','Open offers in the WoW AH'},
+    recipe_auction_confirm={'Wähle ein Exemplar und bestätige den Sofortkauf im WoW-AH. Hole danach die Post ab.','Select one copy and confirm the buyout in the WoW AH. Then collect your mail.'},
+    recipe_auction_quote={'Günstigstes Einzelangebot bei der Suche: %s','Lowest single-copy offer at search: %s'},
+    recipe_auction_empty={'Kein bezahlbares Einzelangebot gefunden. Prüfe die Angebote oder suche erneut.','No affordable single-copy offer found. Review the listings or search again.'},
+    recipe_auction_manual={'Suche diesen Gegenstand direkt im Auktionshaus. Die direkte Suche ist hier nicht verfügbar.','Search for this item in the auction house. The direct search is unavailable here.'},
     reserve_more={'Reserve für %d Versuche · ca. +%s','Stock for %d attempts · about +%s'},
     reserve_less={'Nur Bedarf für ca. %d Versuche','Stock for about %d attempts'},
     estimate_batch={'%d Versuche vorbereiten · am Ziel selbst stoppen','Prepare %d attempts · stop manually at the goal'},
@@ -14,17 +22,12 @@ local words={
     stop_partial={'Keine durchgehende Route bis 300 belegt. Aktueller Schritt wird geprüft.','No complete route to 300 found. Checking the current step.'},
     stop_vendor={'Hier kaufen · %s','Buy here · %s'},stop_limit={'AH prüfen · bis %s','Check AH · up to %s'},
     stop_vendor_trip={'Mit den Zutaten beim selben Händler kaufen','Buy with reagents at the same vendor'},
-    stop_ah={'Im AH kaufen · %s','Buy at AH · %s'},stop_price={'Händlerpreis vor Ort prüfen','Check the price at the vendor'},
+    stop_price={'Händlerpreis vor Ort prüfen','Check the price at the vendor'},
     stop_wait={'Angebot, Taschen und Post prüfen','Check offer, bags and mail'},
     stop_empty={'Kein passender Sofortkauf innerhalb des Limits. Händler einplanen.','No eligible buyout within the limit. Plan a vendor visit.'},
     stop_forecast_prefix={'Durchgängige Vorschau bis Skill %d. Spätere Abschnitte sind offen.','Continuous forecast through skill %d. Later stages are unresolved.'},
-    stop_search={'Angebote werden geladen','Loading offers'},
     stop_ready={'Rezepte einzeln auswählen. Optionale Rezepte können später entfallen.','Select recipes individually. Optional recipes may drop out of later routes.'},
-    stop_total={'Für diesen Stopp empfohlen: %d Rezepte · %s','Recommended at this stop: %d recipes · %s'},
-    stop_pending={'Kauf ausstehend · Post und Taschen prüfen','Purchase pending · check mailbox and bags'},
-    stop_old={'Angebot oder Auftrag geändert. Erneut prüfen.','Offer or order changed. Check again.'},
-    stop_manual={'AH-Kauf prüfen und freigeben','Review and unlock AH purchase'},
-    stop_unlock={'Post und Taschen geprüft · erneut freigeben','Mail and bags checked · unlock again'}
+    stop_total={'Für diesen Stopp empfohlen: %d Rezepte · %s','Recommended at this stop: %d recipes · %s'}
 }
 for key,v in pairs(words)do app.words.de[key]=v[1];app.words.en[key]=v[2] end
 
@@ -167,11 +170,13 @@ local function rowsFor(needs)
                 end
             end
             if scheduledPrice and not offer then vendor=scheduledPrice;sameStop=true end
-            if source and (not app.vendorPurchase.open or offer) then
+            local auctionOnly=need.auctionOnly and not source and app.shopping.open and app.routeTransferable(item)
+            if auctionOnly or source and (not app.vendorPurchase.open or offer) then
                 local stock,mail=itemStock(item)
                 if (stock==nil or stock==0) and mail==0 then
                     rows[#rows+1]={id=item,recipe=id,skill=need.skill,unknownStock=stock==nil,offer=offer,npc=offer and npcID(),common=need.best and need.votes>=2,current=need.current,
-                        vendor=vendor,sameStop=sameStop,limit=app.routeTransferable(item) and app.recipeBuyLimit(vendor,sameStop)}
+                        vendor=vendor,sameStop=sameStop,auctionOnly=auctionOnly,
+                        limit=auctionOnly and (app.try(GetMoney) or 0) or app.routeTransferable(item) and app.recipeBuyLimit(vendor,sameStop)}
                 end
             end
         end
@@ -184,24 +189,31 @@ local function rowsFor(needs)
     return rows
 end
 
--- Use a real, current single-item buyout. Historical auction prices and
--- bids are never purchase authority.
-local function buyout(item,limit)
+local recipeOffers
+local function observeRecipeOffers(search)
     local api=C_AuctionHouse
-    if not api or not limit then return end
-    local key=app.try(api.MakeItemKey,item)
-    if not key then return end
+    if not api then return end
     local best
-    for i=1,app.try(api.GetNumItemSearchResults,key) or 0 do
-        local r=app.try(api.GetItemSearchResultInfo,key,i)
-        if r and r.itemKey and r.itemKey.itemID==item and r.auctionID and r.quantity==1 and not r.containsOwnerItem and not r.containsAccountItem
-            and r.buyoutAmount and r.buyoutAmount>0 and r.buyoutAmount<=limit and (not best or r.buyoutAmount<best.buyoutAmount) then best=r end
+    for i=1,app.try(api.GetNumItemSearchResults,search.key) or 0 do
+        local r=app.try(api.GetItemSearchResultInfo,search.key,i)
+        if r and r.itemKey and r.itemKey.itemID==search.id and r.auctionID and (r.quantity or 0)>0
+            and not r.containsOwnerItem and not r.containsAccountItem and (r.buyoutAmount or 0)>0 then
+            search.auctions[r.auctionID]=r.quantity
+            if r.quantity==1 and (not best or r.buyoutAmount<best)then best=r.buyoutAmount end
+        end
     end
-    return best
+    search.price=best
 end
 local panel
+local function activeLearningRecipe()
+    local boundary=app.nextActionBoundary()
+    if boundary and boundary.kind=='learn' and boundary.target<=app.active.profile.skill then return boundary.recipe end
+end
 local function currentPanel()
-    return panel and panel:IsShown() and ready() and panel.owner==app.characterKey and panel.profession==app.active.profile.id and panel.skill==app.active.profile.skill
+    if not (panel and panel:IsShown() and ready() and panel.owner==app.characterKey and panel.profession==app.active.profile.id and panel.skill==app.active.profile.skill) then return false end
+    if not panel.focused then return true end
+    local recipe=activeLearningRecipe()
+    return recipe and recipe.id==panel.focused and not recipe.learned
 end
 local function commodityPlan(r)
     return {recipePurchase=r.id,scanSerial=app.shopping.scanSerial,
@@ -210,7 +222,7 @@ end
 function app.currentRecipeAHPlan(item)
     if not currentPanel() or not panel.needs or not app.shoppingFresh() then return end
     for _,r in ipairs(rowsFor(panel.needs))do
-        if r.id==item and r.limit and not r.offer and not (app.character.recipeAHRequests or {})[item] then return commodityPlan(r) end
+        if r.id==item and r.limit and not r.offer then return commodityPlan(r) end
     end
 end
 local function render()
@@ -226,31 +238,31 @@ local function render()
     local message=f.search and app.caption('route_calculating') or f.prefix and app.caption('stop_forecast_prefix',f.prefix) or f.partial and app.caption('stop_partial') or app.caption('stop_ready')
     if not r and f.search then f.body:SetText(message);f.buy:SetText('—');return end
     if not r then f.body:SetText(message..'\n\n'..app.caption('stop_none'));f.buy:SetText('—');return end
-    local pending=(app.character.recipeAHRequests or {})[r.id]
     local label=app.caption('stop_price')
     if r.offer then label=app.caption('stop_vendor',app.money(r.offer.price));r.mode='vendor'
     elseif app.shopping.open and r.limit then
-        label=app.caption('stop_limit',app.money(r.limit));r.mode='search'
+        label=app.caption('recipe_auction_open');r.mode='item_offers'
         local api=C_AuctionHouse
         local key=api and app.try(api.MakeItemKey,r.id)
         local info=key and app.try(api.GetItemKeyInfo,key)
+        r.itemKey=key
         if info and info.isCommodity then
             if app.shoppingFresh() then
                 r.plan=commodityPlan(r);r.commodity=app.ahBuyStatus(r.plan)
                 r.mode=not r.commodity.disabled and 'commodity' or nil
-                label=r.commodity.button;message=r.commodity.body..' · '..app.caption('stop_limit',app.money(r.limit))
+                label=r.commodity.button;message=r.commodity.body
+                if not r.auctionOnly then message=message..' · '..app.caption('stop_limit',app.money(r.limit)) end
             else r.mode=nil;message=app.scanWaitText() end
-        elseif f.queried==r.id then
-            local live=f.loaded and buyout(r.id,r.limit)
-            if live then r.auction=live.auctionID;r.cost=live.buyoutAmount;r.mode='buy';label=app.caption('stop_ah',app.money(r.cost))
-            else message=app.caption(f.loaded and 'stop_empty' or 'stop_search') end
+        elseif recipeOffers and recipeOffers.owner==app.characterKey and recipeOffers.id==r.id then
+            message=app.caption(recipeOffers.manual and 'recipe_auction_manual' or 'recipe_auction_confirm')
+            if recipeOffers.price then message=message..'\n'..app.caption('recipe_auction_quote',app.money(recipeOffers.price)) end
+            if recipeOffers.loaded and (not recipeOffers.price or recipeOffers.price>r.limit) then
+                message=message..'\n'..app.caption(r.auctionOnly and 'recipe_auction_empty' or 'stop_empty')
+            end
         end
+        if r.mode=='item_offers' and not r.auctionOnly then label=app.caption('stop_limit',app.money(r.limit)) end
     end
     if r.unknownStock then r.mode=nil;label=app.caption('step_unknown') end
-    if pending then
-        r.mode=f.unlock and 'unlock' or 'review';label=app.caption(f.unlock and 'stop_unlock' or 'stop_manual');message=app.caption('stop_pending')
-
-    end
     if r.offer then
         local count,sum=0,0
         for _,row in ipairs(rows)do
@@ -269,10 +281,7 @@ local function click()
     render()
     local r=panel.shownRow
     if not r or r.id~=shown.id or r.mode~=shown.mode or r.recipe~=shown.recipe then return end
-    if r.mode=='review' then panel.unlock=true
-    elseif r.mode=='unlock' then
-        app.character.recipeAHRequests[r.id]=nil;panel.unlock=nil;panel.queried=nil
-    elseif r.mode=='vendor' then
+    if r.mode=='vendor' then
         local offer=r.offer
         if offer.price~=shown.offer.price or offer.slot~=shown.offer.slot or r.npc~=shown.npc or not app.canReceiveStock(r.id,1)
             or (app.try(GetMoney) or 0)<offer.price or type(BuyMerchantItem)~='function' then return end
@@ -280,35 +289,46 @@ local function click()
         if not pcall(BuyMerchantItem,offer.slot,1) then app.vendorPurchase.pending=nil end
     elseif r.mode=='commodity' then
         app.performAHBuy(shown.plan,shown.commodity)
-    elseif r.mode=='search' then
+    elseif r.mode=='item_offers' then
+        local search={id=r.id,key=r.itemKey,owner=app.characterKey,auctions={},
+            bags=app.try(C_Item and C_Item.GetItemCount or GetItemCount,r.id,false,false,false,false)}
+        recipeOffers=search
+        local ah=AuctionHouseFrame
+        local opened=search.key and ah and type(ah.SelectBrowseResult)=='function'
+            and pcall(ah.SelectBrowseResult,ah,{itemKey=search.key})
         local api=C_AuctionHouse
-        local key=api and app.try(api.MakeItemKey,r.id)
-        panel.queried=r.id;panel.loaded=false
-        if not key or not pcall(api.SendSearchQuery,key,{},false) then panel.queried=nil end
-    elseif r.mode=='buy' then
-        if r.auction~=shown.auction or r.cost~=shown.cost or (app.try(GetMoney) or 0)<r.cost then return end
-        app.character.recipeAHRequests=app.character.recipeAHRequests or {}
-        app.character.recipeAHRequests[r.id]={id=r.id,auction=r.auction,bags=0}
-        if not pcall(C_AuctionHouse.PlaceBid,r.auction,r.cost) then app.character.recipeAHRequests[r.id]=nil end
+        local queried=opened and api and type(api.SendSearchQuery)=='function'
+            and pcall(api.SendSearchQuery,search.key,{},false)
+        if not queried then
+            search.manual=true
+            if ah then app.try(ah.SetSearchText,ah,app.itemName(r.id))end
+        end
+        app.flowLog('recipe.ah.offers',{item=r.id,native=opened==true,queried=queried==true})
     end
     render()
 end
-function app.showProcurement()
+function app.showProcurement(focused)
     if not ready() or busy() then return end
     if not panel then
         panel=app.createWindow('CraftDejaProcurement',450,285)
-        panel.title:SetText(app.caption('stop_recipes'))
         panel.body=app.createLabel(panel,13,20,-56,410);panel.body:SetHeight(143)
         panel.buy=app.createButton(panel,20,-205,410,'',click)
-        local function move(n)panel.index=panel.index+n;panel.unlock=nil;render()end
+        local function move(n)panel.index=panel.index+n;render()end
         panel.prev=app.createButton(panel,20,-245,198,'<',function()move(-1)end)
         panel.next=app.createButton(panel,232,-245,198,'>',function()move(1)end)
         panel:HookScript('OnHide',function(f)f.search=nil;f:SetScript('OnUpdate',nil)end)
     end
     panel:SetScript('OnUpdate',nil);panel.search=nil
     local p=app.active.profile
+    panel.focused=focused and focused.id
+    panel.title:SetText(app.caption(focused and 'recipe_auction_title' or 'stop_recipes'))
     panel.owner=app.characterKey;panel.profession=p.id;panel.skill=p.skill;panel.index=1
-    panel.queried=nil;panel.unlock=nil;panel.prefix=nil;panel.needs=app.forecastRecipeNeeds({},app.decision and app.decision.current);panel:Show()
+    panel.prefix=nil;panel.needs=app.forecastRecipeNeeds({},app.decision and app.decision.current);panel:Show()
+    if focused then
+        panel.partial=false
+        panel.needs={[focused.id]={current=true,auctionOnly=true,skill=focused.skill or 0}}
+        render();return
+    end
     local o=app.currentRouteOrder()
     if o and o.active and o.owner==app.characterKey and o.profession==p.id and o.target==300 and app.routeResult and app.routeResult.best and not app.routeResult.costsStale and not app.routeDirty and not app.routeSearch and app.routeResult.model.start==p.skill then
         panel.partial=false;panel.needs=app.forecastRecipeNeeds(app.routeResult,app.decision and app.decision.current);render();return
@@ -340,19 +360,25 @@ function app.showProcurement()
 end
 
 local events=CreateFrame('Frame')
-for _,event in ipairs({'ITEM_SEARCH_RESULTS_UPDATED','AUCTION_HOUSE_PURCHASE_COMPLETED','AUCTION_HOUSE_CLOSED','MERCHANT_CLOSED','BAG_UPDATE_DELAYED','NEW_RECIPE_LEARNED','MERCHANT_UPDATE','COMMODITY_SEARCH_RESULTS_UPDATED','COMMODITY_PRICE_UPDATED','COMMODITY_PURCHASED','COMMODITY_QUANTITY_UPDATE'})do app.try(events.RegisterEvent,events,event)end
+for _,event in ipairs({'ITEM_SEARCH_RESULTS_UPDATED','ITEM_SEARCH_RESULTS_ADDED','AUCTION_HOUSE_PURCHASE_COMPLETED','AUCTION_HOUSE_SHOW','AUCTION_HOUSE_CLOSED','MERCHANT_CLOSED','BAG_UPDATE_DELAYED','NEW_RECIPE_LEARNED','MERCHANT_UPDATE','COMMODITY_SEARCH_RESULTS_UPDATED','COMMODITY_PRICE_UPDATED','COMMODITY_PURCHASED','COMMODITY_QUANTITY_UPDATE'})do app.try(events.RegisterEvent,events,event)end
 events:SetScript('OnEvent',function(_,event,arg)
     if not app.character then return end
-    if event=='AUCTION_HOUSE_PURCHASE_COMPLETED' then
-        for id,p in pairs(app.character.recipeAHRequests or {})do
-            if p.auction==arg then app.addConfirmedMaterial(id,1,p);app.character.recipeAHRequests[id]=nil;break end
+    local search=recipeOffers
+    if event=='AUCTION_HOUSE_SHOW'then recipeOffers=nil
+    elseif event=='AUCTION_HOUSE_PURCHASE_COMPLETED' then
+        local quantity=search and search.owner==app.characterKey and search.auctions[arg]
+        if quantity then
+            recipeOffers=nil
+            app.addConfirmedMaterial(search.id,quantity,search)
+            app.flowLog('recipe.ah.receipt',{item=search.id,auction=arg,quantity=quantity})
+            app.refreshNextStep()
         end
+    elseif event=='ITEM_SEARCH_RESULTS_UPDATED' or event=='ITEM_SEARCH_RESULTS_ADDED'then
+        if not search or search.owner~=app.characterKey or type(arg)~='table' or arg.itemID~=search.id then return end
+        search.key=arg;search.loaded=true;observeRecipeOffers(search)
     end
     if not panel or not panel:IsShown() then return end
-    if event=='ITEM_SEARCH_RESULTS_UPDATED' then
-        if not arg or arg.itemID~=panel.queried then return end
-        panel.loaded=true
-    elseif event=='AUCTION_HOUSE_CLOSED' or event=='MERCHANT_CLOSED' then panel:Hide();return end
+    if event=='AUCTION_HOUSE_CLOSED' or event=='MERCHANT_CLOSED' then panel:Hide();return end
     render()
 end)
 

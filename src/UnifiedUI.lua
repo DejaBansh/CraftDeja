@@ -36,7 +36,8 @@ end
 local original={}
 local coreNames={'output','outputName','outputCount','route','body','place','notice','action','craftAll','orderBar',
     'attention','alertTitle','ctaInfo','requirementName','workshopStatus','workshopExtra','workshopToggle',
-    'routeSkip','bankLater','reserveButton','estimateButton','procurementButton','materialStock','materialReview','vendorItemHint'}
+    'routeSkip','bankLater','reserveButton','estimateButton','procurementButton','materialStock','materialReview','vendorItemHint',
+    'consoleHeader','consoleContext','consoleRule','consoleDetailsRule'}
 local function root()return app.nextStepWindow end
 local function clearView()
     if app.unifiedView then app.unifiedView:Hide()end
@@ -54,8 +55,7 @@ local function chrome(f)
         f.headerChrome:EnableMouse(false);f.headerChrome:SetFrameLevel(999)
         f.headerChrome.title=app.createLabel(f.headerChrome,20,57,-16,220,{.87,.73,.39})
         f.headerChrome.logo=f.headerChrome:CreateTexture(nil,'ARTWORK');f.headerChrome.logo:SetSize(34,34)
-        f.headerChrome.logo:SetPoint('TOPLEFT',14,-10);f.headerChrome.logo:SetTexture(app.uiPath('MeisterpultStamp'))
-        f.headerChrome.logo:SetVertexColor(.78,.66,.45)
+        f.headerChrome.logo:SetPoint('TOPLEFT',14,-10);f.headerChrome.logo:SetTexture(app.uiPath('Logo'))
     end
     f.headerChrome.title:SetWordWrap(false);f.headerChrome.title:SetHeight(26)
     f.headerChrome.title:SetText(f.title:GetText());f.headerChrome.title:SetWidth(f:GetWidth()-140)
@@ -107,6 +107,7 @@ function app.poisonDraft()
 end
 local function paintView()
     local f=root();local v=app.unifiedView;if not f or not v then return end
+    if app.guideLevelAlert then app.guideLevelAlert:Hide()end
     for _,name in ipairs(coreNames)do if f[name]then f[name]:Hide()end end
     f.attentionActive=false
     v:SetBackdrop(nil);if v.themeHeader then v.themeHeader:Hide()end;v.title:Hide();if v.logo then v.logo:Hide()end;if v.close then v.close:Hide()end
@@ -146,6 +147,7 @@ function app.showCentralGuide()
 end
 local oldNext=app.renderNextStep
 app.renderNextStep=function(plan,keep,task)
+    if app.merchantGuideDeferred then return end
     local s=app.character and app.character.poisons
     local stockTask=task and (task.kind=='stock_vendor'or task.kind=='stock_open'
         or task.key=='stock_vendor_wait'or task.key=='stock_vendor_done')
@@ -207,9 +209,6 @@ app.renderNextStep=function(plan,keep,task)
         f.route:SetScript('OnLeave',app.hideTip)
     end
     f.back:Hide()
-    if plan and not app.isPoison()and app.active then
-        f.outputCount:SetText(f.outputCount:GetText()..' · '..app.caption('skill',app.active.profile.skill,app.active.profile.cap))
-    end
     if app.unifiedViewKey=='vendor'and not app.vendorPurchase.open then clearView()end
     if app.unifiedView then paintView()else
         f:SetWidth(360);f.title:SetText('CraftDeja');app.applyGuideCTA(f,plan);chrome(f)
@@ -247,6 +246,7 @@ function app.applyGuideCTA(f,plan)
     elseif kind=='mail'then title,label='cta_mail','cta_mail_check'
     elseif kind=='vendor'then title,label=task.atVendor and 'cta_material'or 'cta_vendor',task.atVendor and 'cta_buy'or 'cta_map'
     elseif kind=='recipe_owned'then title,label='cta_learn','recipe_owned_check'
+    elseif kind=='recipe_auction'then title,label='recipe_auction_title','recipe_auction_search'
     elseif kind=='trainer_learn'then title,label='cta_learn','route_teach'
     elseif kind=='learn'then title,label=task.needsCostCheck and 'acquisition_check'or 'cta_learn',task.sourceTarget and 'cta_source'or 'cta_details'
     elseif kind=='quest_visit'then title,label='cooking_quest','cta_map'
@@ -349,12 +349,7 @@ function app.unifiedAction(f)
         if app.isPoison()and f.vendorQuote then
             app.poisonVendorOffer=f.vendorQuote;app.startPoisonVendorQueue();app.refreshNextStep(true);return true
         elseif f.vendorOffer then
-            local old=f.vendorOffer;local found
-            for _,r in ipairs((app.vendorPurchasePlan()or {}).rows or {})do if r.id==old.id then found=r end end
-            if not found or found.quantity~=old.quantity or found.price~=old.price or found.cost~=old.cost or found.slot~=old.slot then
-                app.actionNotice=app.caption('vendor_buy_changed');app.refreshNextStep(true);return true
-            end
-            app.buyVendorMaterial(old.id);app.refreshNextStep(true);return true
+            app.buyVendorMaterial(f.vendorOffer.id,f.vendorOffer);app.refreshNextStep(true);return true
         end
     end
     return false
@@ -376,7 +371,6 @@ local oldVendorEvent=app.vendorBuyEvent
 app.vendorBuyEvent=function(event)
     if event=='MERCHANT_SHOW'then clearView()end
     oldVendorEvent(event)
-    if event=='MERCHANT_SHOW'then app.refreshNextStep(true)end
     if event=='MERCHANT_CLOSED'then app.poisonMerchantNeedsRead=nil end
 end
 local oldPlanner=app.showPoisonPlanner

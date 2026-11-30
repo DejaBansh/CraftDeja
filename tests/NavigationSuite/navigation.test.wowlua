@@ -8,8 +8,80 @@ local function setup(map,x,y)
  mock.setField(a.character,'trainerSources',{});mock.setField(a.options,'guideSeenV1',true)
  return a
 end
+@test('Navigation: automatic trainer map opens once per visible step')
+local function trainerAuto()
+ local a=setup(1454,.35,.84)
+ local task=a.recipeLearningTask({id=1259342,profession=129})
+ local count=0
+ mock.setField(a,'trainerVisitOpen',false)
+ mock.setField(a,'unifiedView',nil)
+ mock.setField(a,'guideRequested',false)
+ mock.stub(a,'showGuideMapTarget',function(row)assert(row.id==3373);count=count+1;return true end)
+ a.renderNextStep(nil,true,task);assert(count==0)
+ a.guideRequested=true
+ a.renderNextStep(nil,true,task);assert(count==1)
+ a.renderNextStep(nil,true,task);assert(count==1)
+end
 @afterEach
 local function errors()local e=mock.errors();assert(#e==0,table.concat(e,'\n'))end
+@test('Navigation: vendor map focuses the recorded floor once per destination and can be opened manually')
+local function vendorMap()
+ local a=setup()
+ mock.setField(a,'guideRequested',false);mock.setField(a,'unifiedView',nil)
+ mock.setField(a,'mapTarget',nil);mock.setField(a.character,'mapTarget',nil)
+ mock.setField(a.vendorPurchase,'open',false);mock.setField(a.shopping,'open',false)
+ mock.stub(C_Map,'GetMapGroupID',function(map)if map==1458 then return 99 end end)
+ mock.stub(C_Map,'GetMapGroupMembersInfo',function()return {{floorIndex=1,mapID=1458},{floorIndex=2,mapID=1558}}end)
+ local zone,opens,x,y=0,0,0,0
+ local world=CreateFrame('Frame');world:Hide()
+ world.GetMapID=function()return zone end;world.SetMapID=function(_,id)zone=id end
+ world.ScrollContainer={GetScaleForMinZoom=function()return 1 end,GetScaleForMaxZoom=function()return 2 end,
+  InstantPanAndZoom=function(_,scale,px,py)assert(scale==1.6);x=px;y=py end}
+ world:HookScript('OnShow',function()opens=opens+1 end)
+ mock.setField(_G,'WorldMapFrame',world)
+ mock.stub(a,'markMerchant',function(v)a.setMerchantMarker(v);return true end)
+ mock.stub(a,'updateMerchantMarker',function()end)
+ local vendor={npc=4561,name='Daniel Bartlett',map=1458,floor=2,x=64,y=53}
+ local task:any={kind='vendor',key='stock-flux-8',body='Schwacher Fluxus',vendor=vendor}
+ a.renderNextStep(nil,true,task);assert(opens==0)
+ a.guideRequested=true;a.renderNextStep(nil,true,task)
+ assert(opens==1 and zone==1558 and x==.64 and y==.53 and a.mapTarget.npc==4561)
+ world:Hide();task.key='stock-flux-2';a.renderNextStep(nil,true,task);assert(opens==1 and not world:IsShown())
+ a.renderNextStep(nil,true,{kind='scan',key='scan',body='Preise einlesen'})
+ a.renderNextStep(nil,true,task);assert(opens==1 and a.mapTarget.npc==4561)
+ mock.click(a.nextStepWindow.primaryCTA);assert(opens==2 and world:IsShown());world:Hide()
+ task.vendor={npc=4574,name='Lizbeth Cromwell',map=1458,x=81,y=31};task.key='next-vendor';task.atVendor=true
+ a.renderNextStep(nil,true,task);assert(opens==2 and not a.mapTarget)
+ task.atVendor=false;a.renderNextStep(nil,true,task);assert(opens==3 and zone==1458 and a.mapTarget.npc==4574)
+ a.renderNextStep(nil,true,{kind='learn',key='recipe-from-same-vendor',body='Rezept kaufen',sourceTarget={
+  kind='vendor',id=4574,name='Lizbeth Cromwell',map=1458,x=81,y=31}})
+ assert(opens==3 and a.mapTarget.npc==4574)
+ a.renderNextStep(nil,true,{kind='mail',key='collect',body='Post abholen'});assert(not a.mapTarget)
+end
+
+@test('Navigation: blocked rank shows a dismissible level alert only once until its next encounter')
+local function rankAlert()
+ local a=setup();local level=30
+ mock.stub(_G,'UnitLevel',function()return level end)
+ mock.setField(a,'levelUpValue',nil);mock.setField(a,'guideRequested',false);mock.setField(a,'unifiedView',nil)
+ mock.setField(a.shopping,'open',true);mock.stub(a,'shoppingFresh',function()return false end)
+ mock.setField(a,'active',{profile={id=185,skill=225,cap=225},recipes={}});mock.setField(a,'problem','rank_full')
+ mock.setField(a,'professionLoading',nil);mock.stub(a,'productionEnabled',function()return false end)
+ mock.stub(a,'cookingQuestPlan',function()return nil end)
+ local marks=0;mock.stub(a,'markMerchant',function()marks=marks+1;return true end)
+ local task=a.rankTrainerTask();assert(task.levelBlocked and task.requiredLevel==35)
+ a.renderNextStep(nil,true,task);assert(not a.guideLevelAlert or not a.guideLevelAlert:IsShown())
+ a.guideRequested=true;a.refreshNextStep(true)
+ local popup=a.guideLevelAlert;local guide=a.nextStepWindow
+ assert(popup:IsShown() and popup.message:GetText():find('30',1,true) and popup.message:GetText():find('35',1,true))
+ assert(not guide.primaryCTA:IsEnabled() and marks==0)
+ mock.click(popup.dismiss);a.renderNextStep(nil,true,a.rankTrainerTask());assert(not popup:IsShown())
+ a.shopping.open=false;level=35;local quest=a.rankTrainerTask();assert(quest.kind=='quest_visit')
+ a.renderNextStep(nil,true,quest);assert(not popup:IsShown() and marks==1)
+ level=30;a.renderNextStep(nil,true,a.rankTrainerTask());assert(popup:IsShown())
+ mock.click(guide.close);assert(not popup:IsShown())
+end
+
 @test('Forever vendor references: reagent stock, scroll identity, faction and stronger local evidence')
 local function imported()
  local a=setup(1458,.81,.31)
@@ -44,6 +116,44 @@ local function allProfessions()
  end end
  for _,id in ipairs({129,164,165,171,185,186,197,202,333})do assert(covered[id],'Missing profession '..id)end
  assert(#a.extraTrainerSources({id=900009,profession=202})==0,'A nearby teacher is not proof of an offer')
+end
+@test('Navigation: First Aid manual and trainer recipe remain separate')
+local function firstAidSource()
+ local a=setup(1454,.35,.84)
+ local taught=a.recipeLearningTask({id=1259342,profession=129})
+ assert(taught.sourceTarget and taught.sourceTarget.id==3373)
+ local manual=a.recipeLearningTask({id=7935,profession=129,scroll=6454})
+ assert(not manual.sourceTarget and manual.body==a.caption('recipe_source_manual',a.recipeName({id=7935})))
+end
+@test('Navigation: shared trainer map focuses verified sources across professions')
+local function trainerMap()
+ local a=setup(1454,.35,.84)
+ local zone,opens,zoom,x,y=0,0,0,0,0
+ local scroll={GetScaleForMinZoom=function()return 1 end,GetScaleForMaxZoom=function()return 2 end,
+  InstantPanAndZoom=function(_,scale,px,py)zoom=scale;x=px;y=py end}
+ mock.setField(_G,'WorldMapFrame',{ScrollContainer=scroll,GetMapID=function()return zone end,
+  SetMapID=function(_,id)zone=id end,Show=function()opens=opens+1 end})
+ mock.stub(a,'markMerchant',function()return true end)
+ mock.stub(a,'updateMerchantMarker',function()end)
+ local covered={}
+ for profession,recipes in pairs(a.catalog)do
+  if a.supported[profession]then
+   for id in pairs(recipes)do
+    if a.trainerRecipeMembers[id] or a.foreverTeacherLists[id]then
+     local target=a.recipeSourceTarget({id=id,profession=profession})
+     if target and target.kind=='trainer'then
+      local before=opens
+      assert(a.showGuideMapTarget(target)and opens==before+1 and zone==target.map)
+      assert(zoom==1.6 and x==target.x/100 and y==target.y/100)
+      covered[profession]=true;break
+     end
+    end
+   end
+  end
+ end
+ for _,profession in ipairs({129,164,165,171,185,186,197,202,333})do
+  assert(covered[profession],'No reachable verified trainer for profession '..profession)
+ end
 end
 @test('Godan visit: imported hint for Lesser Agility cannot route to the reported missing offer')
 local function godan()

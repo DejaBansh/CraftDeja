@@ -1,5 +1,113 @@
 # CraftDeja — Testnachweise
 
+## Stabiler Release-Kandidat 3.9.2 · 30.11.2026
+
+Öffentlicher Vergleichsstand ist GitHub-Tag `v3.9.1` auf `51cd410e164c975677710f9422d0d82b40464a31`. Alle 89 Dateien der CurseForge-Datei 9919318 stimmen mit dem reproduzierten Tag-Build überein. [Vergleichsbericht](reports/tests/curseforge-baseline-3.9.1/comparison.json)
+
+| Vollständiger WoWLua-Lauf (0.13.14, Camelot, Release) | Git-Stand | Bestanden / fehlgeschlagen / übersprungen | Dauer |
+|---|---|---:|---:|
+| Lokaler Arbeitsbaum auf `development` | `51cd410e164c975677710f9422d0d82b40464a31` plus lokale Änderungen | 722 / 0 / 0 | 414,97 s |
+| CurseForge-Dry-Run aus privatem Abzug | `db9668fc297e16720a3c942bb7dc60b7d2def648` | 722 / 0 / 0 | 408,42 s |
+
+Das installierbare ZIP enthält 93 geprüfte Dateien unter `CraftDeja/`. Die TOC meldet Version 3.9.2, Interface 16001 und Release-Profil. Laufzeit, Texturen, Lizenzen und ZIP-Prüfsummen sind geprüft. Dev-Runtime und Laufzeitinstrumentierung sind im Paket abwesend. ZIP-SHA256 `9036AF3C469E5C933DAB629BCAD0F4A022C45EE437491DD773F5B9755773E447`. [ZIP](reports/tests/rc392/reports/dry392/artifacts/CraftDeja-3.9.2.zip) · [Dry-Run-Nachweis](reports/tests/rc392/reports/dry392/artifacts/release-evidence.json) · [Quell- und Testprüfsummen](docs/evidence/index.json)
+
+`Test-ReleasePipeline.ps1` meldet 26 bestandene Prüfungen mit simulierter CurseForge-API. Die Vorschau enthält den Kanal `release`, Markdown-Patchnotes und Spielversion 1.60.1. Die numerische CurseForge-Spielversions-ID wird beim freigegebenen Upload über die offizielle API ermittelt. Die Freigabe steht aus. Für diesen Kandidaten gab es keinen neuen Live-Lauf. Die vollständigen Forever-Abläufe für Kupferrohr und Quest 6610 bleiben offen. [Offene Abnahmen](docs/OPEN_ITEMS.md)
+
+## Roadmap-Punkt 5 · Forever-Abnahme vom 30.11.2026
+
+Installiert wurde `3.9.1-alpha+51cd410`, Release-Profil `d0b1208f`. Vollständige Prozessliste vor und nach der Installation geprüft. Alle 93 installierten Dateien und die 93 Dateien der Sicherung von `1d0734e5` stimmen mit den jeweils erwarteten Prüfsummen überein. [Installationsbericht](reports/install/roadmap5-20261130-153510-4043f5/INSTALLATION.json)
+
+Im gestarteten deutschen Forever-Client `1.60.1.71139` beobachtet:
+
+| Fall | Beobachtung | Fehlende Live-Abnahme |
+|---|---|---|
+| Ingenieurskunst 75/75, Charakterstufe 1 in Undercity | „Berufsrang gesperrt“ nennt Stufe 10 und Franklin Lloyd als Referenz. „Verstanden“ schließt das Fenster und der Guide zeigt die Stufensperre weiter an. | Einen aktiven Kupferrohr-Auftrag zu Daniel Bartlett führen, den Fluxus-Kauf bestätigen, am Amboss die Herstellung vorbereiten und im Berufsfenster auslösen. |
+| Kochkunst 225/225, Charakterstufe 28 im Brachland | „Berufsrang gesperrt“ nennt aktuelle Stufe 28 und erforderliche Stufe 35. Nach „Verstanden“ bleibt die Aufgabe im Guide gesperrt. Beim Aufklappen der Details bleibt das Pop-up geschlossen. Die Details nennen Dirge Quikcleave in Tanaris bei 52,6 / 28,0. | Ab Stufe 35 die Zutaten über AH und Post vorbereiten, Dirge in Gadgetzan erreichen, Quest 6610 abgeben und den Rang 225/300 prüfen. |
+
+Im Emulator erneut **37 Tests bestanden, 0 fehlgeschlagen, 0 übersprungen**. `UndercityFlowSuite` umfasst den zusammenhängenden Ingenieurslauf 1–300. `ProcurementSuite` umfasst Quest 6610 mit Materialbedarf, Post, Bank, Kartenführung und Rangwechsel. Der vollständige Release-Lauf für den installierten Build steht im anschließenden Prüfstand. [Gezielter Testbericht](reports/tests/20261130-162107-b4e5db.zip)
+
+## Zielbestandssuche und regelmäßige Abfragen, 30.11.2026
+
+WoWLua 0.13.14 auf `51cd410e164c975677710f9422d0d82b40464a31` plus lokalem Arbeitsbaum, Basisversion 3.9.1. Suchfixture mit identischen Taschen vor und nach der Änderung. Im Katalog verweisen 96 Rezepte auf dieselben zwei Zutaten. Der Test zählt die Namensabfragen für diese beiden IDs.
+
+| Suchaktion | Listenaufbauten | Katalogabfragen vorher → nachher |
+|---|---:|---:|
+| Zielbestände erstmals öffnen | 1 | 0 → 0 |
+| „Gegenstand hinzufügen“ öffnen | 1 | 192 → 2 |
+| Vier Zeichenfolgen nacheinander tippen | 0 | 0 → 0 |
+| Unbeteiligte Itemdaten treffen ein | 0 | 0 → 0 |
+| Fehlender Name eines gelisteten Rezepts trifft ein | 1 | 192 → 2 |
+
+Der nachgereichte Name wird im vorhandenen Suchfilter mit deutschem Umlaut gefunden. Bereits gelernte Rezepte, neue Rezepte und der Berufs- und Charakterwechsel werden in der StockRefillSuite geprüft.
+
+| Guide-Zustand im Leerlauf | Dauer | Guide-Aktualisierungen | Abfragen zur Auctionator-Kaufansicht vorher → nachher |
+|---|---:|---:|---:|
+| Passiv geschlossen, gespeicherte Route wartet auf Berufsfenster | 10 s | 0 | 10 → 0 |
+| Sichtbar unter sonst gleichen Bedingungen | 10 s | 10 | 10 → 0 |
+| AH geöffnet | 1 s | 1 | 1 → 1 |
+
+Kauf-, Post-, Händler- und Giftprüfungen sind im Leerlauf weiterhin Teil des Sekundentakts. Der Test misst Aufrufe, keine CPU-Zeit oder FPS. [Ausgangsmessung](reports/tests/20261130-152714-8cec7b.zip)
+
+**81 gezielte Tests bestanden, 0 fehlgeschlagen, 0 übersprungen** in 68,03 s. StockRefillSuite, GuideIdleSuite, AHMailSuite und CraftPerformanceSuite. [Gezielter Testbericht](reports/tests/20261130-152801-6f50f2.zip)
+
+Die vollständige Suite unter `tools/Test-CraftDeja.ps1 -Profile release` meldet **722 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 231,80 s. Der Basiskommit trägt den öffentlichen Tag `v3.9.1`. Die geprüften Änderungen liegen im lokalen Arbeitsbaum. [Vollständiger Testbericht](reports/tests/20261130-152746-1171da.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.1-zielbestandssuche-manifest.json)
+
+Lokaler Testbuild `3.9.1-alpha+51cd410`, Release-Profil `d0b1208f`, Interface 16001. TOC, Assets, Lizenzen und Abwesenheit von Dev-Runtime und Instrumentierung geprüft. Alle 93 Archivdateien per SHA256 verglichen. Paket-SHA256 `6539C71CDDD31A05343CBD0AC9625A2CC1001C14119B08C5CB19C02293360FB3`. Forever-Abnahme offen. [Testbuild](reports/tests/CraftDeja-3.9.1-Zielbestandssuche-Testbuild.zip)
+
+## Guide bei Händlerereignissen, 30.11.2026
+
+WoWLua 0.13.14, Basisversion 3.9.1 auf `51cd410e164c975677710f9422d0d82b40464a31` plus lokaler Arbeitsbaum. Zwei Angebote, sichtbarer Guide, geschlossene Berufsansicht und aktive Auffüllung. Gemessen werden Aufrufe der Guide-Renderfunktion. Ein Ereignisschub liegt hier innerhalb desselben simulierten Frames.
+
+| Phase | Vorher | Nachher |
+|---|---:|---:|
+| Händler öffnen (`MERCHANT_SHOW` und `MERCHANT_UPDATE`) | 5 | 1 |
+| Drei weitere Händler-Updates | 6 | 1 |
+| Teilkauf mit Bestandsbestätigung | 5 | 3 |
+| Händler schließen und zweiten öffnen | 5 | 1 |
+| Zehn Sekunden Leerlauf | 10 | 10 |
+
+Bei zwei schnellen Preisänderungen baut der Guide nur das letzte Angebot für 56 Kupfer auf. Der Ausgangslauf zählt sieben Renderaufrufe. Schließen vor dem nächsten Frame entfernt den Kaufvorschlag. Der laufende Kauf bleibt bis zur Bestätigung geschützt. Bei abgeschalteter Auffüllung sinken Öffnen und drei Updates jeweils von 3 auf 1. Die Angebotsabfragen im Leerlauf bleiben bei 0. Die normalen periodischen Guide-Aufbauten werden unter Roadmap-Punkt 4 separat gemessen. [Ausgangsmessung](reports/tests/20261130-143301-a7cb91.zip)
+
+**114 gezielte Tests bestanden, 0 fehlgeschlagen, 0 übersprungen** in 59,13 s. Geprüft sind unter anderem Restmenge 8 → 5, nachgeladene Angebote, aktuelle Werkstattvorschau und ein geschlossen bleibender Guide. Bei Daniel Bartlett bleibt „Schwacher Fluxus“ die Ingenieursaktion. Der Händler löst kein erneutes Einlesen aller Ingenieursrezepte aus. Ein natives Berufsereignis liest sie weiterhin ein. Der echte Giftauftrag und der Ingenieursdurchlauf bis 300 sind Teil der gezielten Prüfung. [Gezielter Testbericht](reports/tests/20261130-143623-42f7b8.zip)
+
+Die vollständige Suite unter `tools/Test-CraftDeja.ps1 -Profile release` meldet **720 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 242,04 s. Der Basiskommit trägt den öffentlichen Tag `v3.9.1`. Die geprüften Änderungen liegen im lokalen Arbeitsbaum. [Vollständiger Testbericht](reports/tests/20261130-143610-482cf8.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.1-haendlerguide-manifest.json)
+
+Lokaler Testbuild `3.9.1-alpha+51cd410`, Release-Profil `a08cdcf9`, Interface 16001, 93 Dateien im Archiv per SHA256 abgeglichen. Der Pakettest deckt TOC, Assets, Lizenzen und Abwesenheit der Dev-Runtime sowie der Instrumentierung ab. Paket-SHA256 `AC5D6976CDE6D73DBEFFC15268F698DBC3EBECC7BC3321A6BBAC12F4841E3AB4`. Forever-Abnahme offen. [Testbuild](reports/tests/CraftDeja-3.9.1-Haendlerguide-Testbuild.zip)
+
+## Händlerangebote im Guide, 30.11.2026
+
+Gemessen mit WoWLua 0.13.14 auf `51cd410e164c975677710f9422d0d82b40464a31` plus Arbeitsbaum, Basisversion 3.9.1. Jeweils derselbe Ablauf mit zwei Angeboten, sichtbarem Guide und geschlossenem Berufsfenster. Die Tabelle zählt Aufrufe von `readMerchantOffer` bei aktiver Auffüllung.
+
+| Phase | Vorher | Nachher |
+|---|---:|---:|
+| Händler öffnen (`MERCHANT_SHOW` und `MERCHANT_UPDATE`) | 24 | 4 |
+| Drei weitere Händler-Updates | 36 | 6 |
+| Zehn Sekunden Leerlauf | 40 | 0 |
+| Teilkauf mit Bestandsbestätigung | 18 | 2 |
+| Händler schließen und zweiten öffnen | 24 | 4 |
+
+Bei ausgeschalteter Auffüllung bleiben die Werte für Öffnen, drei Updates und Leerlauf bei 4, 6 und 0. Der Leerlauf ruft weiterhin zehnmal die Guide-Aktualisierung und zehnmal die Renderfunktion auf. Das Bündeln der Guide-Aktualisierungen bleibt der nächste Roadmap-Punkt. Die Zähler messen Angebotsabfragen, keine CPU-Zeit im Forever-Client. [Ausgangsmessung](reports/tests/20261130-133946-420786.zip)
+
+StockRefillSuite, VendorSuite und UndercityFlowSuite zusammen **64 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 38,11 s. Geprüft sind Restbedarf 8 → 5 nach Teilkauf, volle Taschen, nachgeladene Daten, Händlerwechsel und Aktualisierung nach einem Preis- oder Angebotswechsel. Bei einem erst beim Klick erkannten Preiswechsel verlangt der Guide eine erneute Bestätigung. [Gezielter Testbericht](reports/tests/20261130-134559-b22543.zip)
+
+Mit `tools/Test-CraftDeja.ps1 -Profile release` sind **719 Tests bestanden, 0 fehlgeschlagen, 0 übersprungen** in 226,61 s. Der Basiskommit ist der öffentliche Tag `v3.9.1`. Die geprüften Änderungen liegen im lokalen Arbeitsbaum. [Vollständiger Testbericht](reports/tests/20261130-134543-50e313.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.1-haendlerangebote-manifest.json)
+
+Lokaler Testbuild `3.9.1-alpha+51cd410`, Release-Profil `1b6b7b85`, Interface 16001. 93 ZIP-Dateien per SHA256 abgeglichen, Addonordner, TOC, Grafiken, Lizenzen und Lua ohne Dev-Instrumentierung geprüft. Paket-SHA256 `F2741EA8A5598E356BC9531333E7930AA06FE2AAF825F7DA4031138360490D02`. Forever-Abnahme offen. [Testbuild](reports/tests/CraftDeja-3.9.1-Haendlerangebote-Testbuild.zip)
+
+## Frühere Prüfstände
+
+**Händlerkarte und Ranghinweis, 30.11.2026.** Arbeitsbaum auf 51cd410e164c975677710f9422d0d82b40464a31, Basis 3.9.1, lokaler Release-Profil-Build 37acc129. WoWLua 0.13.14 meldet **718 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 251,65 s. Geprüft sind Kartenebene, Zoom, Markierung, Mengenänderung und Scan ohne erneutes Öffnen, manuelles Wiederöffnen, Wechsel des Händlers und einmaliger Stufenhinweis bei blockierter Kochkunst. Forever-Abnahme offen. Alle 93 Paketdateien per SHA256 geprüft. Paket-SHA256 B991EC99A5156E5712779369E8BB995129A2C7C94FB96F7E539788710085D441. [Testbericht](reports/tests/20261130-133150-9e3197.zip) · [Testbuild](reports/tests/CraftDeja-3.9.1-Haendlerkarte-Ranghinweis-Testbuild.zip) · [Emulatoransicht](reports/tests/CraftDeja-Level-30-zu-35-WoWLua.png)
+
+**Rezeptbuch im Blizzard-AH, 30.11.2026.** Arbeitsbaum auf 51cd410e164c975677710f9422d0d82b40464a31, Basis 3.9.1, lokaler Release-Profil-Build 0e560edb. WoWLua 0.13.14 meldet **716 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 222,45 s. Der Forever-Log 71139 belegt drei blockierte CraftDeja-Kaufversuche bei 76 Silber. Geprüft sind Öffnen und Suche für Item 6454, manueller Suchfallback, Preiswechsel ohne Kaufaufruf und Zuordnung der passenden nativen Kaufmeldung auch nach Schließen des AH. Echter Kauf im Forever-Client offen. Alle 93 Paketdateien per SHA256 geprüft. Paket-SHA256 5524CC0F02D92680D7F20085C664BC46B4A42163F2A0949049DEACE7CF63AFC6. [Testbericht](reports/tests/20261130-093907-0119f1.zip) · [Testbuild](reports/tests/CraftDeja-3.9.1-Rezeptbuch-Blizzard-AH-Testbuild.zip)
+
+**Rezeptbuch im AH, 30.11.2026.** Arbeitsbaum auf 51cd410e164c975677710f9422d0d82b40464a31, Basis 3.9.1. Vollständige WoWLua-Suite im Release-Profil mit **715 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 215,93 s. Geprüft sind die Handbuchsuche aus dem Guide ohne frischen Materialscan, die Zuordnung zur Gegenstands-ID, geänderte Preise und die Post nach der passenden Kaufbestätigung. Forever-Abnahme offen. Alle 93 Dateien im Installations-ZIP per SHA256 geprüft. Paket-SHA256 ACCF6AB8812AFF2E82E934E4D4BC46B61A4BD9CB5B67D6262EFEBC532BAE7469. [Testbericht](reports/tests/20261130-083839-d98d2d.zip) · [Testbuild](reports/tests/CraftDeja-3.9.1-Rezeptbuch-AH-Testbuild.zip)
+
+**Trainerkarte, 30.11.2026.** Arbeitsbaum auf `51cd410e164c975677710f9422d0d82b40464a31`, Basis 3.9.1. Vollständige WoWLua-Suite im Release-Profil mit **714 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 251,53 s. Geprüft wurden die getrennten Bezugswege in Erster Hilfe, die Kartenposition für belegte Quellen in neun Berufen und einmaliges Öffnen pro sichtbarem Lernschritt. Pan und Zoom wurden über die simulierte Karten-API geprüft. Forever-Abnahme offen. Alle 93 ZIP-Dateien per SHA256 geprüft. Paket-SHA256 `FABFC6EAD898A33072B7E667DD9C7F1D1C6BF288D66CEB885A6ACFC83E6E53D1`. [Testbericht](reports/tests/20261130-081654-1ecae1.zip) · [Testbuild](reports/tests/CraftDeja-3.9.1-Trainerkarte-Testbuild.zip)
+
+**Messingdesign und Goblin-Logo, 30.11.2026.** Lokaler Arbeitsbaum auf `51cd410e164c975677710f9422d0d82b40464a31`, Basisversion 3.9.1. Release-Profil, WoWLua 0.13.14, **711 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 272,08 s. Die Rezeptbeschaffung bis Skill 300 prüft den Messingrahmen und die vorhandenen Kaufabläufe. Die deutsche WoWLua-Aufnahme zeigt das Fenster mit dem neuen Logo. Alle 93 Paketdateien per SHA256 geprüft. Paket-SHA256 `0AE6F8C26F4B79CA3A49154B3B49DA61909774580051F79D9CDE1D285D517062`. Forever-Abnahme offen. [Testbericht](reports/tests/20261130-080546-69a76c.zip) · [Ansicht](reports/tests/messingdesign-rezepte-bis-300.png) · [Testbuild](reports/tests/CraftDeja-3.9.1-Messingdesign-Testbuild.zip)
+
+**Messingkonsole, 30.11.2026.** Lokaler Arbeitsbaum auf `51cd410e164c975677710f9422d0d82b40464a31`, Basisversion 3.9.1. Release-Profil, WoWLua 0.13.14, **711 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 241,38 s. Geprüft wurden lange deutsche Beschriftungen, Münzfarben, kompaktes und aufgeklapptes Layout, Stufensperre und einmaliges Starten beziehungsweise Stoppen des Bereitschaftsimpulses. Die WoWLua-Aufnahmen zeigen feste Zustände. Wiedergabe des Flipbooks und Darstellung im Forever-Client sind offen (GUIDE-BRASS). 93 Dateien im Installations-ZIP per SHA256 gegen den Paketordner abgeglichen. Paket-SHA256 `B487C23AD64E12DFF568ACF4131F467A332A017A06E0E41CFE647446E3A24454`. [Testbericht](reports/tests/20261130-074420-b08bb0.zip) · [Prüfsummen](docs/evidence/3.9.1-messingkonsole-manifest.json) · [Testbuild](reports/tests/CraftDeja-3.9.1-Messingkonsole-Testbuild.zip)
+
 **AH-Losgröße bei Einzelauktionen, 29.11.2026.** Lokaler Arbeitsbaum auf e0808fe14ee5ecab12400d8ff46539fab07c0f7f, Basis 3.9.0-beta.28. Release-Build und vollständige WoWLua-Suite mit 709 bestanden, 0 fehlgeschlagen, 0 übersprungen in 232,88 s. Fall aus dem Screenshot bei Bedarf 1 und Budget 42s 75c geprüft. Der Einzelkauf für 42s 98c bleibt außerhalb des Budgets. Das Los mit zwei Ruten für 38s 44c erscheint mit voller Menge und Gesamtpreis und wird nach Bestätigung mit zwei Stück zur Post gebucht. Echter Sofortkauf und Abholung in Forever offen. 82 Paketdateien gegen den lokalen Release-Build per SHA256 geprüft. [Testbericht](reports/tests/20261129-212533-5f9f92.zip) · [Prüfsummen](docs/evidence/beta28-ah-item-lot-manifest.json)
 
 **Sofortkauf im Guide, 29.11.2026.** Lokaler Arbeitsbaum auf e0808fe14ee5ecab12400d8ff46539fab07c0f7f, Paketbasis 3.9.0-beta.28. WoWLua 0.13.14, Release-Build, 709 bestanden, 0 fehlgeschlagen, 0 übersprungen in 248,56 s. Gemischten Einkauf für Echtsilberrute und Arkanitrute mit passenden und unzulässigen Angeboten, Preisänderung, doppeltem Klick, unpassenden und doppelten Bestätigungen sowie Postabholung geprüft. Bestätigung und Bestand wurden simuliert. Das Forever-Log bestätigt bisher das Öffnen der Angebotsansicht. 82 Dateien im Testbuild per SHA256 mit dem Release-Build abgeglichen. [Testbericht](reports/tests/20261129-211403-68da6f.zip) · [Prüfsummen](docs/evidence/beta28-ah-item-buyout-manifest.json)

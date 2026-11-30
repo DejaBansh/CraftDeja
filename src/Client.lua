@@ -326,26 +326,39 @@ function app.readMerchantOffer(slot)
         return{id=id,slot=slot,name=name or app.itemName(id),price=price,bundle=bundle,unit=price/bundle,available=available,purchasable=purchasable}
     end
 end
+local function readMerchantOffers()
+    local rows={}
+    for slot=1,app.try(GetMerchantNumItems)or 0 do
+        local offer=app.readMerchantOffer(slot)
+        if offer then rows[#rows+1]=offer end
+    end
+    return rows
+end
+function app.merchantOffers()
+    local state=app.vendorPurchase
+    return state and state.open and state.offers or readMerchantOffers()
+end
 function app.observeMerchant()
-    local count=app.try(GetMerchantNumItems)or 0
+    local rows=readMerchantOffers()
+    local state=app.vendorPurchase
+    -- The snapshot contains merchant data only. Callers calculate need and
+    -- order quantities from the current inventory and copy rows they enrich.
+    if state and state.open then state.offers=rows end
     local offers={}
     local recipeOffers={}
     local guid=app.try(UnitGUID,'npc')
     local npc=type(guid)=='string' and tonumber(guid:match('^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-'))
-    for slot=1,count do
-        local offer=app.readMerchantOffer(slot)
-        if offer then
-            local _,_,_,_,_,classID=app.try(C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant,offer.id)
-            app.character.vendor[offer.id]={unit=offer.unit,when=app.try(time),limited=type(offer.available)=='number'and offer.available~=-1}
-            if npc and classID==9 and offer.purchasable~=false and offer.bundle==1 and (offer.available==-1 or (offer.available or 0)>0) then
-                app.character.recipeShopPrices=app.character.recipeShopPrices or {}
-                local records=app.character.recipeShopPrices
-                records[npc]=records[npc] or {}
-                records[npc][offer.id]={unit=offer.unit,at=app.try(time)}
-                recipeOffers[offer.id]=true
-            end
-            if offer.available==-1 then offers[offer.id]=offer.unit end
+    for _,offer in ipairs(rows)do
+        local _,_,_,_,_,classID=app.try(C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant,offer.id)
+        app.character.vendor[offer.id]={unit=offer.unit,when=app.try(time),limited=type(offer.available)=='number'and offer.available~=-1}
+        if npc and classID==9 and offer.purchasable~=false and offer.bundle==1 and (offer.available==-1 or (offer.available or 0)>0) then
+            app.character.recipeShopPrices=app.character.recipeShopPrices or {}
+            local records=app.character.recipeShopPrices
+            records[npc]=records[npc] or {}
+            records[npc][offer.id]={unit=offer.unit,at=app.try(time)}
+            recipeOffers[offer.id]=true
         end
+        if offer.available==-1 then offers[offer.id]=offer.unit end
     end
     if app.recordMerchant then app.recordMerchant(offers,recipeOffers)end
 end

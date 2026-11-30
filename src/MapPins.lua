@@ -9,6 +9,10 @@ app.words.de.recipe_source_seen='Rezeptangebot bei einem Besuch erfasst.'
 app.words.en.recipe_source_seen='Recipe offer recorded during a visit.'
 app.words.de.recipe_source_buy='Kaufe das Rezept für %s beim angezeigten Händler.'
 app.words.en.recipe_source_buy='Buy the recipe for %s from the vendor shown below.'
+app.words.de.recipe_source_manual='Für %s brauchst du das Rezeptbuch. Prüfe im Auktionshaus, ob es angeboten wird. Die Details zeigen die bekannten Fundquellen.'
+app.words.en.recipe_source_manual='You need the recipe item for %s. Check the auction house for it. Open details for known drop sources.'
+app.words.de.recipe_source_unknown_teacher='Für %s ist kein passender Lehrerstandort hinterlegt. Prüfe die bekannten Quellen in den Details.'
+app.words.en.recipe_source_unknown_teacher='No compatible trainer location is recorded for %s. Check the known sources in details.'
 local function validLocation(v)
     return type(v.map)=='number'and v.map>0 and v.map<math.huge and v.map==math.floor(v.map)
         and type(v.x)=='number'and v.x>=0 and v.x<=100
@@ -35,7 +39,8 @@ function app.recipeSourceTarget(recipe)
     return best
 end
 function app.recipeLearningTask(recipe)
-    local item=app.accessInfo(recipe).item or recipe.scroll
+    local access=app.accessInfo(recipe)
+    local item=access.item or recipe.scroll
     if item and not recipe.learned then
         local stock=app.inventoryFor(item)
         local bags=app.try(C_Item and C_Item.GetItemCount or GetItemCount,item,false,false,false,false)
@@ -45,6 +50,10 @@ function app.recipeLearningTask(recipe)
         end
     end
     local source=app.recipeSourceTarget(recipe)
+    if not recipe.learned and item and not source and app.shopping.open and app.routeTransferable(item) then
+        return {kind='recipe_auction',key='recipe_auction:'..item,recipe=recipe,item=item,
+            body=app.caption('recipe_auction_body',app.itemName(item))}
+    end
     local key='learn:'..recipe.id
     if source then key=key..':'..tostring(source.id)..':'..source.map..':'..source.x..':'..source.y end
     local snapshot=app.decision and app.decision.snapshot
@@ -52,6 +61,14 @@ function app.recipeLearningTask(recipe)
     local costCheck=assessment and not assessment.known or app.acquisitionQuote and not app.acquisitionQuote(recipe).known
     local body=app.caption(source and (source.kind=='trainer' and not source.observed and 'recipe_source_check' or 'recipe_source_learn') or 'step_learn',app.recipeName(recipe))
     if source and source.kind=='vendor' then body=app.caption('recipe_source_buy',app.recipeName(recipe))end
+    if not source then
+        if item then body=app.caption('recipe_source_manual',app.recipeName(recipe))
+        else
+            for _,kind in ipairs(access.categories or recipe.sources or {})do
+                if kind=='trainer'then body=app.caption('recipe_source_unknown_teacher',app.recipeName(recipe));break end
+            end
+        end
+    end
     local pack,totals,goal=app.trainerPackingList(app.trainerTravelRoute(),source)
     if totals then
         local plan=app.trainerSupplyPlan(recipe,source,totals,goal)
@@ -71,18 +88,41 @@ function app.showRecipeSource(recipe)
         app.showDetails(recipe,false,true)
         return false
     end
-    if not WorldMapFrame then app.try(C_AddOns and C_AddOns.LoadAddOn,'Blizzard_WorldMap')end
-    local marked=app.markMerchant(source)
-    if WorldMapFrame then
-        app.try(WorldMapFrame.Show,WorldMapFrame)
-        app.try(WorldMapFrame.SetMapID,WorldMapFrame,source.map)
-        app.updateMerchantMarker(1)
-    end
+    local marked=app.showGuideMapTarget(source)
     app.flowLog('recipe_source.mark',{recipe=recipe.id,npc=source.id,map=source.map,x=source.x,y=source.y,marked=marked})
     return marked
 end
+function app.showGuideMapTarget(target)
+    if not target or not validLocation(target)then return false end
+    local group=target.guideVendor and target.floor and app.try(C_Map and C_Map.GetMapGroupID,target.map)
+    if group then
+        for _,member in ipairs(app.try(C_Map.GetMapGroupMembersInfo,group)or {})do
+            if member.floorIndex==target.floor and type(member.mapID)=='number' and member.mapID>0 then
+                if member.mapID~=target.map then target=app.copy(target);target.map=member.mapID end
+                break
+            end
+        end
+    end
+    if not WorldMapFrame then app.try(C_AddOns and C_AddOns.LoadAddOn,'Blizzard_WorldMap')end
+    local marked=app.markMerchant(target)
+    local map=WorldMapFrame
+    if map then
+        app.try(map.Show,map)
+        app.try(map.SetMapID,map,target.map)
+        local scroll=map.ScrollContainer
+        if scroll and app.try(map.GetMapID,map)==target.map then
+            local min=app.try(scroll.GetScaleForMinZoom,scroll)
+            local max=app.try(scroll.GetScaleForMaxZoom,scroll)
+            if type(min)=='number'and type(max)=='number'then
+                app.try(scroll.InstantPanAndZoom,scroll,math.min(max,min*1.6),target.x/100,target.y/100,true)
+            else app.try(scroll.SetPanTarget,scroll,target.x/100,target.y/100)end
+        end
+        app.updateMerchantMarker(1)
+    end
+    return marked
+end
 function app.setMerchantMarker(v)
-    app.mapTarget={name=v.name,map=v.map,x=v.x,y=v.y,npc=v.npc,recipeID=v.recipeID,questID=v.questID,stationKey=v.stationKey,floor=v.floor}
+    app.mapTarget={name=v.name,map=v.map,x=v.x,y=v.y,npc=v.npc,recipeID=v.recipeID,questID=v.questID,stationKey=v.stationKey,floor=v.floor,guideVendor=v.guideVendor}
     if app.character then app.character.mapTarget=app.copy(app.mapTarget)end
     return WorldMapFrame and type(WorldMapFrame.GetCanvas)=='function'or false
 end
@@ -101,7 +141,7 @@ function app.updateMerchantMarker(delta)
         local pin=CreateFrame('Button',nil,canvas);app.mapPin=pin;pin:SetSize(56,63)
         pin.logo=pin:CreateTexture(nil,'ARTWORK');pin.logo:SetAllPoints();pin.logo:SetTexture(app.uiPath('MapLogo'))
         pin.name=pin:CreateFontString(nil,'OVERLAY');pin.name:SetFont(STANDARD_TEXT_FONT or 'Fonts\\FRIZQT__.TTF',11,'OUTLINE')
-        pin.name:SetPoint('BOTTOM',pin,'TOP',0,1);pin.name:SetText('CraftDeja');pin.name:SetTextColor(1,.95,.76)
+        pin.name:SetPoint('BOTTOM',pin,'TOP',0,1);pin.name:SetTextColor(1,.95,.76)
         pin:SetScript('OnEnter',function(self)
             app.showTip(self,'CraftDeja - '..self.target.name,{app.merchantLocation(self.target),app.caption('map_pin_hint')})
         end);pin:SetScript('OnLeave',app.hideTip)
@@ -111,7 +151,10 @@ function app.updateMerchantMarker(delta)
             end
         end)
     end
-    local pin=app.mapPin;pin.target=v
+    local pin=app.mapPin
+    if pin.target~=v then
+        pin.target=v;pin.name:SetText(v.name or 'CraftDeja')
+    end
     app.try(pin.SetParent,pin,canvas);app.try(pin.SetFrameLevel,pin,(app.try(canvas.GetFrameLevel,canvas)or 1)+1000)
     pin:ClearAllPoints();pin:SetPoint('BOTTOM',canvas,'TOPLEFT',width*v.x/100,-height*v.y/100)
     pin:Show()

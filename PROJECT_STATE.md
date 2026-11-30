@@ -1,12 +1,28 @@
 # CraftDeja — aktueller Projektstand
 
+Der stabile Kandidat **3.9.2** ist im lokalen Dry Run aus Commit `db9668fc` geprüft und zur Veröffentlichung freigegeben. Die bestätigte öffentliche Version zum Zeitpunkt der Freigabe ist **3.9.1**. [Release-Unterlagen](releases/3.9.2/REVIEW.md)
+
+In Forever ist seit 30.11.2026 der lokale Testbuild `d0b1208f` auf Basis `v3.9.1` installiert. Die 93 installierten Dateien und die vollständige Sicherung des vorherigen Builds `1d0734e5` sind per SHA256 geprüft. [Installationsbericht](reports/install/roadmap5-20261130-153510-4043f5/INSTALLATION.json)
+
+Bei der erweiterten Zielbestandssuche prüft CraftDeja Katalogzutaten je Item-ID einmal pro Aufbau. Änderungen im Suchfeld filtern die vorhandene Liste. Für Auctionators Kaufansicht prüft der Sekundentakt bei geöffnetem AH auf spät verfügbare Fenster.
+
+Guide und Zielbestandsauffüllung verwenden für den geöffneten Händler dieselben Angebotsdaten. `MERCHANT_SHOW` und `MERCHANT_UPDATE` erneuern den Stand, `MERCHANT_CLOSED` verwirft ihn. Kaufmenge und Bestand werden für den laufenden Bedarf berechnet. Ein Klick auf den Materialkauf prüft das aktuelle Angebot erneut. Die WoWLua-Messung und der lokale Testbuild sind in [TEST_RESULTS.md](TEST_RESULTS.md) erfasst.
+
+Händlerereignisse verarbeiten Angebote, bestätigte Käufe und Zielbestände sofort. Der Guide zeigt vor der nächsten Bildausgabe den daraus folgenden Schritt. Danach aktualisiert das Werkstattpult seine Vorschau. Der Klickpfad und das Öffnen des Berufsfensters aktualisieren den Guide weiterhin unmittelbar.
+
+Der sichtbare Guide öffnet die Karte einmal pro neuem Händlerziel. Bekannte Kartenebenen und Koordinaten bestimmen den Ausschnitt. Der manuelle Kartenbutton kann denselben Ausschnitt erneut öffnen. Eine fehlende Charakterstufe am Ranglimit löst einmal einen schließbaren Hinweis aus. Forever-Abnahmen unter NAV-VENDOR-MAP und RANK-LEVEL-ALERT.
+
+Für ein fehlendes handelbares Rezeptbuch öffnet CraftDeja die Einzelangebote im Blizzard-AH. Der Spieler bestätigt den Sofortkauf dort. Tim hat den korrigierten Rezeptkauf im Forever-Client bestätigt. Die Zuordnung zur Post und zum Lernschritt ist in WoWLua geprüft (AH-RECIPE-BOOK).
+
+Im lokalen Arbeitsbaum verwenden die CraftDeja-Fenster die gemeinsame Messingoberfläche. Dazu gehören der kompakte Guide, das Werkstattpult und die Rezeptbeschaffung bis Skill 300. Die visuelle Abnahme in Forever ist unter GUIDE-BRASS erfasst.
+
 Lokale Korrektur vom 29.11.2026 (AH-ITEM-MATERIAL). Der Guide öffnet für AH-Zutaten die Einzelauktionen und bietet einen passenden Sofortkauf mit Menge und Gesamtpreis an. Fehlt ein Angebot innerhalb der benötigten Menge und des Preislimits, kann er ein größeres Los innerhalb des Budgets für die offenen Stücke anbieten. Der Spieler löst den angezeigten Kauf per Klick aus. Der Guide ordnet die Bestätigung anhand der Auktions-ID zu und zeigt danach die Postabholung.
 
 **Beta.28 veröffentlicht, 28.11.2026.** Tag v3.9.0-beta.28 auf 109064c9b521cb21d3ac4f48b5ee51abdd0d375b. [Workflow](https://github.com/DejaBansh/CraftDeja/actions/runs/46095301431) erfolgreich. [CurseForge-Datei 9861342](https://www.curseforge.com/wow/addons/craftdeja/files/9861342) für Forever 1.60.1, Beta. 706 Tests bestanden. Alle 89 Dateien im CDN-Paket per SHA256 mit dem Release-Dry-Run abgeglichen. Die öffentliche Hauptbeschreibung wird separat in der Author Console gepflegt.
 
 Lokaler Stand vom 28.11.2026: Bei Kochkunst 225/225 bereitet der Guide Quest 6610 mit AH-Einkauf, Post, Bank und Kartenführung ins Gasthaus von Gadgetzan vor. Geprüfter Commit 776d0ce3b48a5c803fe22652a1b89ea21a79681f. Die öffentliche beta.27 auf 8d66c68 ist der vorherige Stand.
 
-Stand: 23.11.2026. Fakten dieser Momentaufnahme beim Arbeitsbeginn erneut prüfen.
+Stand: 30.11.2026. Zuletzt freigegebener Tag laut [Übergabe](CONTINUE.md) ist `v3.9.1` auf `51cd410e164c975677710f9422d0d82b40464a31`. Lokale Kandidaten und die aktuellen Quellprüfsummen stehen in [TEST_RESULTS.md](TEST_RESULTS.md).
 Arbeitsregeln: AGENTS.md. Planung: ROADMAP.md. Nachweise: TEST_RESULTS.md.
 
 Der lokale Build enthält OneForAll-Rezeptquellen für acht Berufe und Zutatenhändler. Die Quellenansicht, Einkaufsvorschläge und Kartenführung verwenden diese Referenzen. Beobachtete Rezeptangebote haben auf der Karte Vorrang. Berufsstandorte liefern keine neuen Lehrer-Rezept-Zuordnungen. Prüfstand: TEST_RESULTS.md, Live-Abnahme OFA-SOURCES.
@@ -20,7 +36,7 @@ Optionen und Guide-Aktionen haben getrennte Sichtbarkeit. Die Forever-Abnahme is
 
 Option D ist für künftige CurseForge-Updates ausgewählt. Die Hauptbeschreibung samt Banner und Guide-Bild wurde am 21.11.2026 öffentlich geprüft. Die neue Summary ist in der Author Console gespeichert, ihre öffentliche Anzeige ist offen. [Prüfstand und Medienstatus](docs/assets/marketing/2026-11-21-curseforge/REVIEW.md).
 
-| Ebene | Letzter belegter Stand |
+| Ebene | Historischer Prüfstand vom 23.–24.11.2026 |
 |---|---|
 | Repository / lokaler Ordner | DejaBansh/CraftDeja / C:\Users\Tim\Projects\CraftDeja |
 | Addon-Version im Arbeitszweig | 3.9.0-beta.27, als Beta auf CurseForge verfügbar. |
@@ -72,9 +88,7 @@ Zwei unveröffentlichte Marketingentwürfe liegen unter docs/assets/marketing/20
 visuell auf Text und Bezug zu vorhandenen Funktionen geprüft; keine Live-Client-Aufnahmen.
 Nutzer hat A ausgewählt. Finale lokale DE-Datei: CraftDeja-Description-Hero-DE.png.
 Einbindung in die öffentliche Description noch offen. Prompts und Dateihashes liegen daneben.
-Neues dazu passendes Logo und Goblin-Symbol unter docs/assets/branding/2026-11-17/:
-Logo 1536×1024, Icon 1254×1254, PNG mit Alpha geprüft. Aktive Art/Logo.tga-/MapLogo.tga-Dateien
-unverändert; noch kein Addon-/CurseForge-Einbau. Prompts und Manifest daneben.
+Das aktuelle CraftDeja-Logo und das quadratische Goblin-Symbol liegen unter [Branding](docs/assets/branding/2026-11-17/). Der Guide, die Addon-Fenster, die Minimap und der Kartenmarker verwenden das neue quadratische Motiv.
 
 ## Guide und aktuelle Abnahme
 
