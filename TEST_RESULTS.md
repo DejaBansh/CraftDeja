@@ -1,5 +1,15 @@
 # CraftDeja — Testnachweise
 
+## Stabiler Release 3.9.3 · 01.12.2026
+
+Der getaggte Stand `v3.9.3` zeigt auf `3164d2e00920097c353925da125d256269e3b26c`. Das ist der Basiscommit des isolierten Release-Dry-Runs und der Quellcommit des Tag-Workflows. Der Dokumentationsstand auf `development` kann darüber hinausgehen.
+
+WoWLua 0.13.14 meldet **744 bestanden, 0 Fehler, 0 übersprungen** über 330 Testdateien in 281,41 s. Zusätzlich bestanden 26 Prüfungen der Release-Pipeline. Das Paket enthält den exakten Versionsstand 3.9.3 im Release-Profil für Interface 16001. Der ZIP-Abgleich deckt jede Paketdatei ab. Lokaler ZIP-SHA-256 `2F2AFF5D7D85E4F8F2B31EBEEFD563480BDD72422F59F27E58C09D3163D4EFDD`. [Bericht](reports/tests/3.9.3-release-dry-run.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.3-release-manifest.json) · [Tag-Workflow](https://github.com/DejaBansh/CraftDeja/actions/runs/46610444186)
+
+Der Projektcheck bestätigt die exakten Bytes in der isolierten Git-Kopie. Im Hauptarbeitsordner weichen 387 Dateien ausschließlich durch ihre Zeilenenden ab. Die Live-Freigabe des lokalen Kandidaten und offene gezielte Clientchecks stehen unter [DATA-TRAINER-P1](docs/OPEN_ITEMS.md).
+
+CurseForge 9945102 ist als öffentlicher Forever-Release sichtbar. Alle **93 Nutzdateien** sind per SHA-256 gegen das lokal geprüfte Archiv abgeglichen. Der CDN-Container hat den SHA-256 `2C6C0E7CD3C1E7A3093A55EA310F62E885F174E60BB9BEC75C8B3678785A04E0`. Die öffentliche Beschreibung zeigt den DE/EN-Text und lädt alle vier Medien. [CDN-Abgleich](reports/tests/3.9.3-curseforge-comparison.json) · [Projektseite](https://www.curseforge.com/wow/addons/craftdeja)
+
 ## Forever-Lehrerimport und Guide-Zielwahl · 01.12.2026
 
 Arbeits-HEAD und Testbasis `138205ebe56d5ca8872d95ca3c4ce61f96165126` auf `development` mit lokalem Arbeitsbaum. Paket `3.9.2-alpha+138205e` im Release-Profil. Der öffentliche Release-Commit zu `v3.9.2` ist `d6439cab4986c08a3b274642cec7372d294c3e82`. Die neuen Änderungen sind lokale Testkandidaten.

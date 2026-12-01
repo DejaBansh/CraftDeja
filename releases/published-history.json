@@ -2,6 +2,23 @@
   "projectId": 1796977,
   "files": [
     {
+      "version": "3.9.3",
+      "fileId": 9945102,
+      "fileName": "CraftDeja-3.9.3.zip",
+      "channel": "release",
+      "status": "Public main file for Forever 1.60.1",
+      "apiUploadStatus": "public_verified",
+      "description": "public_verified_en_de_with_option_d_and_four_media",
+      "sourceCommit": "3164d2e00920097c353925da125d256269e3b26c",
+      "packagedVersion": "3.9.3",
+      "zipSHA256": "2C6C0E7CD3C1E7A3093A55EA310F62E885F174E60BB9BEC75C8B3678785A04E0",
+      "remotePayloadChecksumVerified": true,
+      "downloadUrl": "https://edge.forgecdn.net/files/9945/102/CraftDeja-3.9.3.zip",
+      "workflowRun": "https://github.com/DejaBansh/CraftDeja/actions/runs/46610444186",
+      "gameVersionId": 17053,
+      "evidence": "Public project showed the release as main file and loaded four description media. All 93 payload entries matched the locally tested tagged package."
+    },
+    {
       "version": "3.9.2",
       "fileId": 9933249,
       "fileName": "CraftDeja-3.9.2.zip",

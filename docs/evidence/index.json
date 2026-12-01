@@ -1,7 +1,24 @@
 {
   "schemaVersion": 1,
-  "current": "3.9.2-forever-trainer-import-local",
+  "current": "3.9.3-release",
   "entries": [
+    {
+      "id": "3.9.3-release",
+      "version": "3.9.3",
+      "releaseCommit": "3164d2e00920097c353925da125d256269e3b26c",
+      "reportGitCommit": "3164d2e00920097c353925da125d256269e3b26c",
+      "manifest": "docs/evidence/3.9.3-release-manifest.json",
+      "report": "reports/tests/3.9.3-release-dry-run.zip",
+      "reportSHA256": "A69A085304F181ED9066EB0A35DE062AE1283FEB68EFD78478488700E4873F5A",
+      "passed": 744,
+      "failed": 0,
+      "skipped": 0,
+      "profile": "release",
+      "durationSeconds": 281.41,
+      "kind": "WoWLua/Camelot source emulation in exact tagged release dry run",
+      "ciRun": "https://github.com/DejaBansh/CraftDeja/actions/runs/46610444186",
+      "liveAcceptance": "user approved local candidate; targeted client checks tracked in docs/OPEN_ITEMS.md"
+    },
     {
       "id": "3.9.2-forever-trainer-import-local",
       "version": "3.9.2",

@@ -1,5 +1,7 @@
 # CraftDeja — hier beginnen
 
+**01.12.2026 · Stabiler Release 3.9.3.** `v3.9.3` zeigt auf `3164d2e`. CurseForge führt Datei 9945102 als Hauptdatei für Forever 1.60.1. Das veröffentlichte ZIP stimmt in allen 93 Dateien mit dem geprüften Paket überein. Die neue DE/EN-Beschreibung im Design D ist öffentlich, inklusive zwei Guide-Ansichten und Sprite-GIF. Nächster fachlicher Schritt bleibt der Abgleich der offenen Lehrerangebote und Fraktionen unter DATA-TRAINER-P1. [Release und Medien](releases/3.9.3/description.md) · [Testnachweis](TEST_RESULTS.md#stabiler-release-393--01122026)
+
 **01.12.2026 · Priorität 1, DATA-TRAINER-P1.** Offline-Import aus 17 Forever-Builds mit 143 Berufs-NPCs und 2.825 Angeboten. Offen sichtbare exakte Rang- und Rezeptangebote haben im Guide Vorrang. Bei Eunice den Kochgesellen (Service 3102) auf Stufe 6 und 10 live nachstellen, dann die übrigen dokumentierten Rang- und Fraktionslücken prüfen. Vollständige WoWLua-Suite 744/0/0 auf Basis `138205e` plus Arbeitsbaum. [Testnachweis](TEST_RESULTS.md#forever-lehrerimport-und-guide-zielwahl--01122026) · [Abdeckungsbericht](docs/evidence/forever-trainer-coverage.json) · [Roadmap](ROADMAP.md#priorität-1--forever-lehrerdaten-und-navigation)
 
 Lehrer-Testbuild `26b66908` ist in Forever installiert. Das Backup und alle 93 Dateien nach dem Kopieren sind abgeglichen. Der automatische Abschlussbericht hing und wurde durch die unabhängige Prüfung ersetzt. [Installationsnachweis](reports/install/forever-trainer-20261201-043824/VERIFY.json)

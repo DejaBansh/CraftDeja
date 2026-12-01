@@ -10,15 +10,15 @@ Set a skill target and follow one clear step at a time. CraftDeja checks your ma
 - **See whether a recipe trip is worth it.** Compare using a recipe you already know with travelling to learn another one when there is a price advantage the guide can estimate. The map opens after you choose the trip. The guide also explains why your current crafting segment stops.
 - **Find the right crafting setup.** See nearby supported anvils and forges on the map. A cooking fire prompt shows when you need a fire and points you to the Basic Campfire option.
 
-![Brass CraftDeja guide and cooking fire prompt in the Forever client](https://github.com/DejaBansh/CraftDeja/raw/refs/tags/v3.9.3/releases/3.9.3/media/cooking-fire.png)
+![Brass CraftDeja guide and cooking fire prompt in the Forever client](https://raw.githubusercontent.com/DejaBansh/CraftDeja/3164d2e00920097c353925da125d256269e3b26c/releases/3.9.3/media/cooking-fire.png)
 
 *Cooking fire prompt, captured in the Forever client.*
 
-![CraftDeja recipe travel comparison with two choices and estimated costs](https://github.com/DejaBansh/CraftDeja/raw/refs/tags/v3.9.3/releases/3.9.3/media/guide-travel.png)
+![CraftDeja recipe travel comparison with two choices and estimated costs](https://raw.githubusercontent.com/DejaBansh/CraftDeja/3164d2e00920097c353925da125d256269e3b26c/releases/3.9.3/media/guide-travel.png)
 
 *Recipe travel comparison rendered from the addon in WoWLua. Prices shown are examples.*
 
-![Brass light sweep from the CraftDeja guide's sprite atlas](https://github.com/DejaBansh/CraftDeja/raw/refs/tags/v3.9.3/releases/3.9.3/media/brass-sprite.gif)
+![Brass light sweep from the CraftDeja guide's sprite atlas](https://raw.githubusercontent.com/DejaBansh/CraftDeja/3164d2e00920097c353925da125d256269e3b26c/releases/3.9.3/media/brass-sprite.gif)
 
 *Looped preview of the guide sprite. In game, the effect plays once when the next action is ready.* [Still image](https://github.com/DejaBansh/CraftDeja/blob/v3.9.3/releases/3.9.3/media/brass-sprite.png)
 
