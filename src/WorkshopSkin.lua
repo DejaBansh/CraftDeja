@@ -158,12 +158,12 @@ app.styleCTAButton=function(b,primary)
         if b.ctaBorder then b.ctaBorder:Hide()end
     end
 end
-local function readyAnimation(b)
+local function readyAnimation(b,sprite)
     if not b.workshopGlow then
         local t=b:CreateTexture(nil,'ARTWORK',nil,-3);b.workshopGlow=t
         t:SetPoint('TOPLEFT',3,-3);t:SetPoint('BOTTOMRIGHT',-3,3);t:SetBlendMode('ADD');t:Hide()
         local g=t:CreateAnimationGroup();b.readyAnimation=g
-        local flip=b.meisterpultAction and app.try(g.CreateAnimation,g,'FlipBook')
+        local flip=sprite and app.try(g.CreateAnimation,g,'FlipBook')
         if flip and flip.SetFlipBookRows then
             t:SetTexture(app.uiPath('GuideBrassSweep'));t:SetTexCoord(0,.25,0,.25)
             flip:SetFlipBookRows(4);flip:SetFlipBookColumns(4);flip:SetFlipBookFrames(12)
@@ -179,17 +179,33 @@ local function readyAnimation(b)
         b:HookScript('OnHide',function()g:Stop();t:Hide();b.workshopPointer=nil end)
     end
 end
+local function playSweep(w)
+    w.readyAnimation:Stop()
+    if w.workshopSprite then w.workshopGlow:SetTexCoord(0,.25,0,.25)end
+    w.workshopGlow:Show();w.readyAnimation:Play();w.workshopPulses=(w.workshopPulses or 0)+1
+end
 function app.workshopReady(b,ready,key)
-    readyAnimation(b)
+    readyAnimation(b,b.meisterpultAction or b.recipeTravelAction)
     local changed=ready and (not b.workshopReadyState or b.workshopActionKey~=key)
     b.workshopReadyState=ready;b.workshopActionKey=key
     app.workshopTint(b)
     if not ready then b.readyAnimation:Stop();b.workshopGlow:Hide()
-    elseif changed and b:IsVisible()then
-        b.readyAnimation:Stop()
-        if b.workshopSprite then b.workshopGlow:SetTexCoord(0,.25,0,.25)end
-        b.workshopGlow:Show();b.readyAnimation:Play();b.workshopPulses=(b.workshopPulses or 0)+1
+    elseif changed and b:IsVisible()then playSweep(b)end
+end
+function app.workshopAlertEntrance(f)
+    readyAnimation(f,true)
+    if not f.entranceAnimation then
+        local group=f:CreateAnimationGroup();f.entranceAnimation=group
+        local alpha=group:CreateAnimation('Alpha');alpha:SetFromAlpha(.45);alpha:SetToAlpha(1);alpha:SetDuration(.18);alpha:SetOrder(1)
+        local scale=app.try(group.CreateAnimation,group,'Scale')
+        if scale and scale.SetScaleFrom and scale.SetScaleTo then
+            scale:SetScaleFrom(.94,.94);scale:SetScaleTo(1,1);scale:SetOrigin('CENTER',0,0)
+            scale:SetDuration(.18);scale:SetOrder(1)
+        end
+        f:HookScript('OnHide',function()group:Stop()end)
     end
+    f.entranceAnimation:Stop();f.entranceAnimation:Play()
+    playSweep(f)
 end
 local waiting={scan=true,loading=true,craft_queue=true,ah_scan=true,ah_wait=true,ah_load=true,cooldown=true,rod_wait=true,route_pending=true,route_wait=true}
 local actionIcons={ah='coin',ah_buy='coin',ah_confirm='coin',ah_load='coin',ah_wait='coin',
@@ -291,9 +307,18 @@ function app.paintWorkshopGuide(f)
         b.label:ClearAllPoints();b.label:SetPoint('CENTER',8,0);b.label:SetWidth(326)
     end
     local status={}
+    local plan=f.sectionPlan
+    local offer=kind=='vendor' and f.task.atVendor and not app.isPoison() and f.vendorOffer
+    if plan and not (offer and offer.id==f.task.id)then
+        local reason=app.caption(plan.sectionReason,plan.target)
+        if plan.estimated and kind~='craft' and kind~='craft_native' and kind~='craft_queue'then
+            local estimate=plan.crafts>(plan.expectedCrafts or plan.crafts) and 'section_reserve'or 'section_estimated'
+            reason=reason..' · '..app.caption(estimate)
+        end
+        status[#status+1]=reason
+    end
     local stock=app.guideStockPosition(f.plan,f.task)
     if stock then status[#status+1]=app.caption('stock_counts',app.itemName(stock.id),stock.bags,stock.goal,stock.missing)end
-    local offer=kind=='vendor' and f.task.atVendor and not app.isPoison() and f.vendorOffer
     if offer and offer.id==f.task.id then
         table.insert(status,1,'× '..offer.quantity)
     else
@@ -335,6 +360,7 @@ function app.paintWorkshopGuide(f)
     if f.orderBar then f.orderBar:SetShown(f.workshopExpanded and f.plan~=nil);if f.orderBar:IsShown()then point(f.orderBar,48,y);y=y+f.orderBar:GetHeight()+12 end end
     if f.workshopExpanded then
         local lines={};for _,v in ipairs(f.ctaDetails or {})do if v and v~=''and v~=f.task.body then lines[#lines+1]=v end end
+        if plan and plan.nextSectionRecipe then table.insert(lines,1,app.caption('section_recipe',app.recipeName(plan.nextSectionRecipe)))end
         f.workshopExtra:SetText(table.concat(lines,'\n'));f.workshopExtra:SetWidth(380);f.workshopExtra:SetHeight(math.min(140,f.workshopExtra:GetStringHeight()+6));f.workshopExtra:SetMaxLines(9);point(f.workshopExtra,20,y);f.workshopExtra:Show();y=y+f.workshopExtra:GetHeight()+12
     else f.workshopExtra:Hide()end
     if f.routeSkip then

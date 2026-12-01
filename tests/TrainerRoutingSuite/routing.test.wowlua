@@ -24,6 +24,103 @@ local function errors()
     local e=mock.errors();assert(#e==0,table.concat(e,"\n"))
 end
 
+local function showOffer(app,npc,name,spell,status)
+    mock.setField(app,'trainerVisitOpen',true)
+    mock.stub(_G,'UnitGUID',function(unit)if unit=='npc'then return 'Creature-0-0-0-0-'..npc..'-000'end end)
+    mock.stub(_G,'UnitName',function()return name end)
+    mock.stub(_G,'GetNumTrainerServices',function()return 1 end)
+    mock.stub(_G,'GetTrainerServiceInfo',function()return name,status(),135806 end)
+    mock.stub(_G,'GetTrainerServiceItemLink',function()return spell and '|Hspell:'..spell..'|h['..name..']|h'end)
+    mock.stub(_G,'GetTrainerServiceCost',function()return 500 end)
+    mock.stub(_G,'GetMoney',function()return 1000 end)
+end
+
+@test("Forever trainer import: Eunice is a local Cooking rank teacher with the observed service identity")
+local function eunice()
+    local a=setup(1458,.626,.448)
+    local npc=a.foreverTrainers[4552]
+    assert(npc.side=='Horde' and npc.offers[3102].spellId==3102 and npc.offers[3102].rank.toCap==150)
+    local source=a.nearestRankTrainer(185,75)
+    assert(source.npc==4552 and source.map==1458 and source.level==10)
+    mock.stub(_G,'UnitLevel',function()return 6 end)
+    mock.setField(a,'active',{profile={id=185,skill=75,cap=75},recipes={}})
+    mock.setField(a,'guideRequested',true)
+    mock.stub(a,'showGuideMapTarget',function()error('Locked rank tried to open a map')end)
+    local task=a.rankTrainerTask()
+    assert(task.levelBlocked and task.requiredLevel==10)
+    a.renderNextStep(nil,true,task)
+    mock.click(a.nextStepWindow.primaryCTA)
+end
+
+@test("Forever trainer import: the open trainer wins for every imported profession rank")
+local function localRanks()
+    local a=setup(1454,.5,.5)
+    local level=6
+    mock.stub(_G,'UnitLevel',function()return level end)
+    mock.setField(a,'levelUpValue',0)
+    mock.setField(a,'active',{profile={id=185,skill=75,cap=75},recipes={}})
+    local offers=0
+    for profession,ranks in pairs(a.routeRankSpells)do
+        local spell=ranks[75]
+        a.active.profile.id=profession
+        showOffer(a,4552,'Trainer fixture',spell,function()return level>=10 and 'available'or 'unavailable'end)
+        if profession==185 then
+            local locked=a.rankTrainerTask()
+            assert(locked.levelBlocked and locked.requiredLevel==10 and locked.localRank and not locked.trainer)
+        end
+        level=10
+        local task=a.rankTrainerTask()
+        assert(task.localRank and not task.trainer and not task.levelBlocked and task.body:find('Trainer fixture',1,true))
+        assert(a.currentMaterialRankOffer().id==spell)
+        offers=offers+1
+        level=6
+    end
+    assert(offers==12)
+end
+
+@test("Forever trainer import: an unverified remote teacher only opens on explicit request")
+local function remote()
+    local a=setup(1458,.626,.448)
+    mock.setField(a,'active',{profile={id=185,skill=75,cap=75},recipes={}})
+    mock.setField(a,'problem','rank_full')
+    mock.setField(a,'guideRequested',true)
+    mock.setField(a,'trainerVisitOpen',false)
+    mock.stub(_G,'UnitLevel',function()return 10 end)
+    mock.stub(a,'nearestRankTrainer',function()return {npc=3399,name='Zamja',profession=185,fromCap=75,toCap=150,map=1454,x=57.4,y=53.6,side='Horde',level=10,reference=true}end)
+    local maps=0
+    mock.setField(a,'mapTarget',nil)
+    mock.stub(a,'showGuideMapTarget',function(row)assert(row.npc==3399);maps=maps+1;a.setMerchantMarker(row);return true end)
+    local task=a.rankTrainerTask()
+    assert(task.manualTrainerTravel)
+    a.renderNextStep(nil,true,task)
+    assert(maps==0)
+    mock.click(a.nextStepWindow.primaryCTA)
+    assert(maps==1)
+    assert(a.mapTarget.rankKey and a.mapTarget.npc==3399)
+    showOffer(a,4552,'Eunice Burch',3102,function()return 'available'end)
+    a.renderNextStep(nil,true,a.rankTrainerTask())
+    assert(not a.mapTarget and maps==1,'Remote marker persisted after opening Eunice')
+end
+
+@test("Forever trainer import: the open recipe offer takes precedence over recorded destinations")
+local function localLesson()
+    local a=setup(1458,.626,.448)
+    local recipe={id=13637,profession=333,learned=false}
+    local status='unavailable'
+    showOffer(a,4552,'Local instructor',recipe.id,function()return status end)
+    local task=a.recipeLearningTask(recipe)
+    assert(task.localTrainer and not task.sourceTarget and task.body:find('Local instructor',1,true))
+    status='available'
+    task=a.recipeLearningTask(recipe)
+    assert(task.kind=='trainer_learn' and not task.sourceTarget and task.recipe.id==13637)
+    local calls=0
+    mock.stub(_G,'BuyTrainerService',function(index)assert(index==1);calls=calls+1 end)
+    assert(a.learnPlannedRecipe(task.visit,task.trainerRoute))
+    assert(calls==1 and not a.learnPlannedRecipe(task.visit,task.trainerRoute))
+    mock.fireEvent('TRAINER_CLOSED')
+    assert(not a.exactTrainerOffer(13637))
+end
+
 @test("Trainer routing 01: real wand prefers Mot in Thunder Bluff")
 local function case01()
     local a=setup(1456,.443,.389);local r={id=14807,profession=333};local t=a.recipeSourceTarget(r);assert(t and t.id==11071 and t.map==1456)
@@ -85,6 +182,115 @@ end
 @test("Trainer routing 12: rank trainer is not proof of recipe teaching")
 local function case12()
     local a,r,rows=setup(1456,.443,.389);rows({});assert(a.recipeSourceTarget(r)==nil)
+end
+
+@test("Forever elemental leatherworking lessons use same-faction trainers instead of vendors")
+local function elementalLessons()
+    for _,location in ipairs({
+        {map=1417,x=28.3,y=45.1,side="Horde",npc=7869,hostileMap=1427},
+        {map=1427,x=63.6,y=76,side="Alliance",npc=7868,hostileMap=1417},
+    })do
+        local a=setup(location.map,location.x/100,location.y/100,location.side)
+        for _,spell in ipairs({10630,10632})do
+            local recipe={id=spell,profession=165}
+            local task=a.recipeLearningTask(recipe)
+            local source=assert(task.sourceTarget)
+            assert(task.kind=="learn" and source.kind=="trainer" and source.reference and not source.observed)
+            assert(source.id==location.npc and source.map==location.map and source.side==location.side)
+            assert(source.x==location.x and source.y==location.y)
+            local access=a.accessInfo(recipe)
+            assert(#access.categories==1 and access.categories[1]=="trainer")
+            for _,row in ipairs(a.sourceList(recipe))do assert(row.kind~="vendor")end
+            mock.stub(C_Map,"GetBestMapForUnit",function()return location.hostileMap end)
+            assert(a.recipeSourceTarget(recipe).id==location.npc)
+            mock.stub(C_Map,"GetBestMapForUnit",function()return location.map end)
+        end
+    end
+end
+
+@test("Forever Azerothium and Heavy Thorium lessons resolve verified mining teachers on their maps")
+local function foreverMiningLessons()
+    for _,location in ipairs({
+        {map=1456,x=34.4,y=57.9,side="Horde",npc=3001},
+        {map=1432,x=37,y=47.8,side="Alliance",npc=1681},
+        {map=1458,x=56,y=37.5,side="Horde",npc=4598},
+    })do
+        local a=setup(location.map,location.x/100,location.y/100,location.side)
+        for _,spell in ipairs({1249637,1306126})do
+            local source=assert(a.recipeSourceTarget({id=spell,profession=186}))
+            assert(source.kind=="trainer" and source.id==location.npc and source.side==location.side)
+            assert(source.map==location.map and source.x==location.x and source.y==location.y)
+            assert(source.reference and not source.observed)
+        end
+    end
+end
+
+@test("Forever weaponsmith teaching requires a known specialization and keeps the color bands")
+local function weaponsmithLessons()
+    local a=setup(1454,.796,.236)
+    local specialized=false
+    mock.stub(_G,"IsPlayerSpell",function(id)return specialized and id==9787 end)
+    mock.stub(_G,"IsSpellKnown",function()return false end)
+    for _,case in ipairs({{10003,235,235},{10007,220,245},{10011,225,250},{10015,235,260}})do
+        local id,skill,yellow=case[1],case[2],case[3]
+        local recipe=a.referenceRecipe(164,id)
+        assert(recipe.skill==skill and recipe.yellow==yellow and recipe.sources[1]=="trainer")
+        specialized=false
+        local allowed,reason=a.canRecommend(recipe)
+        assert(not allowed and reason=="weaponsmith_required")
+        assert(not a.recipeLearningTask(recipe).sourceTarget)
+        recipe.learned=true
+        assert(a.canRecommend(recipe))
+        recipe.learned=false
+        specialized=true
+        assert(a.canRecommend(recipe))
+        mock.stub(_G,"UnitFactionGroup",function()return "Horde"end)
+        local target=assert(a.recipeSourceTarget(recipe))
+        assert(target.kind=="trainer" and target.id==11178 and target.map==1454)
+        mock.stub(_G,"UnitFactionGroup",function()return "Alliance"end)
+        target=assert(a.recipeSourceTarget(recipe))
+        assert(target.kind=="trainer" and target.id==11146 and target.map==1455)
+    end
+end
+
+@test("Camping 101 selects the local faction starter and follows the accepted quest to its trainer")
+local function campingLessons()
+    local active:any,complete:any=nil,nil
+    mock.stub(_G,"UnitLevel",function()return 20 end)
+    mock.stub(C_QuestLog,"IsOnQuest",function(id)return id==active end)
+    mock.stub(C_QuestLog,"IsQuestFlaggedCompleted",function(id)return id==complete end)
+    for _,example in ipairs({
+        {1426,"Alliance",129,1230117,96047,265813,2326,1426},
+        {1412,"Horde",186,1230161,97935,265810,3001,1456},
+        {1429,"Alliance",202,1230656,97918,263399,11026,1453},
+        {2521,"Horde",202,1230656,98285,251684,251684,2521},
+    })do
+        local map,side,profession,spell,quest,giver,receiver,destination=unpack(example)
+        local a=setup(map,.5,.5,side)
+        active,complete=false,false
+        local recipe=a.referenceRecipe(profession,spell)
+        assert(recipe.skill==20 and a.band(recipe,20)=="grey")
+        local task=a.recipeLearningTask(recipe)
+        assert(task.campingAction=="camping_start" and task.campingQuestID==quest and task.sourceTarget.id==giver)
+        active=quest
+        task=a.recipeLearningTask(recipe)
+        assert(task.campingAction=="camping_turnin" and task.campingQuestID==quest)
+        assert(task.sourceTarget.id==receiver and task.sourceTarget.map==destination and task.sourceTarget.kind=="questgiver")
+        active,complete=false,quest
+        task=a.recipeLearningTask(recipe)
+        assert(task.campingQuestID==quest and not task.campingAction and not task.sourceTarget)
+    end
+end
+
+@test("Camping 101 avoids opposite faction pickup and still offers documented local training")
+local function campingTrainer()
+    mock.stub(_G,"UnitLevel",function()return 20 end)
+    mock.stub(C_QuestLog,"IsOnQuest",function(id)return id==96047 end)
+    mock.stub(C_QuestLog,"IsQuestFlaggedCompleted",function()return false end)
+    local a=setup(1454,.34,.844,"Horde")
+    local recipe=a.referenceRecipe(129,1230117)
+    local task=a.recipeLearningTask(recipe)
+    assert(not task.campingQuestID and task.sourceTarget.id==3373 and task.sourceTarget.kind=="trainer")
 end
 
 @test("Trainer routing 13: same map beats another city")

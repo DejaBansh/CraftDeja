@@ -71,6 +71,25 @@ local function linklessRecipe(row,rows)
     end end
     return matched
 end
+local function linklessRank(row,rows,npc)
+    if row.link~=nil or not npc or row.kind~='available'and row.kind~='unavailable'then return end
+    local key=serviceKey(row.name,row.rank)
+    if not key then return end
+    for _,other in ipairs(rows)do
+        if other~=row and other.kind~='header' and other.name==row.name then return end
+    end
+    local matched
+    for _,offer in pairs(npc.offers)do
+        if offer.rank then
+            local name,rank=spellIdentity(offer.spellId,row.ranked)
+            if serviceKey(name,rank)==key then
+                if matched then return end
+                matched=offer.spellId
+            end
+        end
+    end
+    return matched
+end
 function app.currentTrainerOffers()
     if not app.character or app.craftRefreshBusy and app.craftRefreshBusy()then return {}end
     local count=app.try(GetNumTrainerServices)
@@ -82,9 +101,12 @@ function app.currentTrainerOffers()
         local cost=app.try(GetTrainerServiceCost,i)
         rows[#rows+1]={index=i,link=link,name=name,rank=rank,kind=kind,ranked=ranked,cost=cost}
     end
+    local guid=app.try(UnitGUID,'npc')
+    local npcID=type(guid)=='string'and tonumber(guid:match('^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-'))
+    local npc=npcID and app.foreverTrainers[npcID]
     for _,row in ipairs(rows)do
         local id=type(row.link)=='string'and tonumber(row.link:match('spell:(%d+)')or row.link:match('enchant:(%d+)'))
-        if not id and valid(row.cost)then id=linklessRecipe(row,rows)end
+        if not id and valid(row.cost)then id=linklessRank(row,rows,npc)or linklessRecipe(row,rows)end
         row.id=id
     end
     return rows

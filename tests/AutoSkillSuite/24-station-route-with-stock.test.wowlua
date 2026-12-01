@@ -30,5 +30,5 @@ local a,r=setup();a.active.profile.id=185;r.profession=185;a.professionOpen=true
 mock.stub(a,"nativeProfessionVisible",function()return true end)
 mock.stub(C_TradeSkillUI,"GetRecipeRequirements",function()return {{type=Enum.RecipeRequirementType.SpellFocus,name="Cooking Fire",met=false}}end)
 local plan={recipe=r,crafts=3,from=76,target=79,stockKnown=true,rows={{id=2840,total=3,buy=0,owned=3,locations={bags=3,total=3}}}}
-a.decision={current={recipe=r},stop=79};assert(a.nextStep(plan).kind=="station","Stock availability bypassed station step")
+a.decision={current={recipe=r},stop=79};assert(a.nextStep(plan).kind=="cooking_fire","Stock availability bypassed cooking hint")
 end

@@ -1,5 +1,23 @@
 # Data provenance and limitations
 
+## Forever trainer database source audit, 2026-12-01
+
+**Runtime import:** Data from Efficient Games (https://efficient.games), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The offline importer reads build-specific `trainers.json` and joins `npcs.json` for explicit faction evidence. It filters profession trainers, groups offers by NPC and service, retains the observed build list and latest service metadata, and preserves earlier positive level evidence when a later record reports zero. It normalizes the latest visit point per map from fractions to percentages and assigns profession rank transitions from an explicit spell-ID table. Positions are where a player stood when interacting. Fees vary with reputation and Bartering and do not authorize a purchase. Missing services can reflect partial or filtered observations. The license does not grant rights to Blizzard text or artwork. [Pinned input and license](https://github.com/JIVESCORP/eg-link-output-wowf/tree/8606e683609839099cd160a81d145d4d1148c3db) · [Schema](https://github.com/JIVESCORP/eg-link-output-wowf/blob/8606e683609839099cd160a81d145d4d1148c3db/DATASETS.md#trainers)
+
+All 17 indexed Forever trainer exports through client build 71139 are included. The large 70790 trainer file was recovered via its Git blob. There are **143 profession NPCs and 2,825 distinct NPC/service pairs**. The report lists access gaps by recipe and rank, including 21 NPCs without unambiguous faction evidence in the import. Existing independently sourced locations and neutral access still apply. The report covers the imported observations and is a worklist for completing the catalogue. It excludes the separate in-game confirmations and repository reference lists. [Coverage](docs/evidence/forever-trainer-coverage.json) · [Export 71139](https://github.com/JIVESCORP/eg-link-output-wowf/blob/8606e683609839099cd160a81d145d4d1148c3db/data/wowf/1.60.1.71139/trainers.json)
+
+The static catalogue marks 494 records with a trainer source. Of these, 324 have an imported location and explicit faction for at least one faction, including 183 for both. The remaining 170 require a cross-check against the existing source lists or the client. This count uses the raw catalogue tags. The earlier 466-recipe audit below uses the resolved source categories after corrections and has a different scope.
+
+**First reconciliation:** Eunice Burch (4552) in Undercity (1458) offers Journeyman Cook, service `3102`, requiring Cooking 50. Build 71091 has observations at 62.67 / 45.05 and 62.37 / 44.39. The user's live screenshot on build 71139 shows the exact offer and 5 silver. The importer carries the earlier trainer observation and the guide gives the exact open offer priority over the reference in Orgrimmar. The existing rank requirement is level 10. [Eunice on 71091](https://github.com/JIVESCORP/eg-link-output-wowf/blob/8606e683609839099cd160a81d145d4d1148c3db/data/wowf/1.60.1.71091/trainers.json)
+
+To reproduce from the repository root with the pinned Efficient Games directory accessible on disk:
+
+```powershell
+node tools/Import-ForeverTrainers.mjs <Efficient-Games-checkout> 8606e683609839099cd160a81d145d4d1148c3db 71139
+```
+
+**Coverage and cross-checks:** The ForeverDB profession API documents twelve profession indexes, ranks, recipe IDs and teacher associations. Use the `seenInForever` flag to distinguish sightings from inherited Classic rows. The API docs were reviewed and the sample JSON endpoint was not available via the research tool. Check its GPL-3.0 and per-record notices before importing. Recipe Registry gives a spell catalogue, and existing OneForAll positions and Wowhead Forever memberships support individual cross-checks. The same Efficient Games observation can appear on several sites, so agreement between those mirrors counts as one underlying source. Native observations remain the best way to close offer gaps at an open trainer. [ForeverDB API and licensing](https://foreverdb.net/developers)
+
 ## Recipe Registry Forever comparison, 2026-11-30
 
 Compared the published MIT Recipe Registry Forever 0.2.0 archive (CurseForge
@@ -25,6 +43,27 @@ identity and access checks before they can become guide waypoints. The audit
 does not modify live catalogue data. Local outputs are under
 `reports/recipe-registry-audit/`. [Brumn Winterhoof's Forever offers](https://www.wowhead.com/forever/npc=7869/brumn-winterhoof) ·
 [Brek Stonehoof's Forever offers](https://www.wowhead.com/forever/npc=3001/brek-stonehoof)
+
+### Verified teacher references for the four candidates
+
+The skill column gives the learning requirement. Coordinates are zone-map percentages. These are published reference positions. In-game availability and additional specialization requirements for the leatherworking lessons remain to be checked.
+
+| Recipes | Skill | Verified local destinations |
+|---|---|---|
+| Gauntlets of the Sea (10630) and Helm of Fire (10632) | Leatherworking 230 and 250 | Alliance: Sarah Tanner (7868), Searing Gorge 63.6 / 76.0. Horde: Brumn Winterhoof (7869), Arathi Highlands 28.3 / 45.1. |
+| Smelt Azerothium (1249637) and Smelt Heavy Thorium (1306126) | Mining 275 and 300 | Horde: Brek Stonehoof (3001), Thunder Bluff 34.4 / 57.9, or Brom Killian (4598), Undercity 56.0 / 37.5. Alliance: Brock Stoneseeker (1681), Loch Modan 37.0 / 47.8. |
+
+Sarah and Brumn give direct lessons. The legacy vendor rows for these two recipes now identify trainer services. Both mining spells have the same 16 Wowhead teacher memberships. CraftDeja resolves these IDs against its existing trainer locations and faction data. The mining thresholds already matched. The Molten Foundry requirement applies to crafting Heavy Thorium. [Sarah Tanner](https://azeroth.wiki/forever/map/searing-gorge/sarah-tanner) · [Brumn Winterhoof](https://foreverquestlog.com/npcs/7869/) · [WoW Forever mining trainers](https://www.wowhead.com/forever/guide/professions/mining/overview-leveling) · [Azerothium](https://www.wowhead.com/forever/spell=1249637/smelt-azerothium) · [Heavy Thorium](https://www.wowhead.com/forever/spell=1306126/smelt-heavy-thorium)
+
+This first pass raised coverage to **459 of 466**. The seven remaining records were four weaponsmithing recipes (10003, 10007, 10011, 10015) and three Camping 101 recipes (1230117, 1230161, 1230656).
+
+### Weaponsmithing and Camping 101 follow-up
+
+The repeat audit finds trainer coordinates for **466 of 466** entries in the same nine-profession subset of the effective trainer categories. It counts one valid location for either faction per recipe. It does not measure trainer-list completeness, in-game availability or the other recipe categories.
+
+The four weapons are direct lessons. CraftDeja uses the reference positions for Ironus Coldsteel (11146, Alliance, Ironforge) and Borgosh Corebender (11178, Horde, Orgrimmar). The guide checks for the player's Weaponsmith spell 9787 before recommending an unlearned recipe. Learning skill is 220 for Phantom Blade, 225 for Blight and 235 for Truesilver Champion. The Shatterer stays at 235 pending confirmation in a live trainer window. Recipe Registry 0.2.0 and the Forever trainer records list 235, while other Forever data report 210. The established color thresholds are retained for all four spells. [Weaponsmith](https://www.wowhead.com/forever/spell=9787/weaponsmith) · [Phantom Blade](https://www.wowhead.com/forever/spell=10007/phantom-blade) · [Blight](https://www.wowhead.com/forever/spell=10011/blight) · [Truesilver Champion](https://www.wowhead.com/forever/spell=10015/truesilver-champion) · [Borgosh trainer record](https://foreverquestlog.com/npcs/11178/) · [Alternative Shatterer data](https://zephras.com/forever/enUS/spell/10003/)
+
+First Aid Kit, Lodestone and Reagent Bot require profession skill 20 and give no skill-ups at that level. Their recipe details can show a local faction-compatible Camping 101 pickup or a documented direct teacher. Once an applicable quest is in the log, its recorded turn-in takes priority, including destinations on another map. Quest 98285 uses the Strange Hermit for both steps. Quest 98287 has a turn-in location only. The data retain a verified subset of direct teachers. Quest flags and positions in these routes were validated in the emulator. [Blizzard camping overview](https://worldofwarcraft.blizzard.com/en-us/news/24301516/gather-around-the-campfire-in-world-of-warcraft-forever) · [Forever quest objectives](https://wowforeverguides.com/quests/camping) · [Strange Hermit](https://foreverquestlog.com/npcs/251684/) · [First Aid Kit](https://www.wowhead.com/forever/spell=1230117/first-aid-kit) · [Lodestone](https://www.wowhead.com/forever/spell=1230161/lodestone) · [Reagent Bot](https://www.wowhead.com/forever/spell=1230656/reagent-bot)
 
 ## Recipe and merchant references from OneForAll Forever, 2026-11-23
 
@@ -358,3 +397,32 @@ Data/RecipeSourceCorrections.lua supplements the sampled routes for spell 14807 
 ## Beta.23 original workshop artwork
 
 Four separate project graphics were generated with Imagegen from the user's workshop design direction: WorkshopCard, WorkshopLogoFrame, WorkshopGoblin and WorkshopAction. The existing project-owned CraftDeja Logo was used only as the goblin identity reference and remains unchanged. High-resolution transparent PNG sources are in docs/assets/workshop; reproducible format/size conversion to RGBA32 TGA is implemented by tools/Export-WorkshopTextures.ps1. No screenshot/dashboard artwork from another product was copied. Text, numbers, status and prices are native UI elements. Artwork use and dimensions: docs/WORKSHOP_BETA23.md. UI evidence uses the local official Blizzard UI in wowlua, clearly distinguished from live-client screenshots.
+## Undercity crafting station references, 2026-11-30
+
+- Ordinary forge: 60.4 / 28.7, 62.2 / 30.2 and 75.6 / 75.8 on Undercity map 1458. The first position also has a separate object listing (113754). [Forever map](https://wowfdb.com/zones/undercity/map/) · [Forge object](https://outof.games/realms/forever/object/113754-forge/)
+- Cooking: stationary object 58606 at 62.9 / 44.0, retained here as a source reference. Ordinary cooking fire requirements open a hint and leave the choice of fire to the player. [Cooking object](https://outof.games/realms/forever/object/58606-cooking/)
+- Anvil: the War Quarter is a published search area. The Forever sources reviewed did not establish an exact anvil waypoint. The guide retains its native observations. [Forever station guide](https://www.mmojugg.com/news/wow-forever-forge-anvil-locations.html)
+- Alchemy: the campsite laboratory is placeable. The Scholomance and Blackwing Lair laboratory entries identify dungeon locations without usable floor coordinates in the checked records. They were not added as map targets. A laboratory observation never supplies a different named alchemy table. [Campsite laboratory](https://www.wowhead.com/forever/item=273112/blueprint-alchemy-laboratory) · [Scholomance lab](https://outof.games/realms/forever/object/177387-alchemy-lab/) · [Blackwing Lair lab](https://outof.games/realms/forever/object/180632-alchemy-lab/)
+
+## City and town station references, 2026-11-30
+
+The local dataset routes to **64 public anvil and forge references in 14 zones**. It covers the six faction capitals and eight additional settlements. The points are restricted to the documented settlement clusters and to their faction access. They apply on the matching map, floor and instance. A nearby trainer or an unidentified object does not establish a station point. Craft readiness is checked by the game. The two cooking objects are retained in this table for reference. Ordinary cooking fire requirements now show a hint with no destination.
+
+| City or settlement | Anvils | Forges | Cooking objects | Object map |
+|---|---:|---:|---:|---|
+| Stormwind | 2 | 4 | — | [City map](https://wowfdb.com/zones/stormwind-city/map/) |
+| Ironforge | 2 | 3 | — | [City map](https://wowfdb.com/zones/ironforge/map/) |
+| Darnassus | — | 1 | 1 | [City map](https://wowfdb.com/zones/darnassus/map/) · [Cooking object 92538](https://outof.games/realms/forever/object/92538-cooking/) |
+| Orgrimmar | 5 | 3 | — | [City map](https://wowfdb.com/zones/orgrimmar/map/) |
+| Thunder Bluff | 1 | — | — | [City map](https://wowfdb.com/zones/thunder-bluff/map/) |
+| Undercity | — | 3 | 1 | [City map](https://wowfdb.com/zones/undercity/map/) · [Cooking object 58606](https://outof.games/realms/forever/object/58606-cooking/) |
+| Goldshire | 4 | 1 | — | [Elwynn Forest](https://wowfdb.com/zones/elwynn-forest/map/) |
+| Kharanos area | 10 | 2 | — | [Dun Morogh](https://wowfdb.com/zones/dun-morogh/map/) |
+| Menethil Harbor | 5 | 2 | — | [Wetlands](https://wowfdb.com/zones/wetlands/map/) |
+| Razor Hill | 2 | 1 | — | [Durotar](https://wowfdb.com/zones/durotar/map/) · [Forge object 1685](https://www.60.tools/objects/1685-forge) |
+| Brill | 4 | 1 | — | [Tirisfal Glades](https://wowfdb.com/zones/tirisfal-glades/map/) |
+| Booty Bay | 2 | 2 | — | [Stranglethorn Vale](https://wowfdb.com/zones/stranglethorn-vale/map/) |
+| Gadgetzan | 1 | 1 | — | [Tanaris](https://wowfdb.com/zones/tanaris/map/) |
+| Everlook | 1 | 1 | — | [Winterspring](https://wowfdb.com/zones/winterspring/map/) |
+
+A dash indicates that the checked sources did not establish a suitable point for this dataset. Zephras Isle was reviewed without finding a matching station entry in the checked map. Separate faction areas on a shared zone and dungeon laboratories need location and access checks before adding pins. [Zephras Isle](https://wowfdb.com/zones/zephras-isle/map/)

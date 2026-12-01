@@ -336,3 +336,5 @@ app.words.en.plan_net_value="Credited vendor resale: %s. Net material value used
 app.words.de.plan_net_value="Angerechneter Händlererlös: %s. Nettomaterialwert des Verbrauchs: %s (bei Verkauf des Ergebnisses)."
 app.words.en.plan_value_scope="Values use the quoted reagent prices and displayed craft count only; learning, recipe and prerequisite costs may be extra. Purchases in transit can already cover missing reagents; vendor packs may add leftovers. These are estimates, not a purchase quote or guaranteed profit."
 app.words.de.plan_value_scope="Werte nutzen die angesetzten Zutatenpreise und angezeigte Craft-Anzahl; Lern-, Rezept- und Voraussetzungskosten können hinzukommen. Unterwegs befindliche Einkäufe können fehlende Zutaten bereits abdecken; Händlerpackungen können Reste verursachen. Schätzwerte, kein Kaufangebot und kein garantierter Gewinn."
+app.words.en.weaponsmith_required="Requires the Weaponsmith specialization."
+app.words.de.weaponsmith_required="Erfordert die Spezialisierung Waffenschmied."

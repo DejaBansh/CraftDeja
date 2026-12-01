@@ -1,5 +1,75 @@
 # CraftDeja — Testnachweise
 
+## Forever-Lehrerimport und Guide-Zielwahl · 01.12.2026
+
+Arbeits-HEAD und Testbasis `138205ebe56d5ca8872d95ca3c4ce61f96165126` auf `development` mit lokalem Arbeitsbaum. Paket `3.9.2-alpha+138205e` im Release-Profil. Der öffentliche Release-Commit zu `v3.9.2` ist `d6439cab4986c08a3b274642cec7372d294c3e82`. Die neuen Änderungen sind lokale Testkandidaten.
+
+WoWLua 0.13.14 meldet in der vollständigen Suite **744 bestanden, 0 Fehler, 0 übersprungen** in 310,41 s. Vier neue Fälle prüfen den importierten Kochgesellen bei Eunice, die Stufensperre, den Vorrang exakter nativer Rangangebote für alle zwölf importierten Berufe, das Entfernen eines Fernmarkers und das konkrete Rezeptangebot im offenen Lehrerfenster. Die Ingenieursreise beginnt bei 1/75 und erreicht nach AH, Post, Händler, nativem Herstellen und allen drei bestätigten Rangwechseln Skill 300. Der Guide meldet dann „Fertig“. [Bericht](reports/tests/20261201-043209-534af2.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.2-forever-trainer-import-manifest.json)
+
+Das Paket enthält 93 einzeln per SHA-256 abgeglichene Dateien. Interface 16001 und Release-Profil sind geprüft. ZIP-SHA256 `8B38B12EAF86D7D6836A5A07F75437A4AE42C4D3AC9AC7C1DD23F914687D4818`. Eunice ist durch Export und den eingereichten Forever-Screenshot belegt. Die Wirkung der neuen Auswahl im Client bleibt live abzunehmen. [Testbuild](reports/tests/20261201-043209-534af2/CraftDeja-3.9.2-Lehrer-Testbuild.zip)
+
+Forever-Installation `26b66908` mit Übereinstimmung aller 93 Dateien und vollständigem Backup. Die vollständige Windows-Prozessliste zeigte bei der Nachprüfung keinen WoW-Client. Der automatische Abschlussbericht hing nach dem Kopieren. Der separate Bericht enthält die unabhängigen Dateiprüfungen. [Installationsnachweis](reports/install/forever-trainer-20261201-043824/VERIFY.json)
+
+## Einkaufsabschnitt und Kochstellen-Einblendung · 30.11.–01.12.2026
+
+Lokaler Arbeitsstand auf `development`, Basis und Arbeits-HEAD `138205ebe56d5ca8872d95ca3c4ce61f96165126` plus lokale Änderungen. Build `3.9.2-alpha+138205e` im Release-Profil. Der öffentliche Tag `v3.9.2` zeigt auf `d6439cab4986c08a3b274642cec7372d294c3e82`.
+
+Forever-Logs: `#5528`–`#5545` zeigen Skill 20, nach dem AH-Scan Ziel 35 statt 45 und 15 Fische. Die konkrete Folgeempfehlung ist anhand dieses Logs offen. `#6395`–`#6402` zeigen die Schätzung von 36 Versuchen für 60–75 und die Reservierung von acht vorhandenen Fischen durch „Im AH kaufen“. `#6440` bestätigt einen Kauf über 36. `#6501` und `#6516` zeigen 34 anrechenbare Fische und 42 einschließlich Altbestand während der vorbereiteten 14er-Serie. `#7009`–`#7011` belegen Skill 75/75 und den Rangschritt. Das Abschlussbild zeigt sechs rohe Fische.
+
+WoWLua 0.13.14 meldet über `tools/Test-CraftDeja.ps1 -Profile release -Evidence` **740 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 251,46 s. Geprüft sind der kurze Lernstopp bei 35, die Schätzung von 36 Versuchen, das Ausblenden der alten Mengenbegründung nach Abschluss sowie der animierte Kochstellen-Hinweis beim ersten und erneuten Öffnen. Eine gewöhnliche Guide-Aktualisierung löst keinen weiteren Impuls aus. Die Wirkung der Sprite-Animation im Forever-Client ist offen. [Vollständiger Bericht](reports/tests/20261130-235759-9061cb.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.2-guide-section-reason-manifest.json)
+
+Installierbarer Testbuild mit 93 einzeln per SHA-256 abgeglichenen Dateien unter `CraftDeja/`. Interface 16001 und Release-Profil wurden geprüft. ZIP-SHA256 `8F6A1155F5CAB88CBFB3163A809BD6917CBB396A3C45352C6ADFC01FEA070FF4`. [Testbuild](reports/tests/20261130-235759-9061cb/CraftDeja-3.9.2-Kochstelle-Abschnittsgrund-Testbuild.zip)
+
+## Rezeptumwege und Auswahl-Popup · 30.11.2026
+
+Lokaler Arbeitsstand auf `development`, Basis und Arbeits-HEAD `138205ebe56d5ca8872d95ca3c4ce61f96165126` plus lokale Änderungen. Build `3.9.2-alpha+138205e` im Release-Profil. Der öffentliche Tag `v3.9.2` zeigt auf `d6439cab4986c08a3b274642cec7372d294c3e82`.
+
+WoWLua 0.13.14 meldet über `tools/Test-CraftDeja.ps1 -Profile release -Evidence` **739 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 240,76 s. Die sechs neuen Fälle prüfen denselben Skillabschnitt mit Bruttokosten, Taschenbestand und Post, unbekannte Preise, AH-Grenze bei 115 Prozent, gemeinsamen Händlerstopp, notwendige Rezeptquelle, Wahl bis zum Abschnittsziel, Kartenaufruf nach Klick, Levelroute mit näherem Ziel und das kompakte Popup. Die WoWLua-Vorschau verwendet simulierte Angebote. Auswahl, AH-Pfad und Sprite-Darstellung im Forever-Client sind unter RECIPE-TRAVEL offen. [Vollständiger Bericht](reports/tests/20261130-232452-e091ef.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.2-recipe-travel-manifest.json) · [Popup-Vorschau](reports/tests/20261130-232452-e091ef/Travel-Popup-Vorschau.png)
+
+Das installierbare ZIP enthält 93 einzeln per SHA-256 abgeglichene Dateien unter `CraftDeja/`. Interface 16001, Release-Profil und die Abwesenheit der Entwicklungsinstrumentierung wurden geprüft. ZIP-SHA256 `CB6B0F070B8DE477D814E294429EC56B10ED3400F5220F5F66F9E0B9350E5E30`. [Testbuild](reports/tests/20261130-232452-e091ef/CraftDeja-3.9.2-Reisevergleich-Testbuild.zip)
+
+## Berufswechsel bei gespeicherter Route · 30.11.2026
+
+Lokaler Arbeitsstand auf `development`, Basis und Arbeits-HEAD `138205ebe56d5ca8872d95ca3c4ce61f96165126` plus lokale Änderungen. Build `3.9.2-alpha+138205e` im Release-Profil. Der öffentliche Tag `v3.9.2` zeigt auf `d6439cab4986c08a3b274642cec7372d294c3e82`.
+
+Im Forever-Log lesen `#4710`–`#4711` 132 Kochrezepte bei Skill 1 ein. `#4712` zeigt dennoch `route_profession`, und der Klick führt in `#4714` zu `OpenTradeSkill(202)` für Ingenieurskunst. WoWLua reproduziert den alten Vorrang der gespeicherten Route. Der gezielte Test besteht nach der Korrektur mit verspätet eintreffender Rezeptliste, Materialwahl, Kochstellen-Hinweis, Herstellen, AH-Besuch und Rückkehr zum selben Ingenieursauftrag. Die vollständige Suite über `tools/Test-CraftDeja.ps1 -Profile release -Evidence` meldet **733 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 272,65 s. Die Wiederholung auf Deja Buh im Forever-Client steht aus. [Vollständiger Bericht](reports/tests/20261130-224425-9c24da.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.2-profession-switch-manifest.json)
+
+Der installierbare Testbuild enthält 93 einzeln per SHA-256 abgeglichene Dateien unter `CraftDeja/`. Interface 16001 und Release-Profil sowie die Abwesenheit der Entwicklungsinstrumentierung wurden geprüft. ZIP-SHA256 `10AAAC495F283D612A38AD25FA17C7CF4FA3C014C79F0A9DECE58874CF2AACF0`. [Testbuild](reports/tests/20261130-224425-9c24da/CraftDeja-3.9.2-Kochkunst-Berufswechsel-Testbuild.zip)
+
+## Kochstellen-Hinweis · 30.11.2026
+
+Geprüft wurde der lokale Build `3.9.2-alpha+138205e` im Release-Profil, auf `development` mit Basis und Arbeits-HEAD `138205ebe56d5ca8872d95ca3c4ce61f96165126` plus lokalen Änderungen. Der öffentliche Tag `v3.9.2` zeigt auf `d6439cab4986c08a3b274642cec7372d294c3e82`.
+
+WoWLua 0.13.14 meldet über `tools/Test-CraftDeja.ps1 -Profile release -Evidence` **732 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 331,31 s. Geprüft sind der automatische deutsch- und englischsprachige Hinweis, Schließen und erneutes Öffnen, der Wechsel zu den Optionen, kein Kartenaufruf sowie der Übergang zu Herstellen nach nativer Freigabe und der Rückwechsel bei erneut fehlendem Feuer. Die Bereitschaft an einer stationären Kochstelle und an einem selbst gelegten Lagerfeuer bleibt im Forever-Client zur Abnahme offen. [Vollständiger Testbericht](reports/tests/20261130-215157-3ac6cf.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.2-cooking-fire-manifest.json)
+
+## Stadtübergreifende Stationsreferenzen · 30.11.2026
+
+Geprüft wurde der lokale Arbeitsstand auf `development` mit Basis und Arbeits-HEAD `138205ebe56d5ca8872d95ca3c4ce61f96165126` plus lokalen Änderungen. Der Build trägt `3.9.2-alpha+138205e` im Release-Profil. Der öffentliche Tag `v3.9.2` zeigt auf `d6439cab4986c08a3b274642cec7372d294c3e82`.
+
+WoWLua 0.13.14 meldet über `tools/Test-CraftDeja.ps1 -Profile release -Evidence` **731 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 234,87 s. Die Tests prüfen unter anderem den Wechsel zwischen zwei Ambossen in Sturmwind, die Standorte für Schmieden und eine Kochstelle, den Zugriff beider Fraktionen auf Gadgetzan, den Ausschluss der gegnerischen Fraktion und die Trennung gewöhnlicher Stationen von speziellen Rezeptvoraussetzungen. Der Guide vergleicht nur Punkte auf derselben Karte, Ebene und Instanz. Die tatsächliche Erreichbarkeit und Reichweite bleiben im Forever-Client zu prüfen. [Vollständiger Testbericht](reports/tests/20261130-182119-1ab7f4.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.2-city-stations-manifest.json)
+
+## Undercity-Stationsreferenzen · 30.11.2026
+
+Arbeitsstand auf `development`, Basis `138205ebe56d5ca8872d95ca3c4ce61f96165126`, lokaler Build `3.9.2-alpha+138205e` im Release-Profil. Der öffentliche Tag `v3.9.2` zeigt auf `d6439cab4986c08a3b274642cec7372d294c3e82`.
+
+WoWLua 0.13.14 unter `tools/Test-CraftDeja.ps1 -Profile release -Evidence` meldet **730 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 232,11 s. Die Tests prüfen die Schmiedewahl bei veränderter Spielerposition, die normale Kochstelle, die Trennung von Amboss, spezieller Schmiede, Lagerfeuer, Labor und Alchemietisch sowie Fraktion, Karte, Ebene und Instanz. Die bisherigen Tests decken das Öffnen eines Stationsmarkers und die Entfernung bei erfüllter Voraussetzung ab. Referenzobjekte und Wegführung bleiben im Forever-Client zu prüfen. [Vollständiger Testbericht](reports/tests/20261130-181157-457ff1.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.2-undercity-stations-manifest.json)
+
+## Waffenschmied und Camping 101 · 30.11.2026
+
+Geprüfter Arbeitsstand auf `development`, Basis `138205ebe56d5ca8872d95ca3c4ce61f96165126`. WoWLua 0.13.14 baut lokal `3.9.2-alpha+138205e` im Release-Profil. Der veröffentlichte Tag `v3.9.2` bleibt auf `d6439cab4986c08a3b274642cec7372d294c3e82`.
+
+TrainerRoutingSuite, NavigationSuite und AcquisitionSuite melden **132 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 7,81 s. Die Tests prüfen Waffenschmiedzugang mit und ohne Spezialisierung, die getrennten Skillgrenzen, Camping-101-Questannahme und Abgabe, fraktionsgerechte Kartenpunkte und den direkten Lehrer als Bezugsweg. Der Klicktest in den Rezeptdetails prüft, dass der Marker nach `QUEST_ACCEPTED` vom Startpunkt zur Abgabe wechselt und nach `QUEST_TURNED_IN` verschwindet. Für alle 466 Lehrrezepte der Vergleichsmenge wurde mindestens ein Referenzstandort ermittelt. Die Forever-Abnahme bleibt unter DATA-TRAINER-GAPS offen. [Gezielter Testbericht](reports/tests/20261130-175437-ad0f1b.zip) · [Abdeckung](reports/recipe-registry-audit/craftdeja-trainer-coverage-after-camping.txt)
+
+Der vollständige Lauf über `tools/Test-CraftDeja.ps1 -Profile release -Evidence` meldet **728 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 223,17 s. [Vollständiger Testbericht](reports/tests/20261130-175529-7c49b9.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.2-waffenschmied-camping101-manifest.json)
+
+## Forever-Lehrerkatalog, 30.11.2026
+
+Basis ist `development` auf `138205ebe56d5ca8872d95ca3c4ce61f96165126` plus lokale Änderungen. Der öffentliche Release-Tag `v3.9.2` zeigt weiterhin auf `d6439cab4986c08a3b274642cec7372d294c3e82`. Der lokale Build für die Prüfung trägt `3.9.2-alpha+138205e` im Release-Profil.
+
+Die TrainerRoutingSuite meldet **32 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 7,08 s. Sie prüft die zwei Lederrezepte als Lehreraktionen für beide Fraktionen, einschließlich einer Position auf der gegnerischen Karte. Bei den zwei Bergbaurezepten prüft sie die Ziele in Donnerfels, Undercity und Loch Modan samt Kartenkoordinaten. Der Vergleich der wirksamen Quellenkategorien ergibt 455 → **459 von 466** Lehrrezepten mit mindestens einem Kartenstandort. Das konkrete Angebot und etwaige Zugangsbedingungen im Forever-Client bleiben für DATA-TRAINER-GAPS offen. [Gezielter Testbericht](reports/tests/20261130-173938-46e6db.zip) · [Abdeckung](reports/recipe-registry-audit/craftdeja-trainer-coverage-after.txt)
+
+Die vollständige Suite mit WoWLua 0.13.14 unter `tools/Test-CraftDeja.ps1 -Profile release -Evidence` meldet **724 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 222,80 s. [Vollständiger Testbericht](reports/tests/20261130-174032-cb7ed2.zip) · [Quell- und Testprüfsummen](docs/evidence/3.9.2-forever-lehrerkatalog-manifest.json)
+
 ## Stabiler Release-Kandidat 3.9.2 · 30.11.2026
 
 Der Tag `v3.9.2` auf `d6439cab4986c08a3b274642cec7372d294c3e82` hat in GitHub Actions **722 bestanden, 0 fehlgeschlagen, 0 übersprungen** in 573,01 s. Der Uploadnachweis nennt CurseForge-Datei 9933249, Kanal `release` und Forever-Spielversions-ID 17053. Das CDN-ZIP stimmt bytegenau mit dem Uploadnachweis überein (SHA256 `3C6664E7EC49F1D670F21064395EA5224559FA5C7D8178ED4A885C8A0FE3454A`). Die Dateiseite lieferte beim Abruf HTTP 403. Die Hauptbeschreibung wartet auf die Übernahme in der Author Console. [Workflow](https://github.com/DejaBansh/CraftDeja/actions/runs/46458136476) · [Uploadnachweis](https://github.com/DejaBansh/CraftDeja/actions/runs/46458136476/artifacts/15398211916)

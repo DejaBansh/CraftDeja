@@ -26,7 +26,10 @@ end
 function app.renderRouteWindow()
     local f=app.routeWindow;if not f or not f:IsShown()then return end
     local order=app.currentRouteOrder();local search=app.routeSuggestion or app.routeResult
+    local travel=app.decision and app.decision.travelOverride and app.decision
+    if travel then search=nil end
     local lines={app.caption('route_help')}
+    if travel then lines[#lines+1]=app.caption('travel_continue',travel.stop,app.recipeName(travel.current.recipe))end
     if app.actionNotice then lines[#lines+1]=app.actionNotice end
     f.title:SetText(app.caption('route_title'));f.plan:SetText(app.caption(app.routeSuggestion and 'route_apply'or 'route_start'))
     f.share:SetText(app.caption('route_share',app.caption(app.options.guildRecipeSharing and 'enabled'or 'disabled')))
@@ -60,7 +63,7 @@ function app.renderRouteWindow()
             for _,r in ipairs(f.visit.available)do lines[#lines+1]='[+] '..r.name..' · '..app.money(r.cost)end
             for _,r in ipairs(f.visit.locked)do lines[#lines+1]='[?] '..(r.name or tostring(r.id))..' · '..tostring(r.skill or r.kind)end
         end
-    elseif order then lines[#lines+1]=app.caption(app.routeBuildProblem or 'route_no_complete')end
+    elseif order and not travel then lines[#lines+1]=app.caption(app.routeBuildProblem or 'route_no_complete')end
     f.providerRows=providers(search);f.providerIndex=math.max(1,math.min(f.providerIndex or 1,#f.providerRows));f.selection=f.providerRows[f.providerIndex]
     local s=f.selection
     if s then

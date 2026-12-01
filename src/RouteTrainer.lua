@@ -10,6 +10,7 @@ app.words.de.trip_gap='Materialbedarf bis zur nächsten Lernschwelle noch ungekl
 app.words.en.trip_gap='Material requirements for the next learning threshold are unresolved.'
 
 function app.trainerTravelRoute()
+    if app.decision and app.decision.travelOverride then return end
     local order=app.currentRouteOrder()
     if order and order.active then
         if order.owner==app.characterKey and app.active and app.active.profile.id==order.profession and not app.routeDirty and not app.routeSearch then
@@ -130,9 +131,6 @@ function app.openTrainerRecipeTask(route)
             body=app.caption('trip_ready',app.try(UnitName,'npc') or '?',r.name or tostring(r.id),app.money(r.cost))}
     end
 end
--- Verified Forever rank identities. Other ranks remain explicit manual checks;
--- a localized name never establishes the identity of a rank service.
-app.routeRankSpells={[202]={[75]=4037},[333]={[75]=7412}}
 function app.observeRouteRankCosts()
     local p=app.active and app.active.profile
     local id=p and (app.routeRankSpells[p.id]or {})[p.cap]
@@ -143,8 +141,9 @@ function app.observeRouteRankCosts()
     end
     if not found or not app.routeFinite(found.cost)or found.kind~='available'and found.kind~='unavailable'then return false end
     app.character.routeRankCosts=app.character.routeRankCosts or {}
-    local old=app.character.routeRankCosts[p.cap]
-    app.character.routeRankCosts[p.cap]=found.cost
+    local key=p.id..':'..p.cap
+    local old=app.character.routeRankCosts[key]
+    app.character.routeRankCosts[key]=found.cost
     return old~=found.cost
 end
 function app.routeTeacherVisit(route)

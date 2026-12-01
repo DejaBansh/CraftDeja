@@ -123,15 +123,17 @@ function app.renderWorkshopDashboard()
     if plan then d.materialPlan=plan elseif d.materialPlan and app.decision and app.decision.current and d.materialPlan.recipe.id~=app.decision.current.recipe.id then d.materialPlan=nil end
     plan=plan or d.materialPlan
     local search=app.routeSuggestion or app.routeResult;local order=app.currentRouteOrder();local profile=app.active and app.active.profile
+    local travel=app.decision and app.decision.travelOverride and app.decision
+    if travel then search=nil;order=nil end
     if d.model~=(search and search.model)then d.model=search and search.model;d.selectedRecipe=nil;d.selectedSegment=nil;d.selectedItem=nil end
     d.rightTitle:SetText(app.caption('ws_next'))
     local settings=d.page=='settings';d.settings:SetShown(settings)
     for _,name in ipairs({'profession','skill','progress','list'})do d[name]:SetShown(not settings)end
     d.centerTitle:SetText(app.caption(settings and 'ws_settings'or d.page=='materials'and 'ws_materials'or 'ws_route'))
     d.configure:SetText(app.caption('route_start'));d.configure:SetShown(d.page=='route')
-    local target=order and order.target or search and search.model.target or profile and profile.cap or 0
+    local target=travel and travel.stop or order and order.target or search and search.model.target or profile and profile.cap or 0
     d.profession:SetText(profile and app.professionName(profile.id)or 'CraftDeja')
-    local start=order and order.start or search and search.model.start or 0
+    local start=travel and profile.skill or order and order.start or search and search.model.start or 0
     d.skill:SetText(profile and app.caption('ws_progress',profile.skill,target)..'  ·  Start '..start or app.caption('ws_no_route'))
     d.progress:SetValue(profile and target>start and math.max(0,math.min(1,(profile.skill-start)/(target-start)))or 0)
     local n=0

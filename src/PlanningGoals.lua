@@ -4,6 +4,13 @@ app.words.en.skill_goal_done='Skill target %d reached. Apply a new order to cont
 app.words.de.skill_goal_done='Skillziel %d erreicht. Zum Fortsetzen einen neuen Auftrag uebernehmen.'
 app.words.en.skill_goal_done_button='Target reached'
 app.words.de.skill_goal_done_button='Ziel erreicht'
+local sectionWords={de={section_switch='Rezeptwechsel ab %d',section_learn='Lernstopp bei %d',section_rank='Berufsrang bei %d',
+    section_review='Planprüfung bei %d',section_manual='Skillziel %d',section_colour='Skillchance sinkt',section_travel='Reise vermeiden',
+    section_reserve='Reserve eingeplant',section_estimated='Kaufbedarf geschätzt',section_recipe='Nächstes Rezept: %s'},
+    en={section_switch='Recipe switch at %d',section_learn='Learn at %d',section_rank='New rank at %d',
+    section_review='Review at %d',section_manual='Skill target %d',section_colour='Skill chance drops',section_travel='Avoid recipe travel',
+    section_reserve='Includes reserve',section_estimated='Estimated purchase need',section_recipe='Next recipe: %s'}}
+for lang,rows in pairs(sectionWords)do for k,v in pairs(rows)do app.words[lang][k]=v end end
 local function manualGoal(profile,points)
     if not app.character then return nil end
     app.character.skillGoals=app.character.skillGoals or {}
@@ -35,6 +42,21 @@ function app.nextActionBoundary()
         return {target=follow.level,kind=follow.candidate.needsLearning and 'learn'or 'switch',recipe=follow.candidate.recipe}
     end
     return {target=stop,kind='review'}
+end
+function app.skillSectionReason(plan)
+    local p=app.active and app.active.profile
+    local d=app.decision
+    if not p or not d or d.current.recipe.id~=plan.recipe.id or plan.target<=p.skill then return end
+    if plan.target==p.cap then return 'section_rank' end
+    if app.shopping.goal=='manual' and plan.target==app.planningTarget()then return 'section_manual' end
+    local boundary=app.nextActionBoundary()
+    if boundary and plan.target==boundary.target and boundary.recipe then
+        return boundary.kind=='learn' and 'section_learn' or 'section_switch',boundary.recipe
+    end
+    if d.travelDeferred and plan.target==d.stop then return 'section_travel' end
+    local r=plan.recipe
+    if not r.rangeConflict and (plan.target==r.yellow or plan.target==r.green)then return 'section_colour' end
+    return 'section_review'
 end
 function app.nextActionLabel(boundary)
     if not boundary then return app.caption('goal_review')end

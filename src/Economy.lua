@@ -216,6 +216,7 @@ function app.materialPlan(recipe,requested)
     table.sort(rows,function(a,b)return a.id<b.id end)
     local plan={recipe=recipe,from=skill,target=target,crafts=crafts,estimated=estimated,rows=rows,purchase=sum,stockKnown=complete,capped=tonumber(requested)and target<tonumber(requested)}
     plan.expectedCrafts=math.min(expected,recipe.craftLimit or expected)
+    plan.sectionReason,plan.nextSectionRecipe=app.skillSectionReason(plan)
     if green then
         plan.reserveEligible=true
         plan.reserveExtra=0

@@ -87,7 +87,7 @@ local function apply(search)
     local follow=nextStage and {level=first.to,candidate={recipe=app.active.recipes[nextStage.recipe]or search.model.rawRecipes[nextStage.recipe],needsLearning=not search.model.recipes[nextStage.recipe].learned}}
     app.routeDecision={profile=app.active.profile,current=current,stop=first.to,followup=follow,snapshot=app.decision and app.decision.snapshot,
         missing=0,unchecked=0,routeOrder=order.id}
-    app.decision=app.routeDecision;app.problem=nil;app.routeResult=search;app.routeSuggestion=nil;app.routeDirtyReason=nil
+    app.decision=app.planRecipeTravel(app.routeDecision);app.problem=nil;app.routeResult=search;app.routeSuggestion=nil;app.routeDirtyReason=nil
     search.costsStale=app.routeStaleAfterSearch or nil;app.routeStaleAfterSearch=nil
     app.flowLog('route.completed',{compared=search.compared or 0,from=app.active.profile.skill,stop=first.to})
     order.lastRoute={};for i,s in ipairs(best.segments)do order.lastRoute[i]=app.copy(s)end
@@ -191,12 +191,17 @@ local refresh=app.refresh
 app.refresh=function(rescan,...)
     refresh(rescan,...)
     if rescan and app.active and not app.craftRefreshBusy()then app.recordRouteProfession(app.active);app.publishGuildRecipes()end
-    local pinned=app.pinnedRouteDecision();if pinned then app.decision=pinned end
     app.invalidateRoute(rescan and 'progress'or 'state')
 end
 local next=app.refreshNextStep
 app.refreshNextStep=function(force)
-    if app.saved and app.currentRouteOrder()and app.currentRouteOrder().active and not app.craftRefreshBusy()and not app.purchasePending()then
+    local order=app.currentRouteOrder()
+    local profile=app.active and app.active.profile
+    -- Keep an owner's saved route available without taking over a different
+    -- profession, including when its last read remains active at the AH.
+    local otherProfession=order and order.owner==app.characterKey and profile and profile.id~=order.profession
+    if order and order.active and not otherProfession and not app.professionLoading and not app.craftRefreshBusy()and not app.purchasePending()
+        and not (app.decision and app.decision.travelOverride)then
         local task=app.routeTask()
         if task then app.renderNextStep(task.routePlan or task.supplyPlan,true,task);return end
     end

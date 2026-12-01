@@ -13,7 +13,7 @@ am gemeinsamen app-Objekt oder umschließen vorherige Funktionen: Reihenfolge vo
 | AH-Angebot, Mengen, Bestätigung, Post | Shopping, AuctionBridge, PurchaseState | AHMailSuite, AHPerformanceSuite, UndercityFlowSuite |
 | Händler, tatsächlicher Kauf | Merchants, VendorBuy, MerchantVisibility | VendorSuite, UndercityFlowSuite |
 | Bank und Transfers | RouteBank, BankTransfer, Inventory | BankFlowSuite |
-| Lehrer / Ort / Station / Marker | Trainers, TrainerNavigation, LocationRouting, StationRouting, MapPins, Data/* | TrainerRoutingSuite, NavigationSuite, MapSuite, StationCTASuite |
+| Lehrer / Ort / Station / Marker | Trainers, TrainerNavigation, LocationRouting, StationRouting, MapPins, Data/ForeverTrainers.lua und lokale Referenzen. Import und Abdeckungsbericht über tools/Import-ForeverTrainers.mjs. | TrainerRoutingSuite, NavigationSuite, MapSuite, StationCTASuite |
 | Native Herstellung / Spezialfälle | CraftActions, RodPreparation, Poisons | CraftSuite, RodSuite, ProfessionSuite, UndercityFlowSuite |
 | Twinks und opt-in Gilden-Crafts | RouteModel, RouteSupply, RouteGuild | RouteCoreSuite |
 | Hauptfenster und Guide | Screen, RouteUI, NextStep, UnifiedUI, WorkshopDashboard | WorkshopSuite, CTASuite, UICompatibilitySuite |

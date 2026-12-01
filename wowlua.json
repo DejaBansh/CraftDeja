@@ -2,7 +2,7 @@
     "$schema":  "https://raw.githubusercontent.com/DomenikIrrgang/wowlua/main/schema/wowlua-0.1.json",
     "package":  {
                     "name":  "craft-deja",
-                    "version":  "3.9.2",
+                    "version":  "3.9.3",
                     "authors":  [
                                     "Tim"
                                 ],
@@ -49,6 +49,7 @@
                                      "src/Data/VendorReagents.lua",
                                      "src/Data/VendorLocations.lua",
                                      "src/Data/TrainerLocations.lua",
+                                     "src/Data/ForeverTrainers.lua",
                                      "src/Data/RecipeSourceCorrections.lua",
                                      "src/Data/OneForAllSources.lua",
                                      "src/LocationRouting.lua",
@@ -70,6 +71,7 @@
                                      "src/Shopping.lua",
                                      "src/VendorBuy.lua",
                                      "src/MapPins.lua",
+                                     "src/Data/CraftStationLocations.lua",
                                      "src/StationRouting.lua",
                                      "src/CraftActions.lua",
                                      "src/RodPreparation.lua",
@@ -100,7 +102,8 @@
                                      "src/MaterialSources.lua",
                                      "src/StockRefill.lua",
                                      "src/WorkshopStock.lua",
-                                     "src/Procurement.lua"
+                                     "src/Procurement.lua",
+                                     "src/RecipeTravel.lua"
                                  ]
               },
     "test":  {

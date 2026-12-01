@@ -108,6 +108,8 @@ end
 local function paintView()
     local f=root();local v=app.unifiedView;if not f or not v then return end
     if app.guideLevelAlert then app.guideLevelAlert:Hide()end
+    if app.guideFireAlert then app.guideFireAlert:Hide()end
+    if app.recipeTravelWindow then app.recipeTravelWindow:Hide()end
     for _,name in ipairs(coreNames)do if f[name]then f[name]:Hide()end end
     f.attentionActive=false
     v:SetBackdrop(nil);if v.themeHeader then v.themeHeader:Hide()end;v.title:Hide();if v.logo then v.logo:Hide()end;if v.close then v.close:Hide()end
@@ -214,7 +216,7 @@ app.renderNextStep=function(plan,keep,task)
         f:SetWidth(360);f.title:SetText('CraftDeja');app.applyGuideCTA(f,plan);chrome(f)
     end
 end
-local ctaWords={en={cta_ah_visit='Visit auction house',cta_ah_check='Check auction house',cta_ah_search='Search auctions',cta_scan='Scanning prices',cta_wait='Please wait',cta_buy='Buy',cta_confirm='Confirm purchase',cta_purchase_check='Check purchase',cta_purchase_done='Shopping complete',cta_details='Open details',cta_mail='Collect mail',cta_mail_check='Check mail',cta_vendor='Visit vendor',cta_material='Buy materials',cta_map='Open map',cta_learn='Learn recipe',cta_source='Show source',cta_rank='Learn rank',cta_trainer='Show trainer',cta_level='Gain levels',cta_station='Visit crafting station',cta_fire='Visit cooking fire',cta_station_check='Check station',cta_craft='Craft',cta_prepare='Prepare crafting',cta_single='Prepare one',cta_native='Show Create button',cta_running='Crafting underway',cta_stop='Show stop hint',cta_done='Goal reached',cta_finished='Done',cta_open='Open profession',cta_loading='Reading profession',cta_review='Choose recipe',cta_catalog='Open recipes',cta_stock='Check inventory',cta_poison='Choose poisons',cta_poison_open='Open poisons',cta_order='Start order',cta_apply='Apply',cta_production='Choose quantity',cta_back='Back',cta_issue='Check action'},de={cta_ah_visit='Zum Auktionshaus',cta_ah_check='AH prüfen',cta_ah_search='AH durchsuchen',cta_scan='Preise einlesen',cta_wait='Bitte warten',cta_buy='Kaufen',cta_confirm='Kauf bestätigen',cta_purchase_check='Kauf prüfen',cta_purchase_done='Einkauf erledigt',cta_details='Details öffnen',cta_mail='Post abholen',cta_mail_check='Post prüfen',cta_vendor='Händler besuchen',cta_material='Material kaufen',cta_map='Karte öffnen',cta_learn='Rezept lernen',cta_source='Quelle zeigen',cta_rank='Rang lernen',cta_trainer='Lehrer zeigen',cta_level='Level erreichen',cta_station='Voraussetzung fehlt',cta_fire='Zur Kochstelle',cta_station_check='Kochstelle prüfen',cta_craft='Herstellen',cta_prepare='Herstellung vorbereiten',cta_single='Einzeln vorbereiten',cta_native='Herstellknopf zeigen',cta_running='Herstellung läuft',cta_stop='Stopp-Hinweis',cta_done='Ziel erreicht',cta_finished='Fertig',cta_open='Beruf öffnen',cta_loading='Beruf einlesen',cta_review='Rezept wählen',cta_catalog='Rezepte öffnen',cta_stock='Bestand prüfen',cta_poison='Gifte wählen',cta_poison_open='Gifte öffnen',cta_order='Auftrag starten',cta_apply='Übernehmen',cta_production='Menge festlegen',cta_back='Zurück',cta_issue='Aktion prüfen'}}
+local ctaWords={en={cta_ah_visit='Visit auction house',cta_ah_check='Check auction house',cta_ah_search='Search auctions',cta_scan='Scanning prices',cta_wait='Please wait',cta_buy='Buy',cta_confirm='Confirm purchase',cta_purchase_check='Check purchase',cta_purchase_done='Shopping complete',cta_details='Open details',cta_mail='Collect mail',cta_mail_check='Check mail',cta_vendor='Visit vendor',cta_material='Buy materials',cta_map='Open map',cta_learn='Learn recipe',cta_source='Show source',cta_rank='Learn rank',cta_trainer='Show trainer',cta_level='Gain levels',cta_station='Visit crafting station',cta_station_check='Check station',cta_craft='Craft',cta_prepare='Prepare crafting',cta_single='Prepare one',cta_native='Show Create button',cta_running='Crafting underway',cta_stop='Show stop hint',cta_done='Goal reached',cta_finished='Done',cta_open='Open profession',cta_loading='Reading profession',cta_review='Choose recipe',cta_catalog='Open recipes',cta_stock='Check inventory',cta_poison='Choose poisons',cta_poison_open='Open poisons',cta_order='Start order',cta_apply='Apply',cta_production='Choose quantity',cta_back='Back',cta_issue='Check action'},de={cta_ah_visit='Zum Auktionshaus',cta_ah_check='AH prüfen',cta_ah_search='AH durchsuchen',cta_scan='Preise einlesen',cta_wait='Bitte warten',cta_buy='Kaufen',cta_confirm='Kauf bestätigen',cta_purchase_check='Kauf prüfen',cta_purchase_done='Einkauf erledigt',cta_details='Details öffnen',cta_mail='Post abholen',cta_mail_check='Post prüfen',cta_vendor='Händler besuchen',cta_material='Material kaufen',cta_map='Karte öffnen',cta_learn='Rezept lernen',cta_source='Quelle zeigen',cta_rank='Rang lernen',cta_trainer='Lehrer zeigen',cta_level='Level erreichen',cta_station='Voraussetzung fehlt',cta_station_check='Kochstelle prüfen',cta_craft='Herstellen',cta_prepare='Herstellung vorbereiten',cta_single='Einzeln vorbereiten',cta_native='Herstellknopf zeigen',cta_running='Herstellung läuft',cta_stop='Stopp-Hinweis',cta_done='Ziel erreicht',cta_finished='Fertig',cta_open='Beruf öffnen',cta_loading='Beruf einlesen',cta_review='Rezept wählen',cta_catalog='Rezepte öffnen',cta_stock='Bestand prüfen',cta_poison='Gifte wählen',cta_poison_open='Gifte öffnen',cta_order='Auftrag starten',cta_apply='Übernehmen',cta_production='Menge festlegen',cta_back='Zurück',cta_issue='Aktion prüfen'}}
 for lang,entries in pairs(ctaWords)do for key,value in pairs(entries)do app.words[lang][key]=value end end
 local requirementWords={en={cta_tool='Obtain tool',cta_tool_check='Check tool',cta_workshop='Visit workstation',cta_area='Visit required location',cta_requirement_check='Check requirement',cta_cooldown='Recipe cooldown',cta_enchant='Enchant',cta_enchant_target='Choose target'},de={cta_tool='Werkzeug besorgen',cta_tool_check='Werkzeug prüfen',cta_workshop='Zur Arbeitsstätte',cta_area='Zum Herstellungsort',cta_requirement_check='Voraussetzung prüfen',cta_cooldown='Abklingzeit abwarten',cta_enchant='Verzaubern',cta_enchant_target='Ziel auswählen'}}
 for lang,entries in pairs(requirementWords)do for key,value in pairs(entries)do app.words[lang][key]=value end end
@@ -246,14 +248,17 @@ function app.applyGuideCTA(f,plan)
     elseif kind=='mail'then title,label='cta_mail','cta_mail_check'
     elseif kind=='vendor'then title,label=task.atVendor and 'cta_material'or 'cta_vendor',task.atVendor and 'cta_buy'or 'cta_map'
     elseif kind=='recipe_owned'then title,label='cta_learn','recipe_owned_check'
-    elseif kind=='recipe_auction'then title,label='recipe_auction_title','recipe_auction_search'
+    elseif kind=='recipe_auction'then title,label='recipe_auction_title',task.travelLimit and not app.shopping.open and 'cta_ah_visit'or 'recipe_auction_search'
     elseif kind=='trainer_learn'then title,label='cta_learn','route_teach'
-    elseif kind=='learn'then title,label=task.needsCostCheck and 'acquisition_check'or 'cta_learn',task.sourceTarget and 'cta_source'or 'cta_details'
+    elseif kind=='learn'then
+        title=task.campingQuestID and 'camping_title'or task.needsCostCheck and 'acquisition_check'or 'cta_learn'
+        label=task.campingAction or (task.localTrainer and 'trainer_local_check' or task.sourceTarget and 'cta_source'or 'cta_details')
     elseif kind=='quest_visit'then title,label='cooking_quest','cta_map'
     elseif kind=='quest_price'then title,label='cooking_quest','cta_wait'
     elseif kind=='rank'then title,label=task.levelBlocked and 'cta_level'or 'cta_rank','cta_trainer'
     elseif kind=='station'then
         title,label='cta_workshop','cta_workshop'
+    elseif kind=='cooking_fire'then title,label='guide_fire_title','guide_fire_hint'
     elseif kind=='tool'then title,label='cta_tool',app.professionOpen and 'cta_tool_check'or 'cta_open'
     elseif kind=='rod_collect'then title,label='cta_rod_collect','cta_stock'
     elseif kind=='rod_wait'then title,label='cta_rod_wait','cta_wait'
@@ -290,7 +295,7 @@ function app.applyGuideCTA(f,plan)
     elseif cost and (kind=='ah_buy'or kind=='ah_confirm'or kind=='vendor'and task.atVendor)then primary:SetText(primary:GetText()..' · '..app.money(cost))end
     if kind=='stock_vendor'then primary:SetText(app.caption('vendor_named_action',task.offer.name,task.offer.quantity)..' · '..app.money(cost))end
     f.primaryCTA=primary;f.secondaryCTA=secondary
-    if kind=='quest_price' then primary:Disable() end
+    if kind=='quest_price' or task.localTrainer then primary:Disable() end
     local extra=task.requirement and 22 or 0
     if not f.requirementName then f.requirementName=app.createLabel(f,12,18,-92,324);f.requirementName:SetHeight(20);f.requirementName:SetJustifyH('CENTER')end
     if task.requirement then f.requirementName:SetText(task.requirement.name or '?');f.requirementName:Show()else f.requirementName:Hide()end
@@ -334,8 +339,9 @@ function app.applyGuideCTA(f,plan)
 end
 function app.unifiedAction(f)
     local t=f.task
+    if t.localTrainer then return true end
     if t.kind=='trainer_learn'then
-        local route=app.trainerTravelRoute()
+        local route=t.trainerRoute or app.trainerTravelRoute()
         if route then
             local ok,reason=app.learnPlannedRecipe(t.visit,route)
             if not ok then app.actionNotice=app.caption('route_error',reason)end

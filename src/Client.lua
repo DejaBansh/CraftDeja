@@ -120,6 +120,11 @@ function app.referenceRecipe(profession,id)
     local access=app.accessInfo(record)
     if access.categories and #access.categories>0 then record.sources=access.categories;record.sourceUnconfirmed=access.referenceSources==true;record.example=nil end
     if access.item then record.scroll=access.item end
+    if access.learningSkill then record.skill=access.learningSkill end
+    if app.campingLessons[id]then
+        record.yellow,record.green,record.grey=20,20,20
+        record.rangeVerified=true
+    end
     record.groups={}
     for item,amount in pairs(record.ingredients or {})do record.groups[#record.groups+1]={amount=amount,choices={item}}end
     table.sort(record.groups,function(a,b)return a.choices[1]<b.choices[1]end)

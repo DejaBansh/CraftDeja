@@ -22,9 +22,9 @@ local function errors()
 end
 @test("CTA: 12-station-preview")
 local function scenario()
-local a,plan=setup();a.renderNextStep(plan,true,{kind="station",key="cooking",recipe=plan.recipe,body=a.caption("station_cooking")})
+local a,plan=setup();a.renderNextStep(plan,true,{kind="cooking_fire",key="cooking",recipe=plan.recipe,body=a.caption("station_cooking")})
 local f=a.nextStepWindow
-assert(f.body:GetText()==a.caption("cta_fire") and f.primaryCTA:IsVisible(),"Station not prominent")
-assert(f.primaryCTA:GetText()==a.caption("cta_fire"),"Cooking action still has generic requirement label")
+assert(f.body:GetText()==a.caption("guide_fire_title") and f.primaryCTA:IsVisible(),"Fire requirement not prominent")
+assert(f.primaryCTA:GetText()==a.caption("guide_fire_hint"),"Cooking hint action missing")
 assert(not f.place:IsShown() and not f.route:IsShown(),"Station view cluttered")
 end

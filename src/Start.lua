@@ -3,7 +3,7 @@
 local identifier,app=...
 _G.CraftDeja=app
 app.identifier=identifier
-app.release="3.9.2"
+app.release="3.9.3"
 app.sessions={}
 app.catalog={}
 app.names={}

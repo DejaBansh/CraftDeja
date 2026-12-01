@@ -66,7 +66,8 @@ local function engineeringJourney()
  mock.stub(_G,'UnitLevel',function()return 60 end)
  mock.stub(a,'playerFaction',function()return 'Horde'end)
  local guid=UnitGUID
- mock.stub(_G,'UnitGUID',function(unit)return unit=='npc'and 'Creature-0-0-0-0-11031-000'or guid(unit)end)
+ local teachers={[75]=11031,[150]=11017,[225]=8736}
+ mock.stub(_G,'UnitGUID',function(unit)return unit=='npc'and ('Creature-0-0-0-0-'..(teachers[cap]or 8736)..'-000')or guid(unit)end)
  mock.stub(_G,'GetNumTrainerServices',function()return 1 end)
  mock.stub(_G,'GetTrainerServiceInfo',function()return 'Ingenieurskunst','available',135806 end)
  mock.stub(_G,'GetTrainerServiceItemLink',function()return '|Hspell:'..(({[75]=4037,[150]=4038,[225]=12656})[cap]or 0)..'|h[Ingenieurskunst]|h'end)
@@ -76,8 +77,6 @@ local function engineeringJourney()
   requests=requests+1;trained=true
  end
  mock.stub(_G,'BuyTrainerService',train)
- local trainerButton=CreateFrame('Button',nil,UIParent)
- trainerButton:SetScript('OnClick',train)
  local function bags()
   mock.setBag(0,{slots=20,items={[1]=copper>0 and {id=2840,count=copper}or nil,[2]=flux>0 and {id=2880,count=flux}or nil}})
   mock.fireEvent('BAG_UPDATE_DELAYED')
@@ -171,11 +170,7 @@ local function engineeringJourney()
   local before=requests
   trained=false
   mock.click(g.primaryCTA)
-  if cap==75 then assert(trained and requests==before+1,'Erster blockierender Übergang: 75/75, bestätigtes Angebot nicht gelernt')
-  else
-   assert(not trained,'Unbestätigtes Rangangebot versehentlich gekauft')
-   mock.click(trainerButton);assert(trained,'Orig. Trainerklick fehlte')
-  end
+  assert(trained and requests==before+1,('Erster blockierender Übergang: %d/%d, bestätigtes Angebot nicht gelernt'):format(cap,cap))
   cap=cap+75;mock.fireEvent('TRAINER_UPDATE');mock.fireEvent('SKILL_LINES_CHANGED')
   mock.fireEvent('TRAINER_CLOSED');mock.waitSeconds(1.5)
   assert(a.currentRouteOrder()==order,'Rangwechsel hat den Auftrag ersetzt')
@@ -243,6 +238,65 @@ local function alreadyThere()
  mock.fireEvent('TRADE_SKILL_SHOW');mock.waitSeconds(.3);a.refreshNextStep(true)
  assert(a.nextStepWindow.task.kind=='craft'and not a.mapTarget)
 end
+@test('Profession switch: a saved Engineering route yields to newly opened Cooking until Engineering is reopened')
+local function newCookingGuide()
+ local c=setup();local a=c.a;c.skill=75;c.read();assert(a.startRouteOrder(150))
+ local order=a.currentRouteOrder();a.showCentralGuide()
+ assert(a.nextStepWindow.task.kind=='rank')
+ local cooking,recipesReady,atFire=true,false,false
+ mock.stub(C_TradeSkillUI,'GetBaseProfessionInfo',function()
+  return {professionID=cooking and 185 or 202,professionName=cooking and 'Kochkunst' or 'Ingenieurskunst',skillLevel=cooking and 1 or 75,maxSkillLevel=75}
+ end)
+ mock.stub(C_TradeSkillUI,'GetAllRecipeIDs',function()return cooking and recipesReady and {7751} or {3924}end)
+ mock.stub(C_TradeSkillUI,'GetRecipeInfo',function(id)
+  return {recipeID=id,name=id==7751 and 'Glänzender Kleinfisch'or 'Kupferrohr',learned=true,relativeDifficulty=0,numSkillUps=1,canSkillUp=true}
+ end)
+ mock.stub(C_TradeSkillUI,'GetRecipeSchematic',function()return {outputItemID=6888,quantityMin=1,quantityMax=1,reagentSlotSchematics={{quantityRequired=1,reagents={{itemID=6291}}}}}end)
+ mock.stub(C_TradeSkillUI,'GetRecipeOutputItemData',function()return {itemID=6888}end)
+ mock.stub(C_TradeSkillUI,'GetRecipeRequirements',function()return {{name='Kochstelle',type=Enum.RecipeRequirementType.SpellFocus,met=atFire}}end)
+ local opens=0;mock.stub(C_TradeSkillUI,'OpenTradeSkill',function()opens=opens+1;return false end)
+ mock.defineItem(6291,{name='Roher glänzender Kleinfisch',stackCount=20});mock.setBag(0,{slots=20,items={{id=6291,count=10}}});a.captureInventory()
+ mock.fireEvent('TRADE_SKILL_SHOW');assert(a.nextStepWindow.task.kind=='loading')
+ recipesReady=true;mock.fireEvent('TRADE_SKILL_LIST_UPDATE');mock.waitSeconds(.4)
+ local g=a.nextStepWindow
+ assert(a.active.profile.id==185 and g.task.kind=='material_choice' and g.plan.recipe.id==7751,'Old route displaced Cooking: '..g.task.kind)
+ mock.click(g.materialStock);assert(g.task.kind=='cooking_fire')
+ mock.click(g.primaryCTA);assert(opens==0 and a.guideFireAlert:IsShown())
+ atFire=true;mock.fireEvent('TRADE_SKILL_DETAILS_UPDATE');mock.waitSeconds(.4)
+ assert(g.task.kind=='craft' and g.plan.recipe.id==7751 and not a.guideFireAlert:IsShown())
+ c.native:Hide();mock.fireEvent('TRADE_SKILL_CLOSE');assert(g.task.kind=='craft' and g.plan.recipe.id==7751)
+ mock.fireEvent('AUCTION_HOUSE_SHOW');assert(a.active.profile.id==185 and g.task.kind~='route_profession' and g.task.kind~='rank')
+ mock.fireEvent('AUCTION_HOUSE_CLOSED')
+ cooking=false;c.native:Show();mock.fireEvent('TRADE_SKILL_SHOW');mock.waitSeconds(.4)
+ assert(g.task.kind=='rank' and a.active.profile.id==202 and a.currentRouteOrder()==order and order.active and order.target==150)
+ assert(opens==0)
+end
+@test('Cooking focus: a dismissible fire hint replaces the station marker and follows native readiness')
+local function cookingHint()
+ local c=setup();local a=c.a;c.skill=65;c.prices[2880]=106;c.read();c.bags(20,10);a.showCentralGuide()
+ c.met=true;a.craftRequirementTask(a.decision.current.recipe)
+ c.met=false;a.refreshNextStep(true)
+ local g=a.nextStepWindow;assert(g.task.station and a.mapTarget and a.mapTarget.stationKey)
+ local mapOpens=0
+ mock.stub(a,'showGuideMapTarget',function()mapOpens=mapOpens+1 end)
+ local openingCount=a.guideFireAlert and a.guideFireAlert.workshopPulses or 0
+ c.focus='Kochstelle';a.refreshNextStep(true)
+ local popup=a.guideFireAlert
+ assert(g.task.kind=='cooking_fire' and not g.task.station and not a.mapTarget and not C_Map.GetUserWaypoint())
+ assert(popup:IsShown() and popup.message:GetText():find('Einfaches Lagerfeuer',1,true))
+ assert(popup.entranceAnimation and popup.workshopPulses==openingCount+1,'Whole popup entrance did not play')
+ a.refreshNextStep(true);assert(popup.workshopPulses==openingCount+1,'Routine refresh replayed the entrance')
+ mock.click(popup.dismiss);a.refreshNextStep(true);assert(not popup:IsShown())
+ mock.click(g.primaryCTA);assert(popup:IsShown() and popup.workshopPulses==openingCount+2)
+ a.showOptions('settings');assert(not popup:IsShown())
+ mock.click(g.back);assert(not popup:IsShown() and g.task.kind=='cooking_fire')
+ mock.click(g.primaryCTA);assert(popup:IsShown() and mapOpens==0)
+ c.met=true;mock.fireEvent('TRADE_SKILL_DETAILS_UPDATE');mock.waitSeconds(1.4)
+ assert(g.task.kind=='craft' and not popup:IsShown() and not a.mapTarget)
+ c.met=false;mock.waitSeconds(1.4);assert(g.task.kind=='cooking_fire' and popup:IsShown())
+ mock.click(g.close);assert(not popup:IsShown())
+ c.met=true;a.showCentralGuide()
+end
 @test('Undercity: station matching rejects other floors faction blocked and expired locations')
 local function stationSelection()
  local c=setup();local a=c.a;c.met=true;c.x=.7;a.craftRequirementTask(a.decision.current.recipe)
@@ -264,6 +318,73 @@ local function laboratory()
  c.met=false;c.focus='Alchemy Table';local t=a.craftRequirementTask(a.decision.current.recipe)
  assert(t.kind=='station'and not t.station and t.body:find('kein verifizierter',1,true))
  c.focus='Alchemy Lab';t=a.craftRequirementTask(a.decision.current.recipe);assert(t.station,'Exact observed laboratory not selected')
+end
+
+@test('Undercity: map references route exact station types for Horde on the city layer')
+local function cityStationReferences()
+ local c=setup();local a=c.a
+ local faction,instance,floor='Horde',0,0
+ mock.stub(_G,'UnitFactionGroup',function()return faction end)
+ mock.stub(_G,'UnitPosition',function()return 0,0,0,instance end)
+ mock.stub(C_Map,'GetMapGroupID',function()return 1458 end)
+ mock.stub(C_Map,'GetMapGroupMembersInfo',function()return {{mapID=1458,floorIndex=floor}}end)
+ local requirement={name='Schmiede',type=Enum.RecipeRequirementType.SpellFocus}
+ c.x,c.y=.604,.287
+ local near=a.nearestCraftStation(requirement)
+ assert(near and near.x==60.4 and near.y==28.7 and near.proof=='forever_object_reference')
+ c.x,c.y=.756,.758
+ assert(a.nearestCraftStation(requirement).x==75.6)
+ requirement.name='Kochstelle'
+ assert(not a.nearestCraftStation(requirement),'Cooking fires must not be routing targets')
+ for _,name in ipairs({'Amboss','Schwarze Schmiede','Lagerfeuer','Alchemielabor','Alchemietisch'})do
+  requirement.name=name;assert(not a.nearestCraftStation(requirement))
+ end
+ requirement.name='Forge'
+ faction='Alliance';assert(not a.nearestCraftStation(requirement))
+ faction='Horde';instance=1;assert(not a.nearestCraftStation(requirement))
+ instance=0;floor=2;assert(not a.nearestCraftStation(requirement))
+ floor=0;c.map=1425;assert(not a.nearestCraftStation(requirement))
+end
+
+@test('City stations: select by faction, map, exact focus and nearest point')
+local function cityStationCoverage()
+ local c=setup();local a=c.a
+ local faction='Alliance'
+ mock.stub(_G,'UnitFactionGroup',function()return faction end)
+ mock.stub(_G,'UnitPosition',function()return 0,0,0,0 end)
+ mock.stub(C_Map,'GetMapGroupID',function()return nil end)
+ mock.stub(C_Map,'GetWorldPosFromMapPos',function()return nil end)
+ local requirement={name='Amboss',type=Enum.RecipeRequirementType.SpellFocus}
+ local function station(name,map,x,y)
+  c.map,c.x,c.y=map,x/100,y/100;requirement.name=name
+  local point=a.nearestCraftStation(requirement)
+  assert(point and point.map==map and point.x==x and point.y==y)
+ end
+ station('Amboss',1453,63.7,36.7)
+ station('Anvil',1453,63.8,37.0)
+ station('Schmiede',1455,67.9,46.8)
+ station('Forge',1429,41.5,65.7)
+ c.map=1454;requirement.name='Anvil';assert(not a.nearestCraftStation(requirement))
+ faction='Horde'
+ station('Anvil',1454,82.3,18.6)
+ station('Amboss',1456,38.8,56.1)
+ station('Forge',1458,75.6,75.8)
+ station('Forge',1446,51.4,28.8)
+ faction='Alliance'
+ station('Forge',1446,51.4,28.8)
+ requirement.name='Black Forge';assert(not a.nearestCraftStation(requirement))
+ requirement.name='Forge';requirement.type=Enum.RecipeRequirementType.Area
+ assert(not a.nearestCraftStation(requirement))
+end
+
+@test('Undercity: an exact lab observation does not apply to a different floor')
+local function laboratoryFloor()
+ local c=setup();local a=c.a;c.focus='Alchemy Lab';c.met=true;a.craftRequirementTask(a.decision.current.recipe)
+ c.met=false
+ assert(a.craftRequirementTask(a.decision.current.recipe).station)
+ mock.stub(C_Map,'GetMapGroupID',function()return 1458 end)
+ mock.stub(C_Map,'GetMapGroupMembersInfo',function()return {{mapID=1458,floorIndex=9}}end)
+ assert(not a.craftRequirementTask(a.decision.current.recipe).station)
 end
 @test('Undercity: unknown station location is explicit and never guessed from trainer coordinates')
 local function unknown()

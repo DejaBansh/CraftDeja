@@ -11,6 +11,10 @@ Die vollständige Entscheidungshistorie bleibt im [Archiv](docs/archive/2026-11-
 
 - **Rezeptbücher im Auktionshaus.** CraftDeja öffnet die Angebote und zeigt beobachtete Preise oder Händlergrenzen als Orientierung. Spieler wählen und bestätigen den Kauf im Blizzard-AH. Eine Kaufmeldung wird über die beobachtete Auktions-ID zugeordnet. WoW Forever 71139 blockiert den Aufruf von CraftDeja aus dem Rezeptfenster.
 
+- **Spezialisierte Lernrezepte.** Den Lernzugang über die aktuell gelernte Spezialisierung im Client prüfen. Lernschwelle und Skillfarben getrennt pflegen. Für Camping 101 gelten die Quest-IDs pro Beruf und Fraktion. Eine angenommene Quest verwendet den belegten Abgabe-NPC. Direkte Lehrangebote werden als eigene Bezugsquelle geführt.
+
+- **Lehrerwahl.** Ein eindeutig identifiziertes Angebot im offenen Lehrerfenster steuert die Aktion. Beim Rang verwenden wir die Kombination aus Beruf und Rangobergrenze. Kauf und Preis werden beim Spielerklick erneut am konkreten Angebot geprüft. Nur bei einem bekannten NPC mit passendem Rangangebot kann bei fehlendem Link der eindeutige Name aus den Zauberdaten des Clients herangezogen werden. Historische Fernziele bleiben auf ausdrücklichen Kartenaufruf beschränkt. Der Import übernimmt Beobachtungen mit Herkunft. Fehlende Zeilen beweisen keine Entfernung des Angebots.
+
 - **Mehrmenge bei AH-Einzelauktionen.** Ein größeres Los kommt infrage, wenn kein Angebot innerhalb der benötigten Menge und des Preislimits verfügbar ist. Der Gesamtpreis muss in das Budget der offenen Stücke passen. Die Aktion zeigt die tatsächliche Kaufmenge und den Gesamtpreis. Die Bestätigung derselben Auktions-ID bucht die gesamte Kaufmenge zur Post.
 
 - **Kompakter Guide und Optionen.** Beide Ansichten verwenden dieselbe Kopfzeile, Materialpalette und Texttasten. Das Werkstattpult wird als beschrifteter Eintrag im Zahnradmenü angeboten. Die reguläre Itemgrafik bleibt beim Rezept sichtbar.
@@ -38,15 +42,20 @@ Die vollständige Entscheidungshistorie bleibt im [Archiv](docs/archive/2026-11-
   Keine Rezept-/Rangzuordnung aus Namensähnlichkeit. Mot-Fallback nur belegte Kombination
   11071/7771/6345 plus exakte Clientidentität ohne Mehrdeutigkeit, Gebühr live beobachten.
 - **Quellen und Orte:** Rezeptlehrer brauchen Rezeptbeleg; Nähe/Rang allein reicht nicht.
+  Für Trainerziele sind NPC, einzelne Lernleistung und deren Voraussetzungen belegpflichtig. Ein passendes aktuelles Angebot im geöffneten Fenster hat Vorrang. Historische und abgeleitete Quellen bleiben erkennbar.
   Nächsten bekannten geeigneten Punkt aus vergleichbaren Daten wählen, keine kürzeste Reisezeit
   versprechen. Stationen nur passend zur nativen Anforderung/Karte/Ebene/Instanz; fehlende Daten
   sichtbar. Referenzdaten, tatsächliche Besuche und Herkunft/Lizenzen unterscheiden.
+  Optionale Rezeptumwege mit gelerntem Weg bis zum selben Skillziel am zusätzlichen Geldabfluss messen. Betrachte einen ohnehin nötigen Händlerbesuch als gemeinsamen Stopp. Bis zu 15 Prozent Aufpreis im AH sind bei ersparter Reise möglich. Eine optionale Reise braucht eine Wahl im Guide, bevor die Karte aufgeht.
+  Gewöhnliche Kochstellen und Lagerfeuer nur als de/en Popup-Hinweis behandeln. Die Feuerwahl liegt beim Spieler. Die native Rezeptbereitschaft entscheidet über den nächsten Schritt.
 - **Konten/Gilde/Bank:** Aufträge realm-/fraktionsgebunden; eigene Twinks mit Rezept-/Skillbeleg.
   Gilde opt-in, begrenzte kanonische Zwischenprodukte, bestätigte Konditionen/Zusage, keine Bestands-
   oder Golddaten im Protokoll. Persönliche Banktransfers explizit, Mengen beidseitig bestätigen;
   Account-/Gildenbank nicht stillschweigend einschließen. Anzeigeunterdrückung ändert keinen Auftrag.
 - **Ansichten:** Hauptfenster/kompakter Guide projizieren denselben Auftrag. DE/EN, konkrete CTA,
   optionale Details, proportionale Assets. Einmaliger sichtbarer Bereitschaftsimpuls; kein Dauerblinken.
+  Einkaufs- und Herstellabschnitte zeigen ihren tatsächlichen Begrenzungsgrund in einer kurzen Beschriftung. Die Kochstellen-Meldung animiert das Fenster einmal pro Öffnung.
+  Im kompakten Guide hat der zuletzt eingelesene eigene Beruf Vorrang vor gespeicherten Routen für andere Berufe desselben Charakters. Die Route bleibt gespeichert und kann beim Zurückwechseln weiterlaufen.
 - **Zielbestände:** Ein Ziel je fertigem Gegenstand und Charakter. Fehlmenge zählt bestätigte
   Taschenstücke. Händlerstapel und feste native Rezeptmengen runden die nächste Aktion.
   Alte Giftziele erst nach bestätigter Ausgabe zuordnen. Einmalige Zusatzproduktion bleibt getrennt.

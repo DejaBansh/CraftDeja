@@ -26,8 +26,8 @@ local function scenario()
 local a,r,rows,plan=setup(202)
 rows[1]={name="Kochstelle",type=Enum.RecipeRequirementType.SpellFocus,met=false}
 a.renderNextStep(plan,true,a.craftRequirementTask(r));local f=a.nextStepWindow
-assert(f.body:GetText()=="Zur Kochstelle" and f.primaryCTA:GetText()=="Zur Kochstelle","Named station CTA differs between headline and action")
-rows[1].name="Cooking Fire";a.renderNextStep(plan,true,a.craftRequirementTask(r));assert(f.primaryCTA:GetText()=="Zur Kochstelle","English client requirement not mapped for German UI")
-a.options.language="en";a.renderNextStep(plan,true,a.craftRequirementTask(r));assert(f.primaryCTA:GetText()=="Visit cooking fire","English station CTA not localized")
+assert(f.body:GetText()=="Kochstelle benötigt" and f.primaryCTA:GetText()=="Hinweis anzeigen","Cooking hint missing")
+rows[1].name="Cooking Fire";a.renderNextStep(plan,true,a.craftRequirementTask(r));assert(f.primaryCTA:GetText()=="Hinweis anzeigen","English client requirement not mapped for German UI")
+a.options.language="en";a.renderNextStep(plan,true,a.craftRequirementTask(r));assert(f.primaryCTA:GetText()=="Show fire hint","English cooking hint not localized")
 assert(f.primaryCTA:IsEnabled() and f.requirementName:GetText()=="Cooking Fire","Native requirement name/readiness lost")
 end

@@ -49,6 +49,61 @@ teachers({7231,7232,11146,11178},{10003,10007,10011,10015})
 teachers({7866,7867},{10619,10650,24654,24655})
 teachers({7868,7869},{10630,10632})
 teachers({7870,7871},{10621,10647})
+-- Forever Taught by lists for Smelt Azerothium and Smelt Heavy Thorium,
+-- checked 2026-11-30. TrainerNavigation resolves positions independently.
+teachers({1681,1701,3001,3137,3175,3357,3555,4254,4598,5392,5513,6297,8128,252388,255891,257022},{1249637,1306126})
+
+-- Confirmed direct training options for the three Camping 101 rewards.
+-- These are subsets of the Forever teacher lists. Quest turn-ins are separate.
+app.campingTeacherHints={
+    [1230117]={2326,2327,2329,3373,4211,4591,5150,5759,5939,5943,6094,257018},
+    [1230161]={1681,3001,3175,4598,5392,5513,6297,257022},
+    [1230656]={1702,3290,4586,11025,11026,11031,11037,251684},
+}
+-- Camping 101 quest ID -> turn-in NPC. The legacy routes hold quest starters.
+app.campingLessons={
+    [1230117]={[96047]=2326,[97903]=5943,[97919]=2329,[97931]=5939,[97942]=6094,[97955]=5759,[97965]=257018},
+    [1230161]={[96046]=5392,[97907]=3175,[97923]=5513,[97935]=3001,[97948]=6297,[97959]=4598,[97970]=257022},
+    [1230656]={[96058]=1702,[97902]=11025,[97918]=11026,[97930]=10993,[97941]=11037,[97954]=4586,[98285]=251684,[98287]=11026},
+}
+for spell in pairs(app.campingLessons)do
+    app.accessData[spell].learningSkill=20
+    for _,route in ipairs(app.accessData[spell].routes)do
+        if route.id==98285 and route.kind=='quest'then
+            route.giver,route.giverName,route.x,route.y=251684,'Strange Hermit',54,38.9
+        end
+    end
+end
+app.campingQuestGivers={
+    [263399]='Sam Sarsaparilla',[263664]='Raan Wildwind',[265809]='Brakk',[265810]='Kaga Wildhoof',
+    [265811]='Lyreena Duskblade',[265812]='Eleanor Shackleton',[265813]='Eric Brighthammer',
+}
+-- Forever teacher requirements. Keep the current Shatterer threshold while
+-- its published learning values disagree. Skill-up colors are independent.
+for spell,skill in pairs({[10003]=235,[10007]=220,[10011]=225,[10015]=235})do
+    local data=app.accessData[spell]
+    data.categories={'trainer'}
+    data.learningSkill=skill
+    data.specialization=9787
+    for _,row in ipairs(data.routes)do
+        if row.kind=='vendor' and app.foreverTeacherLists[spell][row.id]then row.kind='trainer' end
+    end
+end
+
+-- These direct leatherworking lessons were misclassified as recipe sales.
+-- Keep the validated Forever recipe list and the existing faction/map data.
+local elementalTrainerPositions={[7868]={63.6,76},[7869]={28.3,45.1}}
+for _,spell in ipairs({10630,10632})do
+    local data=app.accessData[spell]
+    data.categories={'trainer'}
+    for _,row in ipairs(data.routes)do
+        local position=elementalTrainerPositions[row.id]
+        if row.kind=='vendor' and position then
+            row.kind='trainer'
+            row.x,row.y=position[1],position[2]
+        end
+    end
+end
 -- Recipe-specific supplementation of the sampled source snapshot.
 -- These are reference coordinates, not an observation from the user's client.
 -- Membership checked against WoW Forever spell 14807 trainer data (2026-11-14).

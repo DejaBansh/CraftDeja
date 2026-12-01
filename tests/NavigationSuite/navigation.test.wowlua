@@ -24,6 +24,29 @@ local function trainerAuto()
 end
 @afterEach
 local function errors()local e=mock.errors();assert(#e==0,table.concat(e,'\n'))end
+@test('Navigation: Camping 101 recipe details replace the pickup marker on acceptance')
+local function campingDetails()
+ local a=setup(1411,.52,.474)
+ local accepted,completed=false,false
+ mock.stub(_G,'UnitLevel',function()return 15 end)
+ mock.stub(C_QuestLog,'IsOnQuest',function(id)return accepted and id==97903 end)
+ mock.stub(C_QuestLog,'IsQuestFlaggedCompleted',function(id)return completed and id==97903 end)
+ mock.stub(a,'showGuideMapTarget',function(target)a.setMerchantMarker(target);return true end)
+ mock.setField(a,'mapTarget',nil);mock.setField(a.character,'mapTarget',nil)
+ a.showDetails(a.referenceRecipe(129,1230117),false)
+ local details=a.detailsWindow
+ assert(details.campingSource:IsShown())
+ mock.click(details.campingSource)
+ assert(a.mapTarget.npc==265809 and a.mapTarget.campingRecipeID==1230117)
+ accepted=true
+ mock.fireEvent('QUEST_ACCEPTED',97903)
+ assert(not a.mapTarget and details.campingSource:IsShown())
+ mock.click(details.campingSource)
+ assert(a.mapTarget.npc==5943 and a.mapTarget.map==1411)
+ accepted=false;completed=true
+ mock.fireEvent('QUEST_TURNED_IN',97903,270,0)
+ assert(not a.mapTarget and not details.campingSource:IsShown())
+end
 @test('Navigation: vendor map focuses the recorded floor once per destination and can be opened manually')
 local function vendorMap()
  local a=setup()

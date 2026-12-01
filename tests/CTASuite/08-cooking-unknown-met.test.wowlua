@@ -26,7 +26,7 @@ local a,plan=setup();a.professionOpen=true
 mock.stub(a,"nativeProfessionVisible",function()return true end)
 mock.stub(C_TradeSkillUI,"GetRecipeRequirements",function()return {{name="Kochstelle",type=Enum.RecipeRequirementType.SpellFocus}}end)
 local task=a.craftRequirementTask(plan.recipe)
-assert(task and task.kind=="station","Missing readiness flag treated as ready")
+assert(task and task.kind=="cooking_fire","Missing readiness flag treated as ready")
 a.renderNextStep(plan,true,task)
-assert(a.nextStepWindow.body:GetText()==a.caption("cta_fire"),"Cooking CTA missing")
+assert(a.nextStepWindow.body:GetText()==a.caption("guide_fire_title"),"Cooking hint missing")
 end

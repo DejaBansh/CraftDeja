@@ -201,3 +201,27 @@ local function greenOption()
     a.options.green=false
     assert(a.decide(snap(make(1,200,90,110,130),make(2,1000,140,145,150))).current.recipe.id==2)
 end
+
+@test('Economy evidence: short cooking purchase explains the next checkpoint')
+local function cookingPurchase()
+    local a, prices, make, snap=setup(20,75)
+    local fish=make(7752,6,45,65,85)
+    local nextRecipe=make(7001,10,75,90,100);nextRecipe.skill=35;nextRecipe.learned=false
+    mock.setField(a.shopping,'goal','next');mock.setField(a.options,'language','de')
+    mock.stub(a,'learningAssessment',function()return {known=true,worth=true}end)
+    mock.stub(a,'inventoryFor',function()return {bags=0,total=0}end)
+    local snapshot=snap(fish,nextRecipe)
+    prices[nextRecipe.id]=2;snapshot=snap(fish,nextRecipe)
+    mock.setField(a,'active',snapshot);mock.setField(a,'decision',a.decide(snapshot))
+    local p=a.materialPlan(fish,a.planningTarget())
+    assert(p.crafts==15 and p.target==35 and p.sectionReason=='section_learn' and p.nextSectionRecipe==nextRecipe)
+    a.renderNextStep(p,true,{kind='ah',key='test_ah',body=a.caption('step_ah')})
+    assert(a.nextStepWindow.workshopStatus:GetText():find('Lernstopp bei 35',1,true))
+    snapshot.profile.skill=60;fish.colour='yellow';snapshot.recipes[nextRecipe.id]=nil
+    a.decision=a.decide(snapshot)
+    p=a.materialPlan(fish,a.planningTarget());assert(p.crafts==36 and p.estimated and p.target==75 and p.sectionReason=='section_rank')
+    a.renderNextStep(p,true,{kind='ah',key='test_ah',body=a.caption('step_ah')})
+    assert(a.nextStepWindow.workshopStatus:GetText():find('Kaufbedarf geschätzt',1,true))
+    a.renderNextStep(nil,true,{kind='done',key='test_done',body='Fertig'})
+    assert(a.nextStepWindow.workshopStatus:GetText()=='Fertig','Old shopping reason is shown after completion')
+end

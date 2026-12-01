@@ -27,6 +27,6 @@ mock.stub(a,"nativeProfessionVisible",function()return true end)
 mock.stub(C_TradeSkillUI,"GetRecipeRequirements",function()return {{name="Kochstelle",type=Enum.RecipeRequirementType.SpellFocus,met=false}}end)
 a.nativeCraftHandoff={id=7753,count=11,plan=plan,button=CreateFrame("Button",nil,UIParent)}
 a.refreshNextStep(true)
-assert(not a.nativeCraftHandoff and a.nextStepWindow.task.kind=="station","Prepared handoff bypassed missing fire")
-assert(a.nextStepWindow.body:GetText()==a.caption("cta_fire"),"Wrong next CTA for missing fire")
+assert(not a.nativeCraftHandoff and a.nextStepWindow.task.kind=="cooking_fire","Prepared handoff bypassed missing fire")
+assert(a.nextStepWindow.primaryCTA:GetText()==a.caption("guide_fire_hint"),"Wrong next CTA for missing fire")
 end

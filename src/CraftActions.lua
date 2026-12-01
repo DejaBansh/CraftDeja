@@ -6,7 +6,7 @@ local function fail(key,...)
     if app.nextStepWindow then app.nextStepWindow.notice:SetText(app.actionNotice)end
     return false
 end
-local stationWords={en={station_cooking='Go to a cooking fire.',station_required='Missing requirement: %s',station_check='Check crafting requirement',station_help='Move to the required station or supply the missing tool. CraftDeja checks the recipe requirement again; crafting still needs your click.'},de={station_cooking='Gehe zur Kochstelle.',station_required='Fehlende Voraussetzung: %s',station_check='Voraussetzung pruefen',station_help='Gehe zur benoetigten Kochstelle/Arbeitsstation oder besorge das fehlende Werkzeug. Die Anzeige aktualisiert sich, sobald die Voraussetzung erfuellt ist.'}}
+local stationWords={en={station_cooking='Use a nearby cooking fire, or use the Basic Campfire recipe in Cooking if you have what you need.',station_required='Missing requirement: %s',station_check='Check crafting requirement',station_help='Move to the required station or supply the missing tool. CraftDeja checks the recipe requirement again; crafting still needs your click.'},de={station_cooking='Nutze eine Kochstelle in deiner Nähe oder stelle in der Kochkunst ein Einfaches Lagerfeuer her, wenn du alles dafür hast.',station_required='Fehlende Voraussetzung: %s',station_check='Voraussetzung pruefen',station_help='Gehe zur benoetigten Kochstelle/Arbeitsstation oder besorge das fehlende Werkzeug. Die Anzeige aktualisiert sich, sobald die Voraussetzung erfuellt ist.'}}
 for lang,entries in pairs(stationWords)do for k,v in pairs(entries)do app.words[lang][k]=v end end
 app.words.en.requirement_tool='Obtain required tool.';app.words.de.requirement_tool='Besorge das benoetigte Werkzeug.'
 app.words.en.requirement_area='Go to the required crafting location.';app.words.de.requirement_area='Gehe zum benoetigten Herstellungsort.'
@@ -15,7 +15,7 @@ app.words.en.requirement_cooldown='Wait until the recipe cooldown or a charge is
 -- Label only requirements actually reported by the client. Never infer an
 -- anvil/forge from the profession alone: individual recipes can differ.
 local stationLabels={
-    fire={de='Zur Kochstelle',en='Visit cooking fire',names={'Kochstelle','Lagerfeuer','Feuerstelle','Cooking Fire','Campfire'}},
+    fire={names={'Kochstelle','Lagerfeuer','Feuerstelle','Einfaches Lagerfeuer','Cooking Fire','Campfire','Basic Campfire'}},
     anvil={de='Zum Amboss',en='Visit anvil',names={'Amboss','Anvil'}},
     forge={de='Zur Schmiede',en='Visit forge',names={'Schmiede','Forge'}},
     furnace={de='Zum Schmelzofen',en='Visit furnace',names={'Schmelzofen','Furnace','Smelting Furnace'}},
@@ -43,10 +43,7 @@ function app.craftStationCTA(task)
     local requirement=task and task.requirement
     local name=requirement and requirement.name
     local entry=type(name)=='string'and stationAliases[name:match('^%s*(.-)%s*$'):lower()]
-    if entry then return app.uiText and app.uiText(entry[app.lang()]or entry.en)or entry[app.lang()]or entry.en end
-    if not name or name==''then
-        if task and task.body==app.caption('station_cooking')then return app.caption('cta_fire')end
-    end
+    if entry and entry.en then return app.uiText and app.uiText(entry[app.lang()]or entry.en)or entry[app.lang()]or entry.en end
     local area=requirement and Enum and Enum.RecipeRequirementType and requirement.type==Enum.RecipeRequirementType.Area
     -- Unknown/custom requirements retain the exact client name in the named
     -- requirement row, paired with a travel CTA rather than a check label.
@@ -84,14 +81,15 @@ function app.craftRequirementTask(recipe,toolsOnly)
     local kinds=Enum and Enum.RecipeRequirementType or {}
     local tool=kinds.Totem~=nil and requirement.type==kinds.Totem
     local area=kinds.Area~=nil and requirement.type==kinds.Area
-    local kind=tool and 'tool'or 'station'
+    local cooking=kinds.SpellFocus~=nil and requirement.type==kinds.SpellFocus and app.craftStationKind(requirement)=='fire'
+    local kind=tool and 'tool'or cooking and 'cooking_fire'or 'station'
     local key=kind..':'..recipe.id..':'..tostring(requirement.name)..':'..tostring(live)
     if app.lastRequirementTrace~=key then
         app.lastRequirementTrace=key
         app.flowLog('requirement.missing',{recipe=recipe.id,kind=kind,name=requirement.name,type=requirement.type,live=live,met=requirement.met==true})
     end
     local task={kind=kind,key=key,recipe=recipe,requirement=requirement,requirementLive=live,
-        body=tool and app.caption('requirement_tool')or area and app.caption('requirement_area')or recipe.profession==185 and requirement.type==kinds.SpellFocus and app.caption('station_cooking')or app.caption('station_required',requirement.name or '?')}
+        body=tool and app.caption('requirement_tool')or area and app.caption('requirement_area')or cooking and app.caption('station_cooking')or app.caption('station_required',requirement.name or '?')}
     return kind=='station'and app.decorateStationTask and app.decorateStationTask(task)or task
 end
 function app.craftDisplay(recipe)

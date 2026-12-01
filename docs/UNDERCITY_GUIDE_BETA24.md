@@ -21,7 +21,7 @@ The supplied beta.23 log (500 entries, 16 November 2026) confirms the following.
 
 ## Station-data limits
 
-No verified static Forever station atlas was available. No Classic coordinates or test coordinates were shipped as verified Forever locations. New players may therefore see the concrete missing requirement and an explicit **no verified location on this map/floor** message on their first visit. A successful native readiness observation records an approximate player crafting area, not an exact object position. Permanent-type observations expire after one hour; potentially temporary fire/lab/other foci after two minutes. A special alchemy table never borrows a generic laboratory location.
+At beta.24, station positions came from native readiness observations. The follow-up adds [four Undercity map references](../DATA_SOURCES.md#undercity-crafting-station-references-2026-11-30) for ordinary forges and the cooking focus. When neither a reference nor a matching observation is available, the guide explains the missing requirement. A native observation records the player's approximate crafting area. Permanent-type observations expire after one hour and potentially temporary fire, lab and other foci after two minutes. The alchemy table and laboratory remain separate requirements.
 
 This is conservative location selection, **not pathfinding** or proof of the shortest reachable walking route across cities, floors or continents. A verified atlas and access graph remain future work. Test coordinates 65/40 are controlled fixtures, not real Undercity directions.
 

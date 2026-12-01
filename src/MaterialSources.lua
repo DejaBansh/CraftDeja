@@ -283,6 +283,7 @@ app.unifiedAction=function(f)
             end
             return true
         end
+        if f.task.localRank then return true end
     end
     return action(f)
 end
@@ -300,6 +301,10 @@ app.applyGuideCTA=function(f,plan)
         f.materialRankOffer=offer and {id=offer.id,cost=offer.cost,index=offer.index,npc=app.try(UnitGUID,'npc')}or nil
         if pending then f.primaryCTA:SetText(app.caption('cta_wait'));f.primaryCTA:Disable()
         elseif offer then f.primaryCTA:SetText(app.caption('cta_rank')..' · '..app.money(offer.cost));f.primaryCTA:SetEnabled((app.try(GetMoney)or 0)>=offer.cost and not f.task.levelBlocked)end
+        if f.task.localRank and not offer and not pending and not f.task.levelBlocked then
+            f.primaryCTA:SetText(app.caption('trainer_local_check'))
+            f.primaryCTA:Disable()
+        end
     end
 end
 local rankTask=app.rankTrainerTask
@@ -310,14 +315,9 @@ app.rankTrainerTask=function()
 end
 function app.currentMaterialRankOffer()
     local p=app.active and app.active.profile
-    if not p or app.atCookingQuestCap() or not app.materialTrainerOpen or not app.try(UnitGUID,'npc')then return end
-    local id=(app.routeRankSpells[p.id]or {})[p.cap];if not id then return end
-    local offer
-    for _,r in ipairs(app.currentTrainerOffers())do if r.id==id then
-        if offer or r.kind~='available'or not app.routeFinite(r.cost)or r.cost~=math.floor(r.cost)then return end
-        offer=r
-    end end
-    return offer
+    if not p or app.atCookingQuestCap()then return end
+    local offer=app.exactTrainerOffer((app.routeRankSpells[p.id]or {})[p.cap])
+    if offer and offer.kind=='available' and app.routeFinite(offer.cost)and offer.cost==math.floor(offer.cost)then return offer end
 end
 local trainerEvents=CreateFrame('Frame')
 trainerEvents:RegisterEvent('TRAINER_SHOW');trainerEvents:RegisterEvent('TRAINER_CLOSED');trainerEvents:RegisterEvent('TRAINER_UPDATE')

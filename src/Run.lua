@@ -2,6 +2,7 @@
 local _,app=...
 local open,pending,elapsed,poll,shopPoll=false,false,0,0,0
 local merchantGuidePending=false
+local weaponsmithKnown
 app.professionOpen=false
 function app.craftRefreshBusy()
     return app.craftBatch~=nil or app.active and app.professionOpen and
@@ -56,6 +57,7 @@ function app.refresh(rescan)
         else
             local pinned=app.pinnedRouteDecision and app.pinnedRouteDecision()
             if pinned then app.decision=pinned else app.decision,app.problem=app.decide(app.marketView(app.active))end
+            app.decision=app.planRecipeTravel(app.decision)
         end
     end
     app.checkCraftBatch();app.traceState();app.refreshUI()
@@ -106,7 +108,7 @@ local function relevantItem(id)
 end
 local events=CreateFrame('Frame');app.events=events
 for _,event in ipairs({'QUEST_ACCEPTED','QUEST_TURNED_IN','QUEST_REMOVED','ADDON_LOADED','AUCTION_HOUSE_SHOW','AUCTION_HOUSE_CLOSED','TRADE_SKILL_SHOW','TRADE_SKILL_CLOSE','TRADE_SKILL_LIST_UPDATE','TRADE_SKILL_DATA_SOURCE_CHANGED','TRADE_SKILL_DETAILS_UPDATE','NEW_RECIPE_LEARNED','SKILL_LINES_CHANGED','UNIT_SPELLCAST_SUCCEEDED','BAG_UPDATE_DELAYED','GET_ITEM_INFO_RECEIVED','MERCHANT_SHOW','MERCHANT_UPDATE','MERCHANT_CLOSED','NEUTRAL_FACTION_SELECT_RESULT','PLAYER_ENTERING_WORLD','PLAYER_LEVEL_UP','BANKFRAME_OPENED','BANKFRAME_CLOSED','PLAYERBANKSLOTS_CHANGED','PLAYERREAGENTBANKSLOTS_CHANGED','BANK_TABS_CHANGED','PLAYER_LOGOUT','COMMODITY_PURCHASE_SUCCEEDED','COMMODITY_PURCHASE_FAILED','COMMODITY_PURCHASED','MAIL_SHOW','MAIL_CLOSED','UNIT_SPELLCAST_FAILED','UNIT_SPELLCAST_INTERRUPTED','UI_ERROR_MESSAGE','UNIT_SPELLCAST_START','UNIT_SPELLCAST_CHANNEL_START','ADDON_ACTION_BLOCKED','ADDON_ACTION_FORBIDDEN','COMMODITY_SEARCH_RESULTS_UPDATED'})do app.try(events.RegisterEvent,events,event)end
-for _,event in ipairs({'ITEM_SEARCH_RESULTS_UPDATED','AUCTION_HOUSE_PURCHASE_COMPLETED'})do app.try(events.RegisterEvent,events,event)end
+for _,event in ipairs({'ITEM_SEARCH_RESULTS_UPDATED','AUCTION_HOUSE_PURCHASE_COMPLETED','SPELLS_CHANGED'})do app.try(events.RegisterEvent,events,event)end
 events:SetScript('OnEvent',function(_,event,arg,castGUID,spellID)
     app.shoppingEvent(event)
     if event=='COMMODITY_SEARCH_RESULTS_UPDATED'and app.saved then app.observeCommodityResults(arg)end
@@ -115,7 +117,7 @@ events:SetScript('OnEvent',function(_,event,arg,castGUID,spellID)
     if relevantCast and arg=='player'and (event=='UNIT_SPELLCAST_START'or event=='UNIT_SPELLCAST_CHANNEL_START'or event=='UNIT_SPELLCAST_SUCCEEDED')then
         app.craftQuietUntil=(app.try(GetTime)or 0)+.4
     end
-    if app.saved and relevantCast and event~='UI_ERROR_MESSAGE'and event~='GET_ITEM_INFO_RECEIVED'and event~='MERCHANT_UPDATE'and event~='ADDON_LOADED'then app.flowLog('event.'..event,{unit=type(arg)=='string'and arg or nil,item=type(arg)=='number'and arg or nil,spell=spellID})end
+    if app.saved and relevantCast and event~='UI_ERROR_MESSAGE'and event~='GET_ITEM_INFO_RECEIVED'and event~='MERCHANT_UPDATE'and event~='ADDON_LOADED'and event~='SPELLS_CHANGED'then app.flowLog('event.'..event,{unit=type(arg)=='string'and arg or nil,item=type(arg)=='number'and arg or nil,spell=spellID})end
     if (event=='ADDON_ACTION_BLOCKED'or event=='ADDON_ACTION_FORBIDDEN')and arg==app.identifier then
         app.flowLog('craft.client_blocked',{addon=arg,action=castGUID})
         app.craftBlocked={action=tostring(castGUID or '?')};app.clearNativeCraft();app.craftBatch=nil
@@ -143,11 +145,18 @@ events:SetScript('OnEvent',function(_,event,arg,castGUID,spellID)
         SLASH_CRAFTDEJA1='/cdj';SLASH_CRAFTDEJA2='/craftdeja';SLASH_CRAFTDEJA3='/edj';SlashCmdList.CRAFTDEJA=app.command
         if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage('|cffd8b966'..app.caption('boot',app.release)..'|r')end
     elseif not app.saved then return
+    elseif event=='SPELLS_CHANGED' and app.active and app.active.profile.id==164 then
+        local known=app.hasRecipeSpecialization(9787)
+        if known~=weaponsmithKnown then
+            weaponsmithKnown=known;app.invalidateRoute('specialization');app.requestMarketRefresh()
+        end
     elseif event=='PLAYER_LEVEL_UP'then
         app.levelUpValue=tonumber(arg)or app.levelUpValue;app.refresh(false);app.refreshNextStep(true)
     elseif event=='TRADE_SKILL_SHOW'then
         app.onProfessionOpened()
     elseif event=='NEW_RECIPE_LEARNED'then
+        local marker=app.mapTarget or app.character and app.character.mapTarget
+        if marker and marker.campingRecipeID==arg then app.clearGuideMarker('campingRecipeID')end
         app.noteStockRecipeLearned(arg)
         if open then schedule()else
             local r=app.active and app.active.recipes[arg]
@@ -187,8 +196,18 @@ events:SetScript('OnEvent',function(_,event,arg,castGUID,spellID)
             app.active.invalidated=true;app.refresh(false)
         end
     elseif event=='BAG_UPDATE_DELAYED'and app.shopping.open and not open then app.refresh(false)
-    elseif (event=='QUEST_ACCEPTED' or event=='QUEST_TURNED_IN' or event=='QUEST_REMOVED') and app.atCookingQuestCap() then
-        app.refreshNextStep(false)
+    elseif event=='QUEST_ACCEPTED' or event=='QUEST_TURNED_IN' or event=='QUEST_REMOVED' then
+        local id=(event=='QUEST_ACCEPTED' and castGUID)or arg
+        if app.isCampingLessonQuest(id)then
+            local marker=app.mapTarget or app.character and app.character.mapTarget
+            local quests=marker and app.campingLessons[marker.campingRecipeID]
+            if quests and quests[id]then app.clearGuideMarker('campingRecipeID')end
+            local details=app.detailsWindow
+            if details and details:IsShown() and details.recipe and (app.campingLessons[details.recipe.id]or {})[id]then
+                app.renderDetails(details.materials)
+            end
+            app.refreshNextStep(false)
+        elseif app.atCookingQuestCap()then app.refreshNextStep(false)end
     elseif event=='SKILL_LINES_CHANGED'and not open then app.refresh(false)
     elseif relevantCast and arg=='player'and (event=='UNIT_SPELLCAST_START'or event=='UNIT_SPELLCAST_CHANNEL_START'
         or event=='UNIT_SPELLCAST_FAILED'or event=='UNIT_SPELLCAST_INTERRUPTED')then

@@ -1,0 +1,112 @@
+import test, afterEach from 'wowlua:test'
+import * as mock from 'wowlua:mock'
+
+local function setup(profession)
+    local a=_G['CraftDeja'];local map=1458
+    local known={id=7752,profession=profession,learned=true,confirmed=true,colour='orange',skill=1,yellow=45,green=65,grey=85,points=1}
+    local remote={id=6413,profession=profession,learned=false,confirmed=true,colour='orange',skill=20,yellow=60,green=80,grey=100,points=1,scroll=5483}
+    local profile={id=profession,skill=20,cap=75}
+    local recipes={[known.id]=known,[remote.id]=remote}
+    local quotes={[known.id]={cost=14,inputs={{item=6303,amount=1,unit=14}}},[remote.id]={cost=2,inputs={{item=4862,amount=1,unit=2}}}}
+    local near={recipe=known,quote=quotes[known.id],chance=1,colour='orange'}
+    local far={recipe=remote,quote=quotes[remote.id],chance=1,colour='orange',needsLearning=true}
+    local snapshot={profile=profile,recipes=recipes,quotes=quotes}
+    local raw={profile=profile,current=near,stop=21,snapshot=snapshot,followup={level=20,candidate=far}}
+    local source={id=3881,npc=3881,map=1411,x=51.8,y=42.2,kind='vendor',side='Horde',recipeID=remote.id,name='Grimtak'}
+    local c={a=a,profile=profile,source=source,near=near,far=far,raw=raw,fee=50,fresh=true,stock={},opens=0}
+    mock.setField(a,'active',{profile=profile,recipes=recipes});mock.setField(a,'recipeTravelChoices',nil)
+    mock.setField(a,'decision',nil);mock.setField(a,'professionLoading',false);mock.setField(a,'unifiedView',nil)
+    mock.setField(a.options,'language','de');mock.setField(a.shopping,'goal','next');mock.setField(a.shopping,'open',false);mock.setField(a.shopping,'prices',{})
+    mock.stub(a,'craftRefreshBusy',function()return false end);mock.stub(a,'purchasePending',function()return false end)
+    mock.stub(a,'currentRouteOrder',function()return nil end)
+    mock.stub(a,'locationContext',function()return {map=map,x=.6,y=.4}end)
+    mock.stub(a,'canRecommend',function()return true end);mock.stub(a,'productionEnabled',function()return false end)
+    mock.stub(a,'recipeSourceTarget',function()return source end)
+    mock.stub(a,'accessInfo',function()return {item=5483}end)
+    mock.stub(a,'inventoryFor',function(id)return {bags=c.stock[id]or 0,total=c.stock[id]or 0}end)
+    mock.stub(a,'confirmedMail',function(id)return c.mail and c.mail[id]or 0 end)
+    mock.stub(a,'shoppingPricesCurrent',function()return c.fresh end)
+    mock.stub(a,'unitPrice',function(id)return id==6303 and 14 or id==4862 and 2 or nil end)
+    mock.stub(a,'vendorPrice',function(id)return c.materialVendor and id==6303 and 14 or nil end)
+    mock.stub(a,'nearestMerchant',function()return {npc=c.materialVendor}end)
+    mock.stub(a,'routeTransferable',function()return true end)
+    mock.stub(a,'observedRecipeVendorPrice',function()return c.fee end)
+    mock.stub(a,'showGuideMapTarget',function(target)assert(target==source);c.opens=c.opens+1;return true end)
+    mock.stub(a,'refresh',function()a.decision=a.planRecipeTravel(raw)end)
+    mock.stub(a,'refreshNextStep',function()end)
+    c.project=function()return a.planRecipeTravel(raw)end
+    return c
+end
+
+@afterEach
+local function clean()
+    local errors=mock.errors();assert(#errors==0,table.concat(errors,'\n'))
+end
+
+@test('Recipe travel: equal skill target, gross prices, inventory and mail')
+local function cost()
+    local c=setup(185);local d=c.project();local choice=d.travelChoice
+    assert(d.current==c.near and d.stop==45 and not d.followup)
+    assert(choice and choice.localCost==350 and choice.remoteCost==100 and choice.target==45)
+    c.stock[6303]=10;c.mail={[6303]=10};d=c.project()
+    assert(d.current==c.near and not d.travelChoice and d.travelDeferred==6413 and c.opens==0)
+    c.stock[6303]=0;c.mail=nil;c.fresh=false;assert(not c.project().travelChoice)
+    c.fresh=true;c.fee=nil;assert(not c.project().travelChoice)
+end
+
+@test('Recipe travel: 15 percent auction limit, shared vendor and mandatory source')
+local function sources()
+    local c=setup(202);local a=c.a;c.fee=100;a.shopping.prices[5483]=115
+    a.decision=c.project();assert(a.decision.travelAuction.limit==115 and a.recipeLearningTask(c.far.recipe).travelLimit==115)
+    a.shopping.prices[5483]=116;assert(c.project().travelChoice and not c.project().travelAuction)
+    c.materialVendor=c.source.npc;assert(c.project()==c.raw)
+    c.materialVendor=nil;c.raw.current=c.far;c.raw.snapshot.quotes[7752]=nil;mock.stub(a,'selectionAt',function()return nil end)
+    a.decision=c.project();assert(a.decision.travelRequired==6413 and a.recipeLearningTask(c.far.recipe).sourceTarget==c.source)
+end
+
+@test('Recipe travel: local choice holds until target and explicit travel marks exactly once')
+local function choices()
+    local c=setup(164);local a=c.a
+    a.decision=c.project();assert(a.chooseRecipeTravel(a.decision.travelChoice,false));assert(c.opens==0 and a.decision.travelDeferred==6413)
+    c.profile.skill=30;a.refresh(false);assert(a.decision.current.recipe==c.near.recipe and a.decision.stop==45 and not a.decision.travelChoice)
+    c.profile.skill=45;a.refresh(false);assert(not next(a.recipeTravelChoices))
+    c.profile.skill=20;a.refresh(false);assert(a.chooseRecipeTravel(a.decision.travelChoice,true));assert(c.opens==1)
+    assert(a.recipeLearningTask(c.far.recipe).manualRecipeTravel and a.decision.current.recipe==c.far.recipe)
+    a.refresh(false);assert(c.opens==1 and not a.decision.travelChoice)
+end
+
+@test('Recipe travel: brass comparison popup plays once and never opens a map before clicking')
+local function popup()
+    local c=setup(185);local a=c.a;local guide=CreateFrame('Frame',nil,UIParent);guide:Show()
+    a.decision=c.project();a.updateRecipeTravelPopup(guide,{kind='ah'})
+    local p=a.recipeTravelWindow
+    assert(p:IsShown() and p.near.action.workshopPulses==1 and c.opens==0)
+    assert(p.near.cost:GetText():find('3',1,true) and p.far.cost:GetText():find('2',1,true))
+    a.updateRecipeTravelPopup(guide,{kind='ah'});assert(p.near.action.workshopPulses==1)
+    mock.click(p.far.action);assert(not p:IsShown() and c.opens==1)
+    a.updateRecipeTravelPopup(guide,{kind='learn'});assert(not p:IsShown() and c.opens==1)
+end
+
+@test('Recipe travel: advanced route shares the comparison and respects its nearer goal')
+local function advanced()
+    local c=setup(333);local a=c.a
+    local order={id='level-route',target=30,active=true,owner=a.characterKey,profession=333}
+    mock.stub(a,'currentRouteOrder',function()return order end)
+    local d=c.project();assert(d.travelOverride and d.stop==30 and d.travelChoice and d.travelChoice.target==30)
+    assert(d.travelChoice.localCost==140 and d.travelChoice.remoteCost==70)
+    a.decision=d;assert(a.chooseRecipeTravel(d.travelChoice,false));c.raw.routeOrder=order.id
+    c.profile.skill=21;assert(c.project().travelDeferred==6413 and not c.project().travelChoice)
+    c.profile.skill=30;assert(not c.project().travelChoice)
+end
+
+@test('Recipe travel: compact German popup preview')
+local function preview()
+    local c=setup(185);local a=c.a;local guide=CreateFrame('Frame',nil,UIParent);guide:Show()
+    mock.setField(a.options,'scale',.65)
+    c.near.recipe.liveName='Glitschhautmakrele';c.far.recipe.liveName='Skorpid Surprise'
+    a.decision=c.project();a.updateRecipeTravelPopup(guide,{kind='ah'})
+    local p=a.recipeTravelWindow
+    assert(p:IsShown() and p.near.action:IsVisible() and p.far.action:IsVisible())
+    assert(p.near.recipe:GetStringHeight()<=p.near.recipe:GetHeight() and p.far.recipe:GetStringHeight()<=p.far.recipe:GetHeight())
+    assert(p.near.icon:GetTexture() and p.far.icon:GetTexture())
+end

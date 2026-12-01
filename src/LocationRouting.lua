@@ -39,6 +39,14 @@ function app.locationScore(row,c)
     end
     return 3,0
 end
+function app.requiresRecipeDetour(row,c)
+    if not c.map or not row or not app.validLocation(row)then return false end
+    local rank,distance=app.locationScore(row,c)
+    -- Across maps without comparable world coordinates, assume a separate
+    -- journey. Close world coordinates allow neighbouring city/zone doors.
+    if rank==0 then return distance>1600^2 end
+    return row.map~=c.map
+end
 function app.locationBefore(a,b,c)
     local ar,ad=app.locationScore(a,c);local br,bd=app.locationScore(b,c)
     if ar~=br then return ar<br end

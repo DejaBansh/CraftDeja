@@ -1,8 +1,20 @@
 # CraftDeja — aktueller Projektstand
 
+**Priorität 1: Lehrerbestand und Zielwahl.** Der Arbeitsstand importiert 143 Berufs-NPCs und 2.825 Angebote aus 17 Forever-Builds. Der Guidesprung nach Orgrimmar entfällt beim passenden lokalen Angebot von Eunice Burch. Dasselbe Verfahren gilt für weitere Lehrer und Rangangebote über alle zwölf importierten Berufe. Der Abdeckungsbericht führt offene Lehrer- und Fraktionszuordnungen. Live-Abnahme und Lückenabgleich laufen unter DATA-TRAINER-P1. [Quellenprüfung](DATA_SOURCES.md#forever-trainer-database-source-audit-2026-12-01) · [Abdeckung](docs/evidence/forever-trainer-coverage.json)
+
+Der kompakte Guide nennt den Grund für die Abschnittsgrenze, etwa Rezeptwechsel, Lernstopp oder Berufsrang. Bei gelben und grünen Rezepten trennt er die geschätzte Einkaufsmenge von der vorbereiteten Herstellserie. Der Kochstellen-Hinweis blendet das gesamte Fenster mit einem einmaligen Sprite-Lauf ein. [Testnachweise](TEST_RESULTS.md)
+
+Optionale Reisen für neue Rezepte werden berufsübergreifend mit dem gelernten Weg bis zum selben Skillziel verglichen. Das Messing-Popup zeigt den Geldabfluss vor Verkauf, den Reiseort und die geschätzte Ersparnis. Ohne belegte Ersparnis läuft der gelernte Weg weiter. Die Wahl bleibt während der Spielsitzung bis zum geprüften Abschnittsziel aktiv. [Testnachweise](TEST_RESULTS.md)
+
+Der kompakte Guide folgt dem zuletzt eingelesenen eigenen Beruf auch beim Gang zum AH. Eine gespeicherte Route für einen anderen Beruf desselben Charakters übernimmt erst beim Zurückwechseln. Der Kochstellen-Hinweis nennt das Lagerfeuerrezept im Kochkunstfenster. [Testnachweise](TEST_RESULTS.md)
+
+Lokaler Stationsabgleich: 64 aktive Kartenpunkte für Ambosse und Schmieden in allen sechs Fraktionshauptstädten und acht weiteren Orten. Der Guide vergleicht passende Punkte auf der aktuellen Ebene und öffnet den Ausschnitt per Klick. Bei gewöhnlichen Kochstellen und Lagerfeuern erscheint ein Popup. Der Spieler wählt das Feuer und der Client entscheidet über die Rezeptbereitschaft. [Stationsquellen und Lücken](DATA_SOURCES.md#city-and-town-station-references-2026-11-30)
+
+Der lokale Arbeitsstand hat für alle 466 Lehrrezepte des geprüften Katalog-Ausschnitts mindestens einen Kartenstandort. Waffenschmiedrezepte setzen für Lernvorschläge die gelernte Spezialisierung voraus. Die Rezeptdetails für Verbandtasche, Leitstein und Materialbot zeigen die passende Camping-101-Abgabe bei aktiver Quest oder einen verfügbaren Referenzweg zum Lernen. [Quellen und Prüfumfang](DATA_SOURCES.md#weaponsmithing-and-camping-101-follow-up)
+
 **3.9.2** wurde als stabiler Forever-Release auf Basis von `d6439cab` hochgeladen. Die API hat Datei 9933249 angenommen und der CDN-Download stimmt mit dem hochgeladenen ZIP überein. Die Anzeige auf der öffentlichen Dateiseite ist noch offen. Die Hauptbeschreibung liegt separat zur Übernahme in der Author Console bereit. [Workflow](https://github.com/DejaBansh/CraftDeja/actions/runs/46458136476)
 
-In Forever ist seit 30.11.2026 der lokale Testbuild `d0b1208f` auf Basis `v3.9.1` installiert. Die 93 installierten Dateien und die vollständige Sicherung des vorherigen Builds `1d0734e5` sind per SHA256 geprüft. [Installationsbericht](reports/install/roadmap5-20261130-153510-4043f5/INSTALLATION.json)
+In Forever ist seit 01.12.2026 der lokale Lehrer-Testbuild `26b66908` auf Basis von `138205e` installiert. Alle 93 installierten Dateien stimmen per SHA-256 mit dem Paket überein. Das vollständige Backup enthält die vorherige Fassung `8f468145`. Der Abschlussbericht wurde nach einem hängenden Installationsprozess unabhängig erstellt. [Installationsnachweis](reports/install/forever-trainer-20261201-043824/VERIFY.json)
 
 Bei der erweiterten Zielbestandssuche prüft CraftDeja Katalogzutaten je Item-ID einmal pro Aufbau. Änderungen im Suchfeld filtern die vorhandene Liste. Für Auctionators Kaufansicht prüft der Sekundentakt bei geöffnetem AH auf spät verfügbare Fenster.
 

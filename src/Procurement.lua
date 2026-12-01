@@ -128,6 +128,12 @@ function app.recipeBuyLimit(vendor,sameStop)
     -- If a reagent already requires this trip, only an actual saving beats it.
     return sameStop and math.ceil(vendor)-1 or math.floor(vendor*115/100)
 end
+function app.observedRecipeVendorPrice(item,npc)
+    local prices=app.character.recipeShopPrices and app.character.recipeShopPrices[npc]
+    local price=prices and prices[item]
+    local age=price and price.at and time()-price.at
+    if age and age>=0 and age<=604800 then return price.unit end
+end
 local function plannedVendors()
     local plans={}
     local d=app.decision
@@ -148,9 +154,10 @@ end
 local function rowsFor(needs)
     local rows,offers,stops={},openOffers(),plannedVendors()
     local faction=app.playerFaction()
+    local deferred=app.decision and app.decision.travelDeferred
     for id,need in pairs(needs)do
         local recipe=app.active.recipes[id]
-        if recipe and not recipe.learned and app.canRecommend(recipe) then
+        if recipe and id~=deferred and not recipe.learned and app.canRecommend(recipe) then
             local item=app.accessInfo(recipe).item or recipe.scroll
             local offer=item and offers[item]
             local scheduledPrice
@@ -159,24 +166,23 @@ local function rowsFor(needs)
                 for _,v in ipairs(app.sourceList(recipe))do
                     if v.kind=='vendor' and (v.side=='Both' or v.side==faction) then
                         source=true
-                        local price=app.character.recipeShopPrices and app.character.recipeShopPrices[v.id]
-                        price=price and price[item]
-                        local age=price and price.at and time()-price.at
-                        if age and age>=0 and age<=604800 and stops[v.id] then scheduledPrice=math.min(scheduledPrice or price.unit,price.unit) end
-                        if age and age>=0 and age<=604800 and (not vendor or price.unit<vendor or price.unit==vendor and stops[v.id]) then
-                            vendor=price.unit;sameStop=stops[v.id] or offer and offer.price==vendor
+                        local price=app.observedRecipeVendorPrice(item,v.id)
+                        if price and stops[v.id] then scheduledPrice=math.min(scheduledPrice or price,price) end
+                        if price and (not vendor or price<vendor or price==vendor and stops[v.id]) then
+                            vendor=price;sameStop=stops[v.id] or offer and offer.price==vendor
                         end
                     end
                 end
             end
             if scheduledPrice and not offer then vendor=scheduledPrice;sameStop=true end
             local auctionOnly=need.auctionOnly and not source and app.shopping.open and app.routeTransferable(item)
-            if auctionOnly or source and (not app.vendorPurchase.open or offer) then
+            if need.travelLimit then offer=nil end
+            if need.travelLimit or auctionOnly or source and (not app.vendorPurchase.open or offer) then
                 local stock,mail=itemStock(item)
                 if (stock==nil or stock==0) and mail==0 then
                     rows[#rows+1]={id=item,recipe=id,skill=need.skill,unknownStock=stock==nil,offer=offer,npc=offer and npcID(),common=need.best and need.votes>=2,current=need.current,
                         vendor=vendor,sameStop=sameStop,auctionOnly=auctionOnly,
-                        limit=auctionOnly and (app.try(GetMoney) or 0) or app.routeTransferable(item) and app.recipeBuyLimit(vendor,sameStop)}
+                        limit=need.travelLimit or auctionOnly and (app.try(GetMoney) or 0) or app.routeTransferable(item) and app.recipeBuyLimit(vendor,sameStop)}
                 end
             end
         end
@@ -307,7 +313,7 @@ local function click()
     end
     render()
 end
-function app.showProcurement(focused)
+function app.showProcurement(focused,travelLimit)
     if not ready() or busy() then return end
     if not panel then
         panel=app.createWindow('CraftDejaProcurement',450,285)
@@ -326,7 +332,7 @@ function app.showProcurement(focused)
     panel.prefix=nil;panel.needs=app.forecastRecipeNeeds({},app.decision and app.decision.current);panel:Show()
     if focused then
         panel.partial=false
-        panel.needs={[focused.id]={current=true,auctionOnly=true,skill=focused.skill or 0}}
+        panel.needs={[focused.id]={current=true,auctionOnly=true,skill=focused.skill or 0,travelLimit=travelLimit}}
         render();return
     end
     local o=app.currentRouteOrder()

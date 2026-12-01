@@ -260,6 +260,15 @@ function app.showDetails(recipe,materials,linkOnly)
         f.targetLabel=text(f,11,18,-200,145)
         f.target=CreateFrame('EditBox',nil,f,'InputBoxTemplate');f.target:SetSize(63,25);f.target:SetPoint('TOPLEFT',151,-193);f.target:SetAutoFocus(false);f.target:SetNumeric(true)
         f.calculate=button(f,231,-193,132,'',function()app.renderDetails(true)end)
+        f.campingSource=button(f,381,-193,256,'',function()
+            local task=app.recipeLearningTask(f.recipe)
+            if task.sourceTarget then
+                task.sourceTarget.recipeID=nil
+                task.sourceTarget.campingRecipeID=f.recipe.id
+                app.showGuideMapTarget(task.sourceTarget)
+            end
+        end)
+        f.campingSource:Hide()
         f.scroll=CreateFrame('ScrollFrame',nil,f,'UIPanelScrollFrameTemplate');f.scroll:SetPoint('TOPLEFT',18,-233);f.scroll:SetSize(617,390)
         f.child=CreateFrame('Frame',nil,f.scroll);f.child:SetSize(607,375);f.scroll:SetScrollChild(f.child)
         f.body=text(f.child,12,0,0,603)
@@ -283,6 +292,15 @@ function app.renderDetails(materials)
     end
     f.targetLabel:SetText(app.caption('target'));f.calculate:SetText(app.caption('calculate'))
     local lines={app.caption('source')..': '..app.origin(r),app.rangeText(r),app.caption('basis',app.caption(r.observed and 'observed'or (r.rangeVerified and 'verified'or 'reference')))}
+    f.campingSource:Hide()
+    if app.campingLessons[r.id] and not r.learned then
+        local task=app.recipeLearningTask(r)
+        lines[#lines+1]=task.body
+        if task.sourceTarget then
+            f.campingSource:SetText(app.caption(task.campingAction or 'recipe_source_map'))
+            f.campingSource:Show()
+        end
+    end
     lines[#lines+1]=app.accessLabel(r)
     local allowed,reason=app.canRecommend(r)
     if not allowed then lines[#lines+1]=app.caption(reason)end

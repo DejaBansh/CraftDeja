@@ -22,7 +22,9 @@ Skill and inventory events update the guide. `Run.refresh` takes a lightweight p
 
 ### Limits and planned improvements
 
-The economic ranking now deducts confirmed minimum vendor sell value if the output is sold. It does not deduct AH resale proceeds. Beta.13 additionally gates unlearned candidates with observed/quoted one-time recipe costs against a bounded route of known alternatives; unknown costs are explicitly provisional. Travel, tools and profession-rank costs remain excluded. See [ACQUISITION_COSTS.md](ACQUISITION_COSTS.md). Requirement/rod tasks in the guide do not imply their acquisition costs are included in the score.
+The economic ranking deducts confirmed minimum vendor sell value if the output is sold. Unlearned candidates are compared against a bounded route of known alternatives with one-time recipe costs. Unknown costs are provisional. The guide also assesses optional recipe detours before routing a player. It compares expected attempts and cash still needed, including recipe fees, while deducting owned materials and confirmed mail. Both options use the same skill target. Revenue, travel time and tool/rank costs are outside this comparison. See [ACQUISITION_COSTS.md](ACQUISITION_COSTS.md).
+
+A detour generally means another map or a long separation on comparable world coordinates. A shared materials stop avoids a separate detour. The local option remains the default. A current auction quote within the existing recipe limit may avoid the detour. A physical trip suggested for cash savings requires the player's explicit choice. Missing price or stock evidence can leave the learned option in place without a prompt.
 
 This is a local cost-per-expected-point comparison with switch lookahead, not a demonstrated globally optimal full 1–300 route. Future work includes one-time learning/prerequisite costs, full-route comparisons and empirical validation of Forever skill probabilities. [Roadmap](../ROADMAP.md).
 

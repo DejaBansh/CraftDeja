@@ -4,6 +4,31 @@ app.words.de.guide_level_title='Berufsrang gesperrt'
 app.words.en.guide_level_title='Profession rank locked'
 app.words.de.guide_level_dismiss='Verstanden'
 app.words.en.guide_level_dismiss='Got it'
+app.words.de.guide_fire_title='Kochstelle benötigt'
+app.words.en.guide_fire_title='Cooking fire needed'
+app.words.de.guide_fire_hint='Hinweis anzeigen'
+app.words.en.guide_fire_hint='Show fire hint'
+
+local function showGuideAlert(popup,name,title,message)
+    if not popup then
+        popup=app.createWindow(name,400,175)
+        popup:SetFrameStrata('FULLSCREEN_DIALOG')
+        popup.message=app.createLabel(popup,15,22,-64,356,{1,.89,.68})
+        popup.dismiss=app.createButton(popup,22,-130,356,'',function()popup:Hide()end)
+        popup.dismiss:ClearAllPoints();popup.dismiss:SetPoint('BOTTOMLEFT',22,14)
+        if name=='CraftDejaFireAlert' then
+            popup:HookScript('OnShow',function(self)app.workshopAlertEntrance(self)end)
+        end
+    end
+    popup.title:SetText(app.caption(title))
+    popup.message:SetText(message)
+    popup.message:SetHeight(math.max(42,popup.message:GetStringHeight()+4))
+    popup:SetHeight(120+popup.message:GetHeight())
+    popup.dismiss:SetText(app.caption('guide_level_dismiss'))
+    if app.workshopFit then app.workshopFit(popup,popup:GetWidth(),popup:GetHeight(),app.options.scale)end
+    popup:Show()
+    return popup
+end
 
 function app.updateGuideLevelAlert(guide,task)
     local popup=app.guideLevelAlert
@@ -17,25 +42,28 @@ function app.updateGuideLevelAlert(guide,task)
         return
     end
     local trainer=task.trainer
-    local key=table.concat({app.characterKey or '',trainer and trainer.profession or '',trainer and trainer.fromCap or '',task.requiredLevel},':')
+    local key=table.concat({app.characterKey or '',task.profession or trainer and trainer.profession or '',task.rankCap or trainer and trainer.fromCap or '',task.requiredLevel},':')
     local isNew=guide.levelAlertKey~=key
     if not isNew and not (popup and popup:IsShown()) then return end
-    if not popup then
-        popup=app.createWindow('CraftDejaLevelAlert',400,175)
-        app.guideLevelAlert=popup
-        popup:SetFrameStrata('FULLSCREEN_DIALOG')
-        popup.message=app.createLabel(popup,15,22,-64,356,{1,.89,.68})
-        popup.dismiss=app.createButton(popup,22,-130,356,'',function()popup:Hide()end)
-        popup.dismiss:ClearAllPoints();popup.dismiss:SetPoint('BOTTOMLEFT',22,14)
-    end
     guide.levelAlertKey=key
-    popup.title:SetText(app.caption('guide_level_title'))
-    popup.message:SetText(task.body)
-    popup.message:SetHeight(math.max(42,popup.message:GetStringHeight()+4))
-    popup:SetHeight(120+popup.message:GetHeight())
-    popup.dismiss:SetText(app.caption('guide_level_dismiss'))
-    if app.workshopFit then app.workshopFit(popup,popup:GetWidth(),popup:GetHeight(),app.options.scale)end
-    popup:Show()
+    app.guideLevelAlert=showGuideAlert(popup,'CraftDejaLevelAlert','guide_level_title',task.body)
+end
+
+function app.updateGuideFireAlert(guide,task,reopen)
+    local popup=app.guideFireAlert
+    if task.kind~='cooking_fire'then
+        if task.kind~='scan' and task.kind~='loading'then guide.fireAlertKey=nil end
+        if popup then popup:Hide()end
+        return
+    end
+    if not guide:IsVisible() or app.unifiedView then
+        if popup then popup:Hide()end
+        return
+    end
+    local key=app.characterKey or ''
+    if not reopen and guide.fireAlertKey==key and not (popup and popup:IsShown())then return end
+    guide.fireAlertKey=key
+    app.guideFireAlert=showGuideAlert(popup,'CraftDejaFireAlert','guide_fire_title',task.body)
 end
 
 local critical={station=true,mail=true,vendor=true,bank=true,alt=true,learn=true,rank=true,craft_native=true,ah_confirm=true}
