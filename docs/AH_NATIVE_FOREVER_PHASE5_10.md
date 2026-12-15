@@ -5,7 +5,7 @@
 - Build bf93451acb8efd1f93575f3bcfa3d260e81a1013 auf feature/native-auction-house. Basis 5d89ee742b6ee62f7100eb0552164e40fa1c6a7e, Phase 5.9 f55e58d688a218553740ed9eb88b1601c9da86cc.
 - ZIP CraftDejaForeverAHPhaseFive-1.0.0-phase5.10.zip, SHA256 0255B159154788342476B8507B02F3036D719FF37E280A5518A4C768713DEB43. [Manifest mit 21 Quellblobs und 14 Dateien](evidence/forever-phase5-10.json).
 - Lokal liegen ZIP, Manifest, vollständiger Diff und HANDOVER.json unter reports/tests/forever-phase5-10/package. Dieser Ordner bleibt privat. Der vollständige Übergabecommit steht im lokalen HANDOVER.json.
-- Reproduktion aus dem zugeordneten Git-Stand im Repository-Stamm mit PowerShell 7 und Git. Auf dem separaten GitHub-Sicherungsbranch dessen eigenen Commit angeben. Der Builder verwendet die Git-Blobs. Die ZIP-Datei ist vom lokalen Pfad unabhängig.
+- Reproduktion aus dem zugeordneten Git-Stand im Repository-Stamm mit PowerShell 7 und Git. Auf dem separaten GitHub-Sicherungsbranch dessen eigenen Commit angeben. Ein erster frischer Windows-Klon erzeugte neun zusätzliche CR-Zeichen ausschließlich im eingebetteten Economy.lua-Text. Die lokale .gitattributes-Regel erzwingt deshalb LF für Build-Phase2.ps1. Sie ändert keine Paketdatei. Der Builder verwendet die Git-Blobs. Die ZIP-Datei ist vom lokalen Pfad unabhängig.
 
 ```powershell
 $d = 'tools/forever-ah-phase2'
@@ -105,7 +105,7 @@ Offen bleiben insbesondere reale Kategorienabdeckung, Varianten, Callbackzeiten,
 
 ## Git und Sicherung
 
-Der getrennte 4.x-Worktree stammt vom gemeinsamen Commit 374d3b20d80903b3668db7a6499f7a26e2ef76a3. Vor Arbeitsbeginn 182 eigene Commits und ein separater GitHub-Dokumentationscommit 7f6675cb65e11944462a1239f825d95ded9c4467 mit fünf Projektdateien. Ein direkter Fast-Forward war unmöglich. Die beschlossenen Planinhalte bleiben erhalten, die historische Installationssperre wird nur für diesen ausdrücklich freigegebenen isolierten Test ersetzt. Kein Merge, kein Force-Push. Der zusätzliche Sicherungsbranch codex/craftdeja-4x-phase510 soll die Quellblobs und freigabefähigen Belege ohne private Vorgeschichte enthalten. Das vollständige lokale Git-Bundle und die separat kopierten Arbeitsdateien bleiben privat. Veröffentlichung und Produktivpreisfreigabe sind ausgeschlossen.
+Der getrennte 4.x-Worktree stammt vom gemeinsamen Commit 374d3b20d80903b3668db7a6499f7a26e2ef76a3. Vor Arbeitsbeginn 182 eigene Commits und ein separater GitHub-Dokumentationscommit 7f6675cb65e11944462a1239f825d95ded9c4467 mit fünf Projektdateien. Ein direkter Fast-Forward war unmöglich. Die beschlossenen Planinhalte bleiben erhalten, die historische Installationssperre wird nur für diesen ausdrücklich freigegebenen isolierten Test ersetzt. Kein Merge, kein Force-Push. Der zusätzliche Sicherungsbranch codex/craftdeja-4x-phase510 enthält die Quellblobs und freigabefähigen Belege ohne private Vorgeschichte. Das vollständige lokale Git-Bundle und die separat kopierten Arbeitsdateien bleiben privat. Veröffentlichung und Produktivpreisfreigabe sind ausgeschlossen.
 
 ## Installation und Rückkehr
 

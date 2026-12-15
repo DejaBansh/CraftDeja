@@ -1,0 +1,2 @@
+# Keep the embedded Economy.lua template identical on Windows and LF checkouts.
+Build-Phase2.ps1 text eol=lf
