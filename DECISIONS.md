@@ -5,14 +5,16 @@ Die vollständige Entscheidungshistorie bleibt im [Archiv](docs/archive/2026-11-
 
 ## 15.12.2026 · Favoriten, Marktbeobachtung und Trends
 
-Tim hat die Erweiterung nach der Live-Abnahme der nativen Phase 5.9 beschlossen. Die Ausführung erfolgt in zwei zusammenhängenden Paketen gemäß [Roadmap](ROADMAP.md#native-forever-testlinie-beschlossene-folgeplanung-vom-15122026).
+**Produktpriorität.** Günstiges Berufsleveling ist der primäre Einstieg. Herstellung, Handel und Marktanalyse ergänzen den Skillpfad. Die [Roadmap](ROADMAP.md) legt die Reihenfolge fest.
+
+**Designentscheidung vom 15.12.2026.** CraftDeja erhält ein eigenständiges, professionelles Erscheinungsbild und später ein eigenes Logo. Die bisherige Goblin-Optik und Option D sind als Designvorgaben aufgehoben. Vorhandene Grafiken bleiben bis zum bewussten Austausch erhalten. Konkrete Gestaltung im Designbereich entwickeln, freigegebene Entscheidungen für die technische Umsetzung dokumentieren. Bestehende Funktionen erhalten, Darstellung modular von Berechnung und Transport trennen.
 
 - **Favoritenmodell:** Einzelgegenstände/Varianten, gespeicherte Kategorien auf jeder Ebene und eigene Gruppen. Eltern umfassen ihre Unterkategorien; gleiche Detailziele werden zusammengeführt. Tatsächliche Forever-Kategorien und DE/EN verwenden.
 - **Gemeinsame Infrastruktur:** Rezept- und beliebige Gegenstandsziele verwenden dieselbe native Queue mit dem bestehenden gemeinsamen Detailbudget. Filter und Darstellung lösen keine zusätzlichen AH-Sendungen aus.
 - **Beobachtung vor Bewertung:** Begrenzte qualifizierte Historie mit dem Favoritenpaket ergänzen, damit während weiterer Entwicklung echte Beobachtungstage entstehen. Markt, Variante, Preisbasis und Datenqualität bleiben getrennt. Unklare Preise erzeugen keinen numerischen Trendwert.
 - **Aussage der Daten:** Beobachtete Angebote belegen keine allgemeinen Verkäufe. Ein Preisanstieg allein genügt keiner Kaufempfehlung. Aktuelle Unterbewertung nur gegenüber einem nachvollziehbaren Vergleichsbereich anzeigen; fehlende Daten, Ausreißer und unbekannte Verkaufbarkeit bleiben sichtbar.
 - **Geltungsumfang:** Die Planungsfreigabe aktiviert keine Funktion im installierten Build. Produktive Preisfreigabe und automatische Käufe folgen daraus nicht.
-- **Nächster Astra-Auftrag:** Vollständige lokale Sicherung und normale GitHub-Synchronisierung des eindeutig zugeordneten Entwicklungsstands sind beauftragt. Den 4.x-/3.9-Quellenunterschied vor dem Push klären; bei Abweichung zuerst verlustfrei sichern. Keine erzwungene Überschreibung, eigenständige Zusammenführung oder Release-Veröffentlichung.
+- **Quellen.** Der gesicherte 4.x-Stand ist in [PROJECT_STATE.md](PROJECT_STATE.md) verankert. Vor jedem Auftrag development und die zugehörige technische Basis abgleichen. Keine eigenständige Zusammenführung oder Veröffentlichung.
 
 ## Bestehende technische Entscheidungen
 
@@ -89,7 +91,7 @@ Skillchancen bestimmen den erwarteten Einkauf. Zusätzliche Reserve und eine lä
 
 ## 21.11.2026 · Gestaltung der CurseForge-Projektseite
 
-Der Nutzer hat Option D gewählt. Für künftige Releases gilt der schnelle Einstieg mit drei Spielervorteilen und echtem Guide-Ausschnitt im Goblin-Werkstattstil. Das Titelbild trägt die genietete Messingeinfassung direkt im Bild. Dunkles Rauchglas, warme Messingkanten und dezentes grünes Licht ziehen sich durch die Seite. Die Texte bleiben auch ohne Bilder lesbar. [Designreferenz D](docs/assets/marketing/2026-11-21-curseforge/D/desktop.html)
+Die damalige [Designreferenz D](docs/assets/marketing/2026-11-21-curseforge/D/desktop.html) bleibt als historischer Beleg erhalten. Die Designentscheidung vom 15.12.2026 ersetzt die bisherige Stilvorgabe.
 
 ## 26.11.2026 · Synchroner Bankscan durch dirty-Debounce ersetzt und geschlossen geprüft
 

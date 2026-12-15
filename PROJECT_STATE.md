@@ -2,18 +2,14 @@
 
 ## Native Testlinie: Stand der Uebergabe am 15.12.2026
 
-Die folgende Angabe stammt aus Tims Phase-5.9-Übergabe; der lokale Quellstand und seine Installation wurden bei dieser Dokumentaktualisierung nicht eigenständig geprüft:
+**Phase 5.10 ist die funktionale Live-Referenz für den getesteten Ablauf auf Forever 1.60.1, Build 71427, Interface 16001.** Der [4.x-Quellstand](https://github.com/DejaBansh/CraftDeja/tree/09d5ccb55cfaceed93923b22f834fafa47538310) liegt getrennt von development. Build bf93451, lokale Übergabe 9f6edc2, GitHub-Sicherung 09d5ccb. Die 21 Eingaben stimmen mit dem [Manifest](https://github.com/DejaBansh/CraftDeja/blob/09d5ccb55cfaceed93923b22f834fafa47538310/docs/evidence/forever-phase5-10.json) überein. Die Historien bleiben getrennt.
 
-- Gemeldeter installierter Teststand: `1.0.0-phase5.9`, Forever 1.60.1 / Build 71427 / Interface 16001.
-- Gemeldeter Buildcommit: `f55e58d`; Übergabecommit: `5d89ee7`.
-- Gemeldeter Funktionsumfang: charakterbezogener bestätigter/verneinter/unbekannter Lernstand, gezielte Auswahl eines erlernten Rezepts, gemeinsame Commodity-/Einzelauktionsplanung sowie Berücksichtigung von Taschenbestand, Geld und Preisqualität.
-- Nächste Live-Abnahme: Lernprofil aus dem geöffneten eigenen Berufsfenster. Danach ein geeignetes Rezept mit echter Zutat auswählen und die positive Bestandsanrechnung in der Planung belegen.
-- Aktueller Haltepunkt: `/cdj-ahphasefive profile` und Screenshot; vor Auswertung keinen neuen AH-Scan starten.
-- Historie und produktive Preisverwendung sind im gemeldeten Teststand weiterhin deaktiviert. Die neue Roadmap nimmt deren kontrollierten Ausbau auf, behauptet aber keine bereits erfolgte Umsetzung.
+- 5.9 bestätigte für Alchemie das eigene Profil und den Taschenabzug bei Rezept 7183. In 5.10 drei gelernte Rezepte berechnet, eine Katalog-ID offen.
+- 5.10 live am 15.12.2026 laut privatem TXT-Export 144347-995 und Screenshots nach erneutem Login. Vollscan 284.787 Lose in 78,472 s, nach Antwort 21,663 s je 100.000. Persönlicher Lauf 6/6 in 9,140 s, vollständiger Rückbau. Silberblatt geteilt, Kupferbarren zusätzlich, sechs lokale Preisreihen gespeichert.
+- Beide Gruppen und Mehrfachzuordnung von Silberblatt erhalten. Nach Neustart je ein Beobachtungstag. Silberblatt 14 K Minimum, 21 K Median, 9.624 Stück, 34 Zeilen. Kupferbarren 198 K Minimum, 250 K Median, 9.654 Stück, 65 Zeilen. Detailwerte sind lokale Beobachtungen, Herkunft und Frische bleiben unbestätigt.
+- 21 bezahlbare Herstellungen bei 320 K laut Anzeige und Nachrechnung. Eingaben 5/21/22 in diesem Lauf nicht einzeln live protokolliert. Mehrtagesvergleich, Händlerkonditionen, Gebühren und Variantenabdeckung bleiben offen. [Offene Punkte](docs/OPEN_ITEMS.md).
 
-Beim erneuten GitHub-Abruf vor dieser Dokumentänderung zeigte `DejaBansh/CraftDeja`, Branch `development`, auf `374d3b20d80903b3668db7a6499f7a26e2ef76a3` (3.9.3-Dokumentationsstand). Die native Phase-5.9-Linie war in diesem Quellbaum nicht enthalten. Daraus folgt ein offener Herkunfts- und Synchronisierungsnachweis, kein Auftrag zum Rücksetzen des lokalen 4.x-Stands.
-
-Tim hat die [Folgeplanung und Sicherung durch Astra](ROADMAP.md#native-forever-testlinie-beschlossene-folgeplanung-vom-15122026) bestätigt. Die offenen Prüfpunkte stehen unter NATIVE-59-PROFILE, NATIVE-59-STOCK und NATIVE-SOURCE-SYNC in [docs/OPEN_ITEMS.md](docs/OPEN_ITEMS.md).
+Weiter mit [Phase 5.11](CONTINUE.md). Die folgende ältere Dokumentation beschreibt die damalige Gestaltung und Laufzeit. Für die künftige Marke gelten die [neuen Entscheidungen](DECISIONS.md).
 
 ## Bisheriger dokumentierter Stand der 3.9-Linie
 
@@ -63,7 +59,7 @@ Ausgaben je Item-ID zusammen. Rechts stehen Taschen, editierbares Ziel, Fehlmeng
 Das Werkstattpult ist im kompakten Guide über Zahnrad → Einstellungen → Werkstattpult erreichbar. Die Kopfzeile trägt ein Amboss-Siegel. Gehostete
 Optionen und Guide-Aktionen haben getrennte Sichtbarkeit. Die Forever-Abnahme ist offen.
 
-Option D ist für künftige CurseForge-Updates ausgewählt. Die Hauptbeschreibung samt Banner und Guide-Bild wurde am 21.11.2026 öffentlich geprüft. Die neue Summary ist in der Author Console gespeichert, ihre öffentliche Anzeige ist offen. [Prüfstand und Medienstatus](docs/assets/marketing/2026-11-21-curseforge/REVIEW.md).
+Option D war die damalige Auswahl und ist als Vorgabe abgelöst. Die Hauptbeschreibung samt Banner und Guide-Bild wurde am 21.11.2026 öffentlich geprüft. Die neue Summary ist in der Author Console gespeichert, ihre öffentliche Anzeige ist offen. [Prüfstand und Medienstatus](docs/assets/marketing/2026-11-21-curseforge/REVIEW.md).
 
 | Ebene | Historischer Prüfstand vom 23.–24.11.2026 |
 |---|---|
