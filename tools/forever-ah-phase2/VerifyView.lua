@@ -73,7 +73,7 @@ local function personalFlow(app,simulation,remember,check,destination)
         local f=ui("pick 1213540")
         assert(f.picker.text.text:find("Produktzuordnung",1,true))
         ui("pick 18451")
-        assert(f.picker.text.text:find("12662:no_listing",1,true),f.picker.text.text)
+        assert(f.picker.text.text:find("Kein Angebot",1,true),f.picker.text.text)
         cmd("personal")
         assert(m.sends==0 and m.register==0 and m.liveAlarms()==0)
         local history=CraftDejaForeverAHPhaseFiveTests
@@ -182,7 +182,7 @@ return function(sim,cmd,text,app,mode,previews,simulation,remember,check,destina
     local function run()
         if mode=="abort" then
             cmd("view")
-            assert(not view.snapshot and view.frame.empty.text:find("foreign") and calls==0)
+            assert(not view.snapshot and view.frame.empty.text:find("Andere AH") and calls==0)
             return
         end
         if mode=="pre" then
@@ -193,9 +193,9 @@ return function(sim,cmd,text,app,mode,previews,simulation,remember,check,destina
         end
         if mode=="partial" then
             cmd("view")
-            assert(view.frame.context.text:find("partial") and view.snapshot)
+            assert(view.frame.context.text:find("Teilergebnis") and view.snapshot)
             view.frame.filters[4]:click()
-            assert(view.frame.details.text:find("limit") and view.last.order.net==nil and view.last.order.cost==nil,
+            assert(view.frame.details.text:find("Ergebnisgrenze") and view.last.order.net==nil and view.last.order.cost==nil,
                 view.frame.details.text)
             return
         end
@@ -291,7 +291,7 @@ return function(sim,cmd,text,app,mode,previews,simulation,remember,check,destina
             assert(view.last.shopping.cost and not view.last.order.net and not view.last.order.cost)
             held[14342]=nil;event("BAG_UPDATE_DELAYED")
             assert(not view.last.shopping.cost and view.last.shopping.lines[14342].need==nil)
-            f.filters[4]:click();details("multi_price_unknown")
+            f.filters[4]:click();details("Kaufmenge je ID offen")
             assert(not view.last.order.net)
             f:Hide()
             assert(not next(f.events))
@@ -318,10 +318,10 @@ return function(sim,cmd,text,app,mode,previews,simulation,remember,check,destina
         f.minus:click()
         assert(view.count==1 and view.last.order.net==1388574)
         f.filters[4]:click()
-        details("multi_price_unknown")
+        details("Kaufmenge je ID offen")
         assert(view.selected.entry.output==21341 and not view.last.order.gross and view.last.order.cost==222108)
         f.input:SetText("3");f.apply:click()
-        details("multi_price_unknown")
+        details("Kaufmenge je ID offen")
         assert(view.last.order.purchaseLines[14256].quantity==36 and not view.last.order.net)
         f.filters[3]:click()
         assert(view.selected.entry.id==24901 and view.last.order.net==-721)

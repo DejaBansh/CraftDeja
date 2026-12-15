@@ -1,20 +1,24 @@
 # CraftDeja — geltende technische Entscheidungen
 
-**15.12.2026 · Phase 5.10.** Für diesen Test autorisierte isolierte accountweite Favoriten und begrenzte Beobachtungshistorie. Markt, Schlüssel, genaue Variante und Mengenbasis trennen. Keine Übersicht als Detail, keine Preisfreigabe. 35 UTC-Tage, 512 Reihen, keine zusätzlichen historischen Abrufe. Verbrauch in Fünftelkupfer, Zahlung in ganzen Kupfern. Aktuelles eigenes Lernprofil entscheidet. GitHub-Sicherung getrennt, kein Zusammenführen divergierender Linien. [Bericht](docs/AH_NATIVE_FOREVER_PHASE5_10.md)
+**5.11** · Darstellung in Guide und WatchView, Historie und Trendwerte in Trends, bestehende manuelle AH-Queue. Zwei Sitzungen bis zur belastbaren Abgrenzung von Altantworten. Lokale Detailbeobachtungen getrennt nach Markt, Vollkey, Variante und Preisbasis. Gleiche Tagesgewichtung, keine Auffüllung und keine Kaufempfehlung. Frühere Stilvorgaben sind aufgehoben.
+
+[1.0.0-phase5.11 · 15.12.2026 · Technischer Bericht](docs/AH_NATIVE_FOREVER_PHASE5_11.md) · [Bedienung und Rückkehr](docs/PHASE511_LIVE.md)
 
 Stand: 15.12.2026. Dauerhafte Gründe und Grenzen; aktuelle Ergebnisse stehen in TEST_RESULTS.md.
 Die vollständige Entscheidungshistorie bleibt im [Archiv](docs/archive/2026-11-17-handoff/DECISIONS.md).
 
 ## 15.12.2026 · Favoriten, Marktbeobachtung und Trends
 
-Tim hat die Erweiterung nach der Live-Abnahme der nativen Phase 5.9 beschlossen. Die Ausführung erfolgt in zwei zusammenhängenden Paketen gemäß [Roadmap](ROADMAP.md#native-forever-testlinie-beschlossene-folgeplanung-vom-15122026).
+**Produktpriorität.** Günstiges Berufsleveling ist der primäre Einstieg. Herstellung, Handel und Marktanalyse ergänzen den Skillpfad. Die [Roadmap](ROADMAP.md) legt die Reihenfolge fest.
+
+**Designentscheidung vom 15.12.2026.** CraftDeja erhält ein eigenständiges, professionelles Erscheinungsbild und später ein eigenes Logo. Die bisherige Goblin-Optik und Option D sind als Designvorgaben aufgehoben. Vorhandene Grafiken bleiben bis zum bewussten Austausch erhalten. Konkrete Gestaltung im Designbereich entwickeln, freigegebene Entscheidungen für die technische Umsetzung dokumentieren. Bestehende Funktionen erhalten, Darstellung modular von Berechnung und Transport trennen.
 
 - **Favoritenmodell:** Einzelgegenstände/Varianten, gespeicherte Kategorien auf jeder Ebene und eigene Gruppen. Eltern umfassen ihre Unterkategorien; gleiche Detailziele werden zusammengeführt. Tatsächliche Forever-Kategorien und DE/EN verwenden.
 - **Gemeinsame Infrastruktur:** Rezept- und beliebige Gegenstandsziele verwenden dieselbe native Queue mit dem bestehenden gemeinsamen Detailbudget. Filter und Darstellung lösen keine zusätzlichen AH-Sendungen aus.
 - **Beobachtung vor Bewertung:** Begrenzte qualifizierte Historie mit dem Favoritenpaket ergänzen, damit während weiterer Entwicklung echte Beobachtungstage entstehen. Markt, Variante, Preisbasis und Datenqualität bleiben getrennt. Unklare Preise erzeugen keinen numerischen Trendwert.
 - **Aussage der Daten:** Beobachtete Angebote belegen keine allgemeinen Verkäufe. Ein Preisanstieg allein genügt keiner Kaufempfehlung. Aktuelle Unterbewertung nur gegenüber einem nachvollziehbaren Vergleichsbereich anzeigen; fehlende Daten, Ausreißer und unbekannte Verkaufbarkeit bleiben sichtbar.
 - **Geltungsumfang:** Die Planungsfreigabe aktiviert keine Funktion im installierten Build. Produktive Preisfreigabe und automatische Käufe folgen daraus nicht.
-- **Nächster Astra-Auftrag:** Vollständige lokale Sicherung und normale GitHub-Synchronisierung des eindeutig zugeordneten Entwicklungsstands sind beauftragt. Den 4.x-/3.9-Quellenunterschied vor dem Push klären; bei Abweichung zuerst verlustfrei sichern. Keine erzwungene Überschreibung, eigenständige Zusammenführung oder Release-Veröffentlichung.
+- **Quellen.** Der gesicherte 4.x-Stand ist in [PROJECT_STATE.md](PROJECT_STATE.md) verankert. Vor jedem Auftrag development und die zugehörige technische Basis abgleichen. Keine eigenständige Zusammenführung oder Veröffentlichung.
 
 ## Bestehende technische Entscheidungen
 
@@ -91,8 +95,12 @@ Skillchancen bestimmen den erwarteten Einkauf. Zusätzliche Reserve und eine lä
 
 ## 21.11.2026 · Gestaltung der CurseForge-Projektseite
 
-Der Nutzer hat Option D gewählt. Für künftige Releases gilt der schnelle Einstieg mit drei Spielervorteilen und echtem Guide-Ausschnitt im Goblin-Werkstattstil. Das Titelbild trägt die genietete Messingeinfassung direkt im Bild. Dunkles Rauchglas, warme Messingkanten und dezentes grünes Licht ziehen sich durch die Seite. Die Texte bleiben auch ohne Bilder lesbar. [Designreferenz D](docs/assets/marketing/2026-11-21-curseforge/D/desktop.html)
+Die damalige [Designreferenz D](docs/assets/marketing/2026-11-21-curseforge/D/desktop.html) bleibt als historischer Beleg erhalten. Die Designentscheidung vom 15.12.2026 ersetzt die bisherige Stilvorgabe.
 
 ## 26.11.2026 · Synchroner Bankscan durch dirty-Debounce ersetzt und geschlossen geprüft
 
 Bei geöffneter Bank führt `BAG_UPDATE_DELAYED` und jedes andere Zustandsänderungsereignis nur noch `state.dirty = true`; kein Ereignis setzt das Debounce-Intervall zurück. Der eigentliche Scan läuft über den bestehenden 0,3-Sekunden-Debounce in `inventoryTick`. `BANKFRAME_CLOSED` und `PLAYER_LOGOUT` sind unmittelbare synchron geschaltete Pfade (`captureInventory` direkt), damit Bankbestände beim Schließen nicht veraltet oder verloren gehen; `BANKFRAME_OPENED` geht dagegen über das Debounce wie die übrigen Ereignisse. Der Debounce-Scan konsumiert die ausstehende Anfrage zu Beginn (`dirty = false`, `elapsed = 0`); ein während des Scans neu ausgelöster dirty bleibt erhalten, statt am Ende des Captures überschrieben zu werden. Keine Einschränkung von `state.tracked` und keine Veränderung anderer Performance-Bereiche. Regressionstests (InventoryDebounceSuite) decken Burst, Bank schließen mit und ohne API-Verfügbarkeit, Logout, Missed-Capture, Craft-Busy-Defer, voller Dispatch-Pfad, Bank-open-Pfad sowie Mixed-Event-Cadence und den Re-Dirty-Fall ab.
+
+## Historische Notiz des Sicherungsstands 5.10
+
+**15.12.2026 · Phase 5.10.** Für diesen Test autorisierte isolierte accountweite Favoriten und begrenzte Beobachtungshistorie. Markt, Schlüssel, genaue Variante und Mengenbasis trennen. Keine Übersicht als Detail, keine Preisfreigabe. 35 UTC-Tage, 512 Reihen, keine zusätzlichen historischen Abrufe. Verbrauch in Fünftelkupfer, Zahlung in ganzen Kupfern. Aktuelles eigenes Lernprofil entscheidet. GitHub-Sicherung getrennt, kein Zusammenführen divergierender Linien. [Bericht](docs/AH_NATIVE_FOREVER_PHASE5_10.md)

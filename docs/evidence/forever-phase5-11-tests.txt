@@ -1,0 +1,67 @@
+CraftDeja 1.0.0-phase5.11 | Isolated test add-on | Lua 5.1 Windows model, no 5.11 live run
+Source 08aefbf029453f17f13a512ff2008a878d517295
+ZIP 455178BEFBD90613AA383269BF0EDD3A85B754F9D84ED645CB590F0CF3794291
+WoWLua 0.13.14 camelot, 805 passed, 0 failed, 0 skipped in 331 player files, including NativeAHSuite
+The 5.11 changes do not enter the player package. Each model mode below includes shared baselines.
+Verify / Native AH candidate cases: 38
+recent / Native AH candidate cases: 43
+workflow / Native AH candidate cases: 40
+prior / Native AH candidate cases: 40
+prices / Native AH candidate cases: 41
+budget / Native AH candidate cases: 43
+pair / Native AH candidate cases: 50
+lots / Native AH candidate cases: 39
+limit / Native AH candidate cases: 44
+key / Native AH candidate cases: 39
+watch / Targeted watch verification complete
+native_ah_queue / 545 offline queue cases passed
+forever_ah_adapter / 165 offline Forever adapter cases passed
+offline_ah_profit / 14 passed, 0 failed (14 cases)
+offline_ah_orders / 15 passed, 0 failed (15 cases)
+native_ah_scan_plan / 6 offline scan planner scenarios passed
+7183	1	0	322	-282	21
+7183	4	0	1288	-1128	21
+7183	5	17	1610	-1410	21
+7183	17	95	5474	-4794	21
+7183	20	244	6440	-5640	21
+7183	21	288	6762	-5922	21
+7183	22	332	7084	-6204	21
+7183	100	5294	32200	-28200	21
+7183	27	586	8694	-7614	21
+ok 59 replay, original external tiers, learned catalogue, bag gaps and whole copper
+7183	1	0	307	-282	21
+7183	4	0	1238	-1138	21
+7183	5	17	1550	-1425	21
+7183	17	95	5294	-4869	21
+7183	20	246	6230	-5730	21
+7183	21	291	6542	-6017	21
+7183	22	336	6854	-6304	21
+7183	100	5154	31190	-28690	21
+7183	27	592	8414	-7739	21
+ok 510 replay, original external tiers, learned catalogue, bag gaps and whole copper
+ok markets, variants, same snapshot, unknown and 35 UTC days
+ok nested categories, shared groups, filters, fairness and residual budget
+ok watchscan: manual single send, cleanup, exact market, cached replay and no UI transport
+MODEL n=0 index+242927 probes=2.00 ms project=0.00 ms cached500=0.00 ms switch=0.00 ms heap=-0.0 KiB incl inputs
+MODEL n=5 index+242927 probes=10.00 ms project=0.00 ms cached500=0.00 ms switch=0.00 ms heap=134.7 KiB incl inputs
+MODEL n=100 index+242927 probes=11.00 ms project=1.00 ms cached500=0.00 ms switch=0.10 ms heap=254.9 KiB incl inputs
+MODEL n=1000 index+242927 probes=10.00 ms project=2.00 ms cached500=0.00 ms switch=2.70 ms heap=1310.1 KiB incl inputs
+MODEL n=8192 index+242927 probes=15.00 ms project=27.00 ms cached500=0.00 ms switch=24.00 ms heap=10708.3 KiB incl inputs
+MODEL full ring 512x35 heap 911.4 KiB text 1172778 bytes serialize 20.0 ms reload 8.0 ms
+MODEL 2048x35 total heap 7092.7 KiB delta 3639.5 KiB text 4693852 bytes reload 33.0 ms
+ok load model: unique item index, overlapping groups, filters, daily ring and reload
+MODEL migration 6 rows 0.000 ms heap delta 26.1 KiB incl temporary tables
+ok 5.10 private copy: six instruments, memberships, category, immutable original
+ok legacy unknown open, rollback on corruption, sparse daily OHLC, trends and scope
+ok 5.10 personal plan shares Silverleaf and adds Copper Bar, no archive promotion
+MODEL 200 home / watch switches 4.00 ms, 105 UI doubles
+ok event-driven profile, stale source, login metadata, category lifecycle and open view refresh
+7909/45/0/0 position=14 count=128 mode=full state=done sends=29 stored=29 peak=40
+7909/45/0/0 position=14 count=129 mode=full state=partial sends=29 stored=28 peak=40
+7909/45/0/0 position=14 count=129 mode=edges state=partial sends=29 stored=26 peak=40
+7909/45/0/0 position=14 count=129 mode=changed state=changed sends=14 stored=13 peak=40
+7909/45/0/0 position=14 count=153 mode=limit state=limit sends=14 stored=13 peak=40
+7909/45/0/0 position=14 count=153 mode=foreign state=foreign sends=14 stored=13 peak=40
+SIMULATED partial state=partial sends=29 listeners=0 timers=0 Rezeptabdeckung 8/11 berechnet | offen 3 | UNVOLLSTÄNDIG
+SIMULATED abort state=foreign sends=2 listeners=0 timers=0 Rezeptabdeckung 0/11 berechnet | offen 11 | UNVOLLSTÄNDIG
+PowerShell 5.1 exporter / 5.10 ordinal raw text equality, repeat deduplicated, 5.11 UI model with trend and OHLC output

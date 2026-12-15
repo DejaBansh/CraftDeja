@@ -15,7 +15,7 @@ $name = if ($Phase5) { 'CraftDejaForeverAHPhaseFive' } elseif ($Phase4) { 'Craft
 $source = "tools/forever-ah-phase2/$sourceName"
 $manual = $Activation -or $Phase3 -or $Phase4
 $reviewVersion = '1.0.0-review.4'
-$version = if ($Phase5) { '1.0.0-phase5.10' } elseif ($Phase4) { '1.0.0-phase4.3' } elseif ($Phase3) { '1.0.0-phase3.2' } elseif ($Activation) { '1.0.0-activation.4' } else { $reviewVersion }
+$version = if ($Phase5) { '1.0.0-phase5.11' } elseif ($Phase4) { '1.0.0-phase4.3' } elseif ($Phase3) { '1.0.0-phase3.2' } elseif ($Activation) { '1.0.0-activation.4' } else { $reviewVersion }
 $reviewCommit = '34633ccb0ef9b106bebfef1701e385866c1a7119'
 $reviewSHA256 = '32D1F4056FF6C17E3BBFE8CF2050E48F53382FBA737543EB3DB4B76FCFE96A07'
 $activationBlobs = @{
@@ -31,9 +31,11 @@ $phase3Blobs = @{
     'tools/ForeverAHAdapter.lua' = '4e617e1ea8bd768145580f038196292c86df9dfb'
 }
 $phase5Blobs = @{
+    'tools/forever-ah-phase2/Trends.lua' = '7be0cf0f830e232b9d86d22a1646104574fbb7af'
+    'tools/forever-ah-phase2/Guide.lua' = '431a1562c0c3a62265bc6b4fa5c3bc7aed9531ae'
     'tools/forever-ah-phase2/CraftDejaForeverAHPhaseTwo/CraftDejaForeverAHPhaseTwo.toc' = '948b367c410fe89d5d2cf68841cf303c6b36bdf0'
-    'tools/forever-ah-phase2/Watch.lua' = '98d4ebaea322e7b26ddd96d88667689d7b255681'
-    'tools/forever-ah-phase2/WatchView.lua' = 'b0f70ad16976cceeb6e6063c5b5494b5ab25d2e6'
+    'tools/forever-ah-phase2/Watch.lua' = '2f970c8054c808efac21099fb7aaced1bc27c85a'
+    'tools/forever-ah-phase2/WatchView.lua' = '8b3bcc3972dfc833bfab329b9ce667168d394abd'
     'tools/forever-ah-phase2/Market.lua' = '17f60f847b6e9ea17fe69d80c371b72cab977259'
     'tools/ForeverAHAdapter.lua' = '46d4fc1fb8b0b06d9b92f9059e137da05ecf6aee'
     'tools/forever-ah-phase2/ItemProbe.patch' = '44ce793604ef59d14ecee90c5d4d816f1bf30f6a'
@@ -47,10 +49,10 @@ $phase5Blobs = @{
     'tools/NativeAHQueue.lua' = '560041a19a20edcadaef5a0c0ea1a32c9aa43303'
     'tools/forever-ah-phase2/NativeAHPriceStore.lua' = '9018d681fa368443ed3774f810a77bb7c7366701'
     'tools/forever-ah-phase2/ForeverOutputs.lua' = '14aa9aa23cca008897643ffe88bcda1ffc504935'
-    'tools/forever-ah-phase2/Workshop.lua' = 'a128851cae3697ba6f69c3f5bd6d365de8ab92bd'
-    'tools/forever-ah-phase2/ProfitTest.lua' = '172e47d86f418f3af20758f8a632d41ff24677c8'
-    'tools/forever-ah-phase2/CraftDejaForeverAHPhaseTwo/Client.lua' = 'ff46ea1490b3393309dcdd34bc412ba06edc08dd'
-    'tools/forever-ah-phase2/CraftDejaForeverAHPhaseTwo/Diagnostic.lua' = '6eb5d4d4f901f021194e5a92dd790ff50ce1d67c'
+    'tools/forever-ah-phase2/Workshop.lua' = '850893326edf0ac8dd972edb8ecf5b54cc5cfad9'
+    'tools/forever-ah-phase2/ProfitTest.lua' = '8f47a6b1c97ba8e7c3708e102a2d753026eb6299'
+    'tools/forever-ah-phase2/CraftDejaForeverAHPhaseTwo/Client.lua' = '0d166746668b647a786b66975d485bda65a5a9e9'
+    'tools/forever-ah-phase2/CraftDejaForeverAHPhaseTwo/Diagnostic.lua' = '54b3b4cfbc358019948a55e4c02bf98228228798'
 }
 $phase4Blobs = @{
     'tools/forever-ah-phase2/Market.lua' = '9e10ca1bd337050587c1e95e933c900619d9a95f'
@@ -64,7 +66,7 @@ $inputs = @("$source/$sourceName.toc","$source/Client.lua","$source/Diagnostic.l
     'src/NativeAHProbe.lua','tools/NativeAHQueue.lua','tools/ForeverAHAdapter.lua')
 if ($Phase4) { $inputs += @('tools/OfflineAHPriceBook.lua','tools/forever-ah-phase2/NativeAHPriceStore.lua','tools/forever-ah-phase2/Market.lua') }
 if ($Phase5) {
-    $inputs += @('src/Data/VendorReagents.lua','src/Data/Names_de.lua','src/Data/Catalog.lua','tools/NativeAHScanPlan.lua','tools/OfflineAHProfit.lua','tools/forever-ah-phase2/ForeverOutputs.lua','tools/forever-ah-phase2/ProfitTest.lua','tools/forever-ah-phase2/Workshop.lua','tools/forever-ah-phase2/Watch.lua','tools/forever-ah-phase2/WatchView.lua','tools/forever-ah-phase2/ItemProbe.patch','tools/forever-ah-phase2/ItemAuctions.lua')
+    $inputs += @('src/Data/VendorReagents.lua','src/Data/Names_de.lua','src/Data/Catalog.lua','tools/NativeAHScanPlan.lua','tools/OfflineAHProfit.lua','tools/forever-ah-phase2/ForeverOutputs.lua','tools/forever-ah-phase2/ProfitTest.lua','tools/forever-ah-phase2/Workshop.lua','tools/forever-ah-phase2/Trends.lua','tools/forever-ah-phase2/Guide.lua','tools/forever-ah-phase2/Watch.lua','tools/forever-ah-phase2/WatchView.lua','tools/forever-ah-phase2/ItemProbe.patch','tools/forever-ah-phase2/ItemAuctions.lua')
 }
 $utf8 = New-Object Text.UTF8Encoding($false)
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -188,6 +190,8 @@ app.profit = (function()
 $profit
 end)()
 "@)
+                $files['Trends.lua'] = Read-Entry 'tools/forever-ah-phase2/Trends.lua'
+                $files['Guide.lua'] = Read-Entry 'tools/forever-ah-phase2/Guide.lua'
                 $files['Watch.lua'] = Read-Entry 'tools/forever-ah-phase2/Watch.lua'
                 $files['WatchView.lua'] = Read-Entry 'tools/forever-ah-phase2/WatchView.lua'
                 $files['Workshop.lua'] = Read-Entry 'tools/forever-ah-phase2/Workshop.lua'
@@ -227,7 +231,7 @@ end)()
             $client = $client.Replace('CraftDejaForeverAHPhaseFourPrices','CraftDejaForeverAHPhaseFivePrices').Replace('CDJFOREVERPHFOUR','CDJFOREVERPHFIVE').Replace('/cdj-ahphasefour','/cdj-ahphasefive').
                 Replace('price <ItemKey> | market','price <ItemKey> | market | profit [Kupfer Prozent] | cache | replicate 15 | hybrid all | hybrid items all')
             $toc = $toc.Replace('CraftDejaForeverAHPhaseFourPrices','CraftDejaForeverAHPhaseFivePrices, CraftDejaForeverAHPhaseFiveTests, CraftDejaForeverAHObservations').Replace('Phase 4','Phase 5').Replace('five profession materials','full profession catalogue').
-                Replace('Client.lua',"VendorReagents.lua$([char]10)Economy.lua$([char]10)ProfitTest.lua$([char]10)ItemAuctions.lua$([char]10)Watch.lua$([char]10)Workshop.lua$([char]10)WatchView.lua$([char]10)Client.lua")
+                Replace('Client.lua',"VendorReagents.lua$([char]10)Economy.lua$([char]10)ProfitTest.lua$([char]10)ItemAuctions.lua$([char]10)Trends.lua$([char]10)Watch.lua$([char]10)Guide.lua$([char]10)Workshop.lua$([char]10)WatchView.lua$([char]10)Client.lua")
         }
         $files['Client.lua'] = $utf8.GetBytes($client)
         $files["$name.toc"] = $utf8.GetBytes($toc)
@@ -276,7 +280,7 @@ end)()
             $manifest.normalScanMaxSends = 29
             $manifest.benchmarkLimitSeconds = 0
             $manifest.profilesSeconds = @(0.50)
-            $manifest.liveBaseline = '1.0.0-phase5.9'
+            $manifest.liveBaseline = '1.0.0-phase5.10'
         }
         $manifest.requiresExplicitLiveApproval = $true
     }

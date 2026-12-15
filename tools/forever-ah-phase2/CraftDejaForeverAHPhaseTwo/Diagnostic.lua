@@ -834,6 +834,12 @@ function addon.newPhaseTwoDiagnostic(host)
         stop(run)
         settle(run)
     end
+    -- Read counters only. No material snapshots or transport.
+    function diagnostic.counters()
+        local run=current or closed
+        if not run then return 0 end
+        return run.nativeSends,run.queue and run.queue.progress()
+    end
     function diagnostic.read(selectedID)
         local run=current or closed
         if not run then return {state=used and "locked" or "idle",nativeSends=0} end

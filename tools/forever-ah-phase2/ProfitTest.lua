@@ -73,13 +73,15 @@ local function profession(api)
     if not privatePage(api) then return end
     local frame=ProfessionsFrame or TradeSkillFrame
     if not frame or read(frame.IsShown,frame)~=true then return end
+    if api.IsDataSourceChanging and read(api.IsDataSourceChanging)~=false then return end
+    if api.IsTradeSkillReady and read(api.IsTradeSkillReady)~=true then return end
     local base=read(api.GetBaseProfessionInfo)
     if type(base)~="table" or not app.testCatalog[base.professionID] then return end
     if type(base.skillLevel)~="number" or base.skillLevel<=0 or read(api.IsTradeSkillDataSourceChanging)==true then return end
     return base.professionID,base.sourceCounter
 end
 
-function app.captureLearning()
+function app.captureLearning(origin,valid)
     local api=C_TradeSkillUI or {}
     local player=read(UnitGUID,"player")
     local skill,epoch=profession(api)
@@ -91,7 +93,7 @@ function app.captureLearning()
         source="GetFilteredRecipeIDs"
     end
     if type(list)~="table" or #list==0 then source="no_list" end
-    local page={skill=skill,at=GetServerTime(),source=source.."+GetRecipeInfo/Spellbook",
+    local page={skill=skill,at=GetServerTime(),source=(origin or "manual").."/"..source.."+GetRecipeInfo/Spellbook",
         values={},proof={},gaps={},yes=0,no=0,total=0,seen=0,book=0}
     local p=app.learningProfile() or {owner=player,build=select(2,GetBuildInfo()),pages={}}
     local catalog=app.testCatalog[skill]
@@ -116,12 +118,18 @@ function app.captureLearning()
         elseif listed[id] and exact and info.learned==false then
             page.values[id]=false
             page.no=page.no+1
+        elseif not listed[id] and p.pages[skill] and p.pages[skill].values[id]==true
+            and not (exact and info.learned==false) and (source=="GetFilteredRecipeIDs" or source=="no_list") then
+            page.proof[id]="session_positive"
+            page.values[id]=true
+            page.yes=page.yes+1
         else
             page.gaps[id]=not listed[id] and (source=="GetFilteredRecipeIDs" and "filtered_or_absent" or source=="no_list" and "list_unavailable" or "not_listed")
                 or type(info)~="table" and "no_info" or not exact and "recipe_id_mismatch" or "learned_unknown"
         end
     end
     local current,stamp=profession(api)
+    if valid and not valid() then return nil,"profile_changed" end
     if current~=skill or stamp~=epoch or player~=read(UnitGUID,"player") then
         profile=nil
         return nil,"profile_changed"

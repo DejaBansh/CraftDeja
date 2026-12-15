@@ -11,7 +11,7 @@ local function name(id)
         local ok,value=pcall(f,id)
         if ok and type(value)=="string" and value~="" then return value end
     end
-    return "#"..id
+    return L("Name ausstehend ","Name pending ").."#"..id
 end
 
 local View={}
@@ -27,6 +27,7 @@ end
 function View:finish(state,cleanup,ok)
     self.running=false
     self.state,self.cleanup=state,cleanup
+    if app.notify then pcall(app.notify) end
     if not ok or cleanup~="complete" or (state~="done" and state~="cached" and state~="partial") then
         self.snapshot=nil
     end
@@ -110,7 +111,7 @@ function View:read()
             return nil,text,L("Übersicht gespeichert. WoW regulär beenden und neu starten. Dann im selben AH den Hybridscan starten.",
                 "Overview saved. Exit WoW normally and restart. Run the hybrid scan in the same AH.")
         end
-        if self.state then return nil,text,self.state.." / "..self.cleanup..L(" · Keine Vorschau. Bericht sichern, kein Neustart."," · No preview. Save report and stop.") end
+        if self.state then return nil,text,app.reason(self.state).." / "..app.reason(self.cleanup)..L(" · Keine Vorschau. Bericht sichern, kein Neustart."," · No preview. Save report and stop.") end
         if not market then return nil,text,L("Markt offen. AH öffnen und Ansicht erneut aufrufen.","Market unknown. Open the AH and reopen the view.") end
         if age and age>=0 and age<=900 then
             return nil,text,L("2  ·  In frischer Sitzung bei leerer Kaufen-Ansicht","2  ·  In a fresh session with empty Buy tab").."\n/cdj-ahphasefive hybrid items all"
@@ -171,13 +172,17 @@ local function money(v)
     return ("%s%dg %02ds %02d%s"):format(v<0 and "-" or "",math.floor(n/10000),math.floor(n/100)%100,n%100,L("k","c"))
 end
 local function priceReason(reason)
+    local key=tostring(reason):match("^limit (%d+/%d+)$")
+    if key then return app.reason("limit").." "..key end
+    local id,cause=tostring(reason):match("^(%d+) (.+)$")
+    if id then return name(tonumber(id)).." · "..priceReason(cause) end
     if reason=="multi_price_unknown" then
-        return L("Kaufmenge je ID offen","Purchase units unknown").." (multi_price_unknown)"
+        return L("Kaufmenge je ID offen","Purchase units unknown")
     elseif reason=="insufficient_stock" then return L("Preistiefe reicht nicht","Insufficient depth")
     elseif reason=="missing_price" then return L("Preis fehlt","Missing price")
     elseif reason=="stale" then return L("Preis veraltet","Stale price")
     elseif reason=="no_verified_comparable" then return L("Kein vergleichbares Fremdangebot","No comparable external offer") end
-    return reason or "?"
+    return app.reason and app.reason(reason) or reason or "?"
 end
 local function base(d,now)
     if d.vendor then
@@ -250,8 +255,9 @@ end
 
 local function fifth(n)
     if n==nil then return "?" end
-    local v=money(math.floor(math.abs(n)/5))..(n%5==0 and "" or (" + "..(math.abs(n)%5).."/5 "..L("K","c")))
-    return n<0 and ("-("..v..")") or v
+    local v=money(math.floor(math.abs(n)/5))
+    if n%5~=0 then v=v:sub(1,-2)..L(",",".")..(math.abs(n)%5*2)..v:sub(-1) end
+    return n<0 and "-"..v or v
 end
 local function pct(n)return n and ("%.1f%%"):format(100*n) or "?" end
 local function crafts(n)
@@ -291,10 +297,10 @@ local function renderDetails(self,record,now)
     if record.product.reason or expired(record.product,now) then
         lines[#lines+1]=gold..priceReason(expired(record.product,now) and "stale" or record.product.reason).."|r"
     end
-    lines[#lines+1]=L("Wiederbeschaffung ","Replacement ")..money(order.cost)..L("    Netto ","    Net ")..
+    lines[#lines+1]=L("Wiederbeschaffung ","Replacement ")..money(order.cost)..L("    Gewinn daraus ","    Replacement profit ")..
         (order.net and (order.net>0 and green or red) or gold)..money(order.net).."|r"..
         (order.margin and ("  %.1f%%"):format(100*order.margin) or "")
-    lines[#lines+1]=L("Verbrauch ","Consumed ")..fifth(a.value5)..L(" · Netto "," · Net ")..
+    lines[#lines+1]=L("Verbrauchswert ","Consumption cost ")..fifth(a.value5)..L(" · Netto "," · Net ")..
         (a.net5 and (a.net5>0 and green or red) or gold)..fifth(a.net5).."|r"
     lines[#lines+1]=L("Marge ","Margin ")..pct(a.margin).." · ROI "..pct(a.roi)..L(" (nach Verbrauch)"," (on consumption)")
     lines[#lines+1]=L("Erlös ","Gross ")..money(order.gross)..L("    Gebühr ","    Fee ")..money(order.fee)
@@ -382,6 +388,7 @@ local function create(self)
     f:SetScript("OnDragStop",f.StopMovingOrSizing)
     local title=f.TitleText or label(f,16,5,724,"GameFontNormal")
     title:SetText(L("CraftDeja   ·   Rezeptvorschau   /   TEST","CraftDeja   ·   Recipe preview   /   TEST"))
+    if app.home then button(f,602,1,122,L("Übersicht","Home"),app.home) end
     if app.watch then button(f,730,1,112,L("Markt","Market"),function()app.watch.show()end) end
     f.header=label(f,18,35,837)
     f.context=label(f,18,55,837,"GameFontNormal")
@@ -499,7 +506,7 @@ local function explain(code)
         unready=L("Beruf noch nicht lesbar","Profession not ready"),
     }
     local key,extra=tostring(code):match("^(%S+)(.*)$")
-    return (messages[key] or key)..extra
+    return (messages[key] or app.reason(key))..extra:gsub("(%d+):([%w_]+)",function(id,v)return name(tonumber(id)).." · "..app.reason(v)end)
 end
 function View:coverage(p,stats,plan)
     local eligible=stats and stats.eligible or 0
@@ -515,6 +522,7 @@ end
 
 -- The picker is a local view. Its buttons never enter the transport path.
 function View:profile(p,status,preview)
+    self.picking,self.preview=true,preview
     if not self.frame then self.frame=create(self) end
     local f=self.frame
     f.body:Hide()
@@ -542,7 +550,7 @@ function View:profile(p,status,preview)
     local panel=f.picker
     panel.owner=p
     f:Show()
-    f.header:SetText(self.version.."   ·   "..(p and (p.owner.."  /  "..p.build) or "?").."   ·   "..L("Nur diese Sitzung","This session only"))
+    f.header:SetText(self.version.."   ·   "..(p and (p.build.."  /  "..L("Eigene Berufe","My professions")) or "?").."   ·   "..L("Nur diese Sitzung","This session only"))
     if not p or p.yes==0 then
         f.context:SetText(p and (p.no..L(" nicht erlernt · offen "," not learned · unknown ")..p.unknown) or L("Lernstand nicht erfasst","Profile not captured"))
         panel:Hide()
@@ -580,7 +588,7 @@ function View:profile(p,status,preview)
             local e=p.rows[(panel.page-1)*PAGE+i]
             b.id=e and e.id
             if e then
-                b:SetText((p.pick==e.id and "> " or "")..e.id.."  "..e.name)
+                b:SetText((p.pick==e.id and "> " or "")..e.name.. "  #"..e.id)
                 b:Show()
             else b:Hide() end
         end
@@ -589,8 +597,8 @@ function View:profile(p,status,preview)
         if e then
             local page=p.pages[e.skill]
             lines[1]=gold..e.name.."  #"..e.id.."|r"
-            lines[2]=e.skill.." · "..page.status.." · "..page.at
-            lines[3]=L("Erlernt laut ","Learned via ")..e.proof
+            lines[2]=e.skill.." · "..app.reason(page.status).." · "..date("%H:%M",page.at)
+            lines[3]=L("Erlernt laut ","Learned via ")..(e.proof=="GetRecipeInfo" and L("Berufsfenster","Profession window") or e.proof=="session_positive" and L("Sitzung","Session") or L("Zauberbuch","Spellbook"))
             local reason=e.reason or why or stats and stats.reason[e.id]
             lines[4]=gold..explain(reason).."|r"
             if e.output then lines[5]=L("Produkt ","Output ")..e.units.." × "..name(e.output).." #"..e.output end
@@ -603,22 +611,22 @@ function View:profile(p,status,preview)
             lines[2]=stats and (stats.eligible..L(" preislich prüfbar"," priceable")) or explain(why)
             for _,skill in ipairs(ids) do
                 local pg=p.pages[skill]
-                lines[#lines+1]=skill.." · "..pg.status.." · "..pg.at.." · "..pg.yes..L(" erlernt"," learned")
+                lines[#lines+1]=skill.." · "..app.reason(pg.status).." · "..date("%H:%M",pg.at).." · "..pg.yes..L(" erlernt"," learned")
             end
         end
         local page=e and p.pages[e.skill] or p.pages[ids[1]]
         if page and page.unknown>0 then
             local gaps={}
             for id,why in pairs(page.gaps) do
-                gaps[#gaps+1]="#"..id.." "..(why=="not_listed" and L("nicht gelistet","absent from list") or why)
+                gaps[#gaps+1]="#"..id.." "..app.reason(why)
                 if #gaps==2 then break end
             end
             lines[#lines+1]=L("Offen ","Unknown ")..table.concat(gaps,", ")..L(" · alle IDs im TXT"," · all IDs in TXT")
         end
         if status=="open_profession" or status=="no_confirmed" or status=="unready" then lines[#lines+1]=explain(status) end
         panel.text:SetText(table.concat(lines,"\n"))
-        panel.help:SetText(L("Ziel per Klick oder /cdj-ahphasefive pick <Spell-ID>. Nach Neustart Profil und Ziel erneut wählen.",
-            "Click or use /cdj-ahphasefive pick <spell ID>. Capture and select again after restart.").."\n"..
+        panel.help:SetText(L("Rezept anklicken, dann oben zur Übersicht. Nach Neustart Beruf erneut öffnen.",
+            "Click a recipe, then Home. Reopen your profession after restarting.").."\n"..
             (stats and L("Im leeren AH für den persönlichen Scan ","In empty AH for personal scan ").."/cdj-ahphasefive personal"
                 or L("Erst Marktübersicht nach Sperrfrist ","First get overview after cooldown ").."/cdj-ahphasefive replicate 15"))
     end
@@ -626,6 +634,7 @@ function View:profile(p,status,preview)
 end
 
 local function draw(self)
+    self.picking=false
     if self.frame.picker then self.frame.picker:Hide() end
     local f=self.frame
     local list,text,now=self:read()
@@ -635,7 +644,7 @@ local function draw(self)
         f.context:SetText(L("Nur Testdaten   ·   Nächster Schritt","Test data only   ·   Next step"))
         f.body:Hide()
         if self.state and self.cleanup=="complete" and not self.saved and not self.running then
-            now=(self.coverageText or "").."\n"..explain(self.state).." · "..self.cleanup
+            now=(self.coverageText or "").."\n"..explain(self.state).." · "..app.reason(self.cleanup)
         elseif not self.state and not self.running then
             now=now.."\n"..explain("open_profession")
         end
@@ -652,8 +661,8 @@ local function draw(self)
     local s=self.snapshot
     local selected,open=nil,0
     for _,r in ipairs(s.rows) do if category(r,now)==4 then open=open+1 end end
-    f.context:SetText(("AH %s · %s %s    /    %d %s · %d %s    /    %s"):format(self.state,
-        L("Rückbau","cleanup"),self.cleanup,#s.rows-open,L("berechnet","calculated"),open,L("offen","open"),
+    f.context:SetText(("AH %s · %s %s    /    %d %s · %d %s    /    %s"):format(app.reason(self.state),
+        L("Rückbau","cleanup"),app.reason(self.cleanup),#s.rows-open,L("berechnet","calculated"),open,L("offen","open"),
         L("Netto je Herstellung","Net per craft")).."   /   Filter  "..filters[self.filter])
     if self.coverageText then f.header:SetText(self.coverageText.." · "..s.computed..L(" berechnet"," calculated")) end
     for i,b in ipairs(f.filters) do

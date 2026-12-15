@@ -24,19 +24,22 @@ $last=$starts[-1]
 $latest=@($lines[$last..($lines.Count-1)])
 $first=$last
 if($starts.Count -gt 1 -and ($latest -cmatch '^Filter hybrid')){
-    $prev=$starts[-2]
-    $prior=$lines[$prev..($last-1)]
     $marker=@($latest -cmatch '^Basis.bersicht ')|Select-Object -First 1
-    if($marker -and $prior -cmatch ('^Markt.bersicht gespeichert \| nur Vorauswahl \| '+[regex]::Escape(($marker -split ' ',2)[1])+'$')){
-        $first=$prev
+    for($i=$starts.Count-2;$marker -and $i -ge 0;$i--){
+        $prior=$lines[$starts[$i]..($starts[$i+1]-1)]
+        if($prior -cmatch ('^Markt.bersicht gespeichert \| nur Vorauswahl \| '+[regex]::Escape(($marker -split ' ',2)[1])+'$')){
+            $first=$starts[$i]
+            break
+        }
     }
 }
 $summary=@('=== Letzter Test ===')
 foreach($idx in $starts){
     if($idx -lt $first){continue}
-    $end=if($idx -eq $last){$lines.Count-1}else{$last-1}
+    if($idx -ne $first -and $idx -ne $last){continue}
+    $end=if($idx -eq $last){$lines.Count-1}else{$starts[[array]::IndexOf($starts,$idx)+1]-1}
     $run=@($lines[$idx..$end])
-    $summary+=@($run -cmatch '^(OFFLINE-SIMULATION|START |Startkontext |Filter |ENDE |Rohpr.fung |Endstand |Replicate \| gelesen|Schl.ssel \||Blockzeit |Nach Antwort |FPS |Abschnitt |ID-Bilanz |Markt-IDs |Markt.bersicht gespeichert |Planzeiten |Vorauswahl |Katalog |Detailplan |Detailgrenze |TEILERGEBNIS |Detailbefunde |Handelsdaten |Einzelmarkt |Einzelplan |Abfragebudget |Abfragebilanz |Planentscheidungen |Vorschau |Taschenplan |Wirtschaft |Gebinde |Watch |Historie |Favoriten |Lernl.cke |Berufsfenster |Bedienung |Preisbezug |Einzelauktion |Lua-Heap |Details voll|Rezeptabdeckung |Profitzeit |Berichtsfehler |Planfehler |report.reason\s)' |ForEach-Object {'  '+$_})
+    $summary+=@($run -cmatch '^(OFFLINE-SIMULATION|START |Startkontext |Filter |ENDE |Rohpr.fung |Endstand |Replicate \| gelesen|Schl.ssel \||Blockzeit |Nach Antwort |FPS |Abschnitt |ID-Bilanz |Markt-IDs |Markt.bersicht gespeichert |Planzeiten |Vorauswahl |Katalog |Detailplan |Detailgrenze |TEILERGEBNIS |Detailbefunde |Handelsdaten |Einzelmarkt |Einzelplan |Abfragebudget |Abfragebilanz |Planentscheidungen |Vorschau |Taschenplan |Wirtschaft |Gebinde |Watch |Historie |Migration |Schema |OHLC\s|Trend\s|UI |Favoriten |Lernl.cke |Berufsfenster |Bedienung |Preisbezug |Einzelauktion |Lua-Heap |Details voll|Rezeptabdeckung |Profitzeit |Berichtsfehler |Planfehler |report.reason\s)' |ForEach-Object {'  '+$_})
     if(!($run -cmatch '^ENDE ')){$summary+='  Kein Abschlussbeleg'}
     $profit=$run -cmatch '^Treffer \d+/'
     if($profit){$summary+='  '+@($profit)[0]}

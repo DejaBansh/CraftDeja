@@ -1,73 +1,48 @@
 # CraftDeja — nächste Schritte
 
-**15.12.2026 · Phase 5.10.** Persönliche Wirtschaftlichkeit und Marktbeobachtung im separaten Testaddon installiert. Historie ausdrücklich nur lokal zum Testen. Als Nächstes praktische Abnahme und erst danach 5.11 mit 7/30-Tage-Bereichen, Ausreißern und erklärbaren Hinweisen. Kein automatischer Kauf, keine Absatzableitung. Die nachstehende ursprüngliche Beschlussfassung bleibt als historische Grundlage erhalten. [Bericht](docs/AH_NATIVE_FOREVER_PHASE5_10.md)
+**Fortschritt** · 5.10 im beobachteten Umfang live bestätigt. 5.11 entwickelt und isoliert installiert, Live-Abnahme offen. Danach 5.12 mit Schwerpunkt auf Berufsleveling und Datenbelegen. Die folgende Produktreihenfolge aus development ist verbindlich. Keine produktive Preisfreigabe.
+
+[1.0.0-phase5.11 · 15.12.2026 · Technischer Bericht](docs/AH_NATIVE_FOREVER_PHASE5_11.md) · [Bedienung und Rückkehr](docs/PHASE511_LIVE.md)
 
 Stand: 15.12.2026. Funktionsstand und Quellenzuordnung: [PROJECT_STATE.md](PROJECT_STATE.md).
 Priorisierte Planung; Abnahmekriterien und Belege: [docs/OPEN_ITEMS.md](docs/OPEN_ITEMS.md).
 
 ## Native Forever-Testlinie: beschlossene Folgeplanung vom 15.12.2026
 
-Tim hat Favoriten, Kategorien, Marktbeobachtung und spätere trendgestützte Kaufhinweise als Erweiterung angenommen. Die Umsetzung folgt auf die Live-Abnahme von Phase 5.9. Diese Planungsentscheidung ändert weder den installierten Teststand noch die aktuell deaktivierte Historie oder produktive Preisverwendung.
+**Oberstes Ziel von CraftDeja 4.x ist die möglichst günstige, komfortable Berufslevelung bis zur gewünschten Fertigkeitsstufe.** Der Einstieg bleibt der Beruf. Die drei ergänzenden Bereiche beantworten, was sich herzustellen lohnt, welche Einkäufe interessant sind und wie sich Preise und Angebot entwickeln. Alle vier nutzen vergleichbare Marktdaten, Rezeptwissen und Inventar. Berufsleveling muss ohne Handelsanalyse bedienbar sein.
 
-### Aktueller Haltepunkt: Phase 5.9
+CraftDeja erhält ein eigenständiges, professionelles Erscheinungsbild und später ein eigenes Logo. Die bisherige Goblin-Optik und Option D sind als Designvorgaben aufgehoben. Vorhandene Grafiken bleiben bis zum bewussten Austausch erhalten. Konkrete Gestaltung im Designbereich entwickeln, freigegebene Entscheidungen für die technische Umsetzung dokumentieren. Die Oberfläche soll skalierbar, gut lesbar, ressourcenschonend und für DE/EN ausgelegt sein.
 
-Der gemeldete lokale Stand und die noch offene GitHub-Zuordnung stehen in [PROJECT_STATE.md](PROJECT_STATE.md). Laut Übergabe ist `1.0.0-phase5.9` installiert; die positive Live-Prüfung des Lernprofils und der Bestandsanrechnung steht aus.
+### Verbindliche Reihenfolge für 4.x
 
-1. Im betreffenden Charakter den eigenen erlernten Beruf öffnen und die vollständige Rezeptliste abwarten.
-2. Einmal `/cdj-ahphasefive profile` ausführen und die Profilansicht als Screenshot sichern.
-3. Profil gemeinsam auswerten und ein geeignetes, bestätigt erlerntes Rezept mit tatsächlich vorhandener Zutat auswählen.
-4. Erst danach den gezielten weiteren Live-Test anhand der passenden Phase-5.9-Anleitung festlegen. Bis zur Profilauswertung keinen neuen AH-Scan starten.
-5. Positiven Taschenabzug an einer realen Planberechnung bestätigen; ein bloßer Bestandswert oder ausschließlich Nullbestände genügen dafür nicht.
+| Phase | Ergebnis und Abnahmeziel |
+|---|---|
+| 5.10 | Funktionale Live-Referenz für den getesteten persönlichen Ablauf. Zwei historische Reihen nach Neustart bestätigt. [Belege und Grenzen](PROJECT_STATE.md). |
+| **5.11** | Geführte Bedienung, verlässliche Aktualisierung, Historienausbau und Trendgrundlagen. [Arbeitsauftrag](CONTINUE.md). |
+| **5.12** | Berufs- und Rezeptdaten prüfen, native Preise zunächst diagnostisch mit dem bestehenden Skillplaner verbinden. Fertigkeitsgrenzen, Quellen, Lehrer, Händler, Spezialisierungen, Varianten und Lernlücken ausweisen. |
+| **5.13** | Gesamten Weg zur Zielstufe optimieren. Erwartete Kosten je Skillpunkt, Lerngebühren, Zwischenprodukte, Bestandsreserven, Gebinde, Preisstaffeln und Alternativen berücksichtigen. Nach Skillfortschritt und Bestandsänderungen neu planen. |
+| **5.14** | Beruf wählen, Bedarf planen, AH, Post, Händler, Lehrer und Herstellung durchgängig führen. Unnötige Wege überspringen, nach Unterbrechung fortsetzen, tatsächliche Kosten bilanzieren. Bank, optionale Bestände, Zielmengen, Gifte und „Nächster Schritt“ erhalten. |
+| 5.15 | Interaktive Marktcharts mit Linien, OHLC-Kerzen, Angebotsbalken, Zoom, Verschieben, Fadenkreuz, Vergleichslinien, Preisalarmen und kleinen Verläufen in Listen. TradingView als Funktionsreferenz. Zeiträume von 24 Stunden bis Gesamt nur bei ausreichender Auflösung. |
+| 5.16 | Handelsberater mit begründeten Kandidaten, Preisalarmen, Gebühren, Ausreißern, Angebotsrisiko und Vergleichsbereichen. |
+| 5.17 | Produktionsplanung für mehrere Rezepte, historische Materialkosten, Gewinnentwicklung, Direktverkauf versus Verarbeitung und Kostenchart für Skillpfade. Festen Referenzweg und täglich optimierten Weg unterscheiden. |
+| 5.18 | Gesamtintegration, Ressourcenmessungen, Langzeit- und Praxistests, Rückbau und vollständige Funktionsabdeckung. |
+| 6.0 | Eigene Markenidentität, neues Logo und finale professionelle Gesamtoberfläche. Veröffentlichung erfordert eigene Freigabe. |
 
-Offene Abnahmen: NATIVE-59-PROFILE und NATIVE-59-STOCK in [docs/OPEN_ITEMS.md](docs/OPEN_ITEMS.md).
+### Wirtschaftlichkeit und Skillplanung
 
-### Folgepaket A: Favoriten und Marktbeobachtung
+Standard ist der günstigste erwartete Gesamtweg. Ergänzend geringe Barausgaben, schnellster Weg, ausgewogen, gewinnorientiert, Selbstversorgung und Reichweite eines festen Budgets vergleichen. Skillchancen belegen oder Unsicherheit ausweisen. Verbrauchswert, Wiederbeschaffung und benötigtes Startkapital trennen. Bestände und Zwischenprodukte einmal zuweisen. Nur realisiertes Geld steht für Folgekäufe bereit. Händlererlöse, AH-Szenarien, Weiterverwendung und Eigenbedarf getrennt bewerten.
 
-Ein zusammenhängendes, nutzbares Entwicklungspaket nach der Phase-5.9-Abnahme:
+### Phase 5.11 im isolierten Testaddon
 
-- Einzelgegenstände und bei Bedarf genaue Varianten als Favoriten speichern; normale handelbare Gegenstände sind unabhängig von Rezepten auswählbar.
-- Die tatsächliche AH-Kategoriehierarchie des installierten Forever-Clients verwenden. Jede Ebene ist auswählbar und umfasst ihre Unterkategorien, beispielsweise Waffen, Einhandwaffen und Einhandäxte, soweit dies dem Clientbaum entspricht.
-- Gespeicherte Filter, zunächst insbesondere Qualität und Stufenbereich, sowie eigene benannte Gruppen aus Einzelgegenständen und Kategorien anbieten.
-- Favoriten standardmäßig kontoweit speichern; Marktbeobachtungen nach Markt und vergleichbarer Gegenstandsvariante trennen. Mehrfachzugehörigkeit führt nicht zu Doppelabfragen.
-- Die bestehende native Warteschlange wiederverwenden. Rezept- und Gegenstandsziele teilen sich höchstens 29 tatsächlich gesendete Detailabfragen; 0,50 Sekunden Zusatzpause und 128 Ergebniszeilen bleiben erhalten.
-- Breite Kategorien liefern Kandidaten. Geprüfte, zurückgestellte und ausgeschlossene Positionen sowie die tatsächliche Abdeckung sichtbar ausweisen.
-- Auswahl, Filter, Gruppen und Wiederöffnen erzeugen keine AH-Sendung. Keine zusätzlichen dauerhaften Hintergrundabfragen und keine verdeckte Folge von Scanbatches.
-- Im beauftragten Paket eine begrenzte Beobachtungshistorie ergänzen und prüfen. Qualifizierte Daten aus regulär vom Nutzer gestarteten Scans erfassen, während die spätere Trendbewertung noch entwickelt wird.
-- Zeitpunkt, Markt, Scanherkunft, bestätigte Vergleichsidentität, Preisbasis, Angebotsmenge und Datenqualität speichern. Unklare Preise, insbesondere `multi_price_unknown`, ergeben keinen numerischen Verlaufspunkt; fehlende Beobachtungen sind keine Nullpreise.
-- Kompakte Kennzahlen und Tagesaggregate mit begrenztem Speicher und begrenzter Bereinigungsarbeit nutzen. Vorhandene Daten erneut anzuzeigen erzeugt keine neue Beobachtung. Übersichtshinweise und bestätigte Detailpreise bleiben unterscheidbar.
-- DE/EN, übersichtliche Münzwerte, Datenalter und konkrete Gründe erhalten.
+- Beruf beim Öffnen des eigenen vollständigen Fensters erfassen. Persönliches Ziel, Vollscan, persönliche Details, Favoritenscan und Ergebnisse über Schaltflächen führen. Zustand, Sperrzeit soweit belegbar, Gründe und nächsten Schritt anzeigen. Bestehende Befehle erhalten. Gemeinsame Sitzung technisch prüfen, erforderlichen Neustart andernfalls ausdrücklich führen.
+- Namen, Icons, Kategorien und Planabschluss ereignisgesteuert aktualisieren. Suche per Name, Link und Tasche, Stern, Gruppen per Kontrollkästchen, hierarchische AH-Kategorien auf jeder Ebene, Filter und Preisgrenzen in Münzen. Keine zusätzlichen AH-Sendungen bei Bedienung.
+- Echte Historie, Gruppen, Favoriten, Lernprofile und Markttrennung bei Migration erhalten. Erste, höchste, niedrigste und letzte beobachtete Tagesminima samt Zeitbezug, Mengen, Medianen, Stichproben, Lücken und Herkunft erfassen. Unbekannte Altwerte offen lassen. Einzelmessungen für kurze Zeiträume und verdichtete Langzeitwerte unter gemessenem Speicherbudget prüfen.
+- 7/14/30 Tage mit Trend, Vergleichswert, Streuung, Angebotsänderung, Datenalter und Beobachtungstagen auswerten. Dünne Märkte, Ausreißer und fehlende Vergleichbarkeit kenntlich machen. Übersichten und geprüfte Details strikt unterscheiden. Testdaten isolieren. Keine Verkaufsaussage aus verschwundenen Losen.
+- Persönliche Rezepte zuerst, gemeinsame Ziele einmal. Höchstens 29 tatsächliche Detailabfragen, 0,50 s Zusatzpause und 128 Zeilen. Keine Hintergrundscans, automatischen Transaktionen oder produktive Preisfreigabe. Sicherung, Tests und Git-Übergabe gemäß [CONTINUE.md](CONTINUE.md).
 
-Abnahme: Favoriten und jede Kategorieebene lassen sich wiederherstellen und korrekt auflösen; identische Ziele werden dedupliziert; Budget und bisherige Preis-/Variantenprüfungen bleiben wirksam; UI-Bedienung erzeugt keine zusätzlichen Sendungen; Historie trennt Märkte, Varianten und Qualitätszustände und bleibt im Speicherrahmen. Modell- und Live-Belege getrennt ausweisen.
+## Frühere Planung der 3.9-Linie
 
-### Folgepaket B: Verläufe und begründete Kaufhinweise
-
-Während echte Beobachtungen entstehen, die Auswertung als nächstes zusammenhängendes Paket entwickeln:
-
-- Zunächst 7- und 30-Tage-Ansichten, beobachtete Preisbereiche, Angebotszahl, Streuung, Beobachtungstage, Lücken und Aktualität anzeigen.
-- Tagesbeobachtungen sinnvoll gewichten; viele Scans an einem Tag ersetzen keine Wochenhistorie.
-- Vergleichbare Einzelgegenstände bewerten. Kategorien zeigen ihre Mitglieder; ein durch wechselnde Zusammensetzung verzerrter Durchschnitt aller Waffen ist keine Preiszeitreihe eines Gegenstands.
-- Aktuelle, eindeutig geprüfte Angebote mit einem nachvollziehbaren historischen Vergleichsbereich vergleichen. Ein Aufwärtstrend allein genügt keiner Kaufempfehlung.
-- Hinweise begründen, beispielsweise „unter Vergleichsbereich“, „Aufwärtstrend beobachtet“ oder „zu wenig Vergleichsdaten“. Gebühren und bestehende Preisunsicherheiten in Szenariorechnungen berücksichtigen.
-- Angebotshistorie nicht als nachgewiesene Verkaufshistorie behandeln. Verschwundene Auktionen beweisen für sich genommen keinen Verkauf; Verkaufsgeschwindigkeit und künftiger Erlös bleiben ohne passende Belege unbekannt.
-- Vorläufige Einordnung nach etwa sieben unterschiedlichen Beobachtungstagen und längere Vergleiche nach zwei bis vier Wochen als zu prüfende Startregeln betrachten. Die tatsächliche Datenqualität entscheidet; seltene Gegenstände können länger unbewertbar bleiben.
-- Keine garantierten Gewinne, unbelegten Verkaufswahrscheinlichkeiten oder automatische Käufe ableiten.
-
-Abnahme: Datenlücken, veraltete Preise, einzelne Ausreißer, dünne Märkte, Variantenwechsel und widersprüchliche Preisbezüge führen zu nachvollziehbaren Einschränkungen. Simulierte Verläufe dienen der Funktionsprüfung; eine Live-Trendfreigabe benötigt geeignete echte Beobachtungen.
-
-### Nächster Astra-Auftrag: vollständig sichern und synchronisieren
-
-Der nächste fachliche Auftrag umfasst ausdrücklich die Sicherung und normale Synchronisierung des zugehörigen Entwicklungsstands. Für das zusammenhängende Paket wird Codex/Astra mit hoher Denkstufe empfohlen.
-
-1. Arbeitsordner, Repository, tatsächliche Fetch-/Push-Remotes, Branch, HEAD und offene Änderungen prüfen; den aktuellen GitHub-HEAD von `development` erneut abrufen.
-2. Die Herkunft der gemeldeten Phase-5.9-Commits `f55e58d` und `5d89ee7` sowie ihre Beziehung zum abrufbaren GitHub-Stand nachvollziehen. Den lokalen 4.x-Stand nicht durch den älteren 3.9-Stand ersetzen.
-3. Vor der Synchronisierung den vollständigen zugehörigen lokalen Entwicklungsstand einschließlich benötigter nicht versionierter Projektdateien wiederherstellbar sichern. Private Spielstände, Addonbackups und Zugangsdaten geschützt lokal bewahren.
-4. Quellcode, Tests, reproduzierbare Testdaten, aktuelle Projektdokumentation und geeignete Prüfnachweise gemeinsam versionieren. Große lokale Pakete und Backups gemäß Projektregeln erhalten; ihre Pfade und Prüfsummen im Übergabenachweis führen.
-5. `ROADMAP.md`, `PROJECT_STATE.md`, `DECISIONS.md`, `CONTINUE.md`, `TEST_RESULTS.md` und den Nachweisindex nach tatsächlichem Befund konsistent pflegen. Die jetzt beschlossene Planung übernehmen; Implementierung und Live-Abnahme nicht vorwegnehmen.
-6. Den eindeutig zugeordneten Entwicklungsstand committen und nach normalem Abgleich auf `development` pushen. Falls die Historien nicht direkt zusammenpassen, den vollständigen lokalen Stand zunächst über eine passende vorhandene oder zusätzliche Sicherungsreferenz bewahren und die Abweichung dokumentieren. Keine erzwungene Überschreibung oder eigenständige Zusammenführung verschiedener Entwicklungslinien.
-7. Nach dem Push den Remote erneut lesen: vollständigen Commit, Branch, relevante Dateiinhalte und Version prüfen. Lokale Sicherung, Commit, erfolgreicher Push und Remote-Prüfung einzeln ausweisen. Ein fehlgeschlagener Push bleibt ein offener Punkt.
-8. Diese Sicherungsfreigabe umfasst keine Release-Tags, CurseForge-Veröffentlichung, Zusammenführung nach `main`, eigenständige Live-Ausführung oder produktive Preisfreigabe.
-
-Der Quellenabgleich ist unter NATIVE-SOURCE-SYNC in [docs/OPEN_ITEMS.md](docs/OPEN_ITEMS.md) erfasst. Die nachfolgenden Planungen der 3.9-Linie bleiben als bestehender Projektkontext erhalten; sie ersetzen den aktuellen Haltepunkt der nativen Testlinie nicht.
+Die folgenden Altaufgaben bleiben zur Nachverfolgung erhalten. Für die Reihenfolge der 4.x-Arbeit gilt die Tabelle oben.
 
 ## Priorität 1 · Forever-Lehrerdaten und Navigation
 
@@ -133,3 +108,7 @@ Für die Bearbeitung: Sol · Mittel für Messungen und isolierte Änderungen, Ho
 Der Guide-Teststand ist lokal als Release-Profil zur Live-Abnahme installiert.
 Frühere Wünsche bleiben im [Archiv](docs/archive/2026-11-17-handoff/ROADMAP.md).
 Bei Wiederaufnahme mit Code abgleichen: alte Checkboxen können inzwischen teilweise erfüllt sein.
+
+## Historische Notiz des Sicherungsstands 5.10
+
+**15.12.2026 · Phase 5.10.** Persönliche Wirtschaftlichkeit und Marktbeobachtung im separaten Testaddon installiert. Historie ausdrücklich nur lokal zum Testen. Als Nächstes praktische Abnahme und erst danach 5.11 mit 7/30-Tage-Bereichen, Ausreißern und erklärbaren Hinweisen. Kein automatischer Kauf, keine Absatzableitung. Die nachstehende ursprüngliche Beschlussfassung bleibt als historische Grundlage erhalten. [Bericht](docs/AH_NATIVE_FOREVER_PHASE5_10.md)

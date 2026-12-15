@@ -1,5 +1,9 @@
 # CraftDeja — Testnachweise
 
+**5.11** · Basis 9f6edc22fdd0a95dc7df68b2134fa5384c6d01bb, Build 08aefbf029453f17f13a512ff2008a878d517295. [Eingabe-Blobs und Dateihashes](docs/evidence/forever-phase5-11.json), [Windows- und Modelltests](docs/evidence/forever-phase5-11-tests.txt). 805/805 inkl. NativeAHSuite, 545 Queue und 165 Adapter getrennt. 213 Preiszeilen im 5.10-Replay. Migration 6/6. Lokale Installation 16/16 Dateien auf 71427, 93 Spielerdateien unverändert. Keine Live-Ausführung von 5.11.
+
+[1.0.0-phase5.11 · 15.12.2026 · Technischer Bericht](docs/AH_NATIVE_FOREVER_PHASE5_11.md) · [Bedienung und Rückkehr](docs/PHASE511_LIVE.md)
+
 **15.12.2026 · 1.0.0-phase5.10.** Ausgang 5d89ee7, Build bf93451, SHA256 0255B159154788342476B8507B02F3036D719FF37E280A5518A4C768713DEB43. Windows 805/805 inkl. NativeAHSuite, Queue 545, Adapter 165. Am exakten ZIP zehn überlappende Regressionsläufe und 5.9-Preisreplay mit Markt- und Persistenztests. Installiert 14/14, 5.10 live offen. [Quellen](docs/evidence/forever-phase5-10.json) und [Prüfsummen](docs/evidence/forever-phase5-10-tests.txt). [Bericht](docs/AH_NATIVE_FOREVER_PHASE5_10.md)
 
 ## Stabiler Release 3.9.3 · 01.12.2026

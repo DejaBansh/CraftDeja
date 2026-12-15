@@ -1,12 +1,15 @@
 # CraftDeja — hier beginnen
 
-**15.12.2026 · Phase 5.10 isoliert installiert, Live-Abnahme offen.** Persönliches Live-Beispiel 5.9 bestätigt. Erst lokal /cdj-ahphasefive watch einrichten. Nach separater Freigabe Übersicht und eigener Beruf, dann personal und view. Keine Wiederholungsschleife. Getrennter Sicherungsbranch codex/craftdeja-4x-phase510 vorgesehen. development und die lokale 4.x-Linie divergieren. Kein Merge. [Bericht](docs/AH_NATIVE_FOREVER_PHASE5_10.md)
+**Nächster Schritt für Tim** · [Live-Anleitung](docs/PHASE511_LIVE.md). 5.10 ist für die beobachteten Kernfälle bestätigt. 5.11 ist isoliert installiert und offline geprüft. Vor der ersten Abfrage Archiv, Lernprofil und Gruppen prüfen. Zwei manuelle Sitzungen, anschließend TXT exportieren. Keine produktive Preisfreigabe. Danach 5.12 mit Quellenprüfung und diagnostischer Skillpfadanbindung.
 
-**15.12.2026 · Native Testlinie, Phase 5.9 und Folgeplanung.** Tim meldet `1.0.0-phase5.9` als installiert. Unmittelbar fortsetzen mit eigenem Berufsfenster, vollständig geladener Rezeptliste und `/cdj-ahphasefive profile`; Profilansicht sichern und gemeinsam auswerten. Vorher keinen AH-Scan beginnen. Ein positives Lernprofil und der reale Taschenabzug sind noch live zu belegen. [Quellenstatus](PROJECT_STATE.md#native-testlinie-stand-der-uebergabe-am-15122026) · [Offene Abnahmen](docs/OPEN_ITEMS.md)
+[1.0.0-phase5.11 · 15.12.2026 · Technischer Bericht](docs/AH_NATIVE_FOREVER_PHASE5_11.md) · [Bedienung und Rückkehr](docs/PHASE511_LIVE.md)
 
-**Beschlossene Folgeplanung:** Nach der Phase-5.9-Abnahme Favoriten, auswählbare AH-Kategorieebenen, eigene Gruppen und qualifizierte Beobachtungshistorie als gemeinsames Paket. Danach Verlauf und begründete Kaufhinweise bei geeigneter realer Datenbasis. Der aktuelle Stand schaltet dadurch noch keine Historie oder produktive Preise frei. [Verbindliche Roadmap und nächster Astra-Auftrag](ROADMAP.md#native-forever-testlinie-beschlossene-folgeplanung-vom-15122026)
+**15.12.2026 · Ausgangsauftrag für Phase 5.11, jetzt umgesetzt und im Live-Test zu prüfen.** [Roadmap](ROADMAP.md), [Entscheidungen](DECISIONS.md) und [offene Punkte](docs/OPEN_ITEMS.md) auf dem aktuellen development-HEAD lesen. Berufslevelung hat Vorrang. Die bisherige Stilvorgabe ist aufgehoben.
 
-**Sicherung beim nächsten Astra-Auftrag:** Lokalen 4.x-Quellstand, Tests, Dokumentation und Nachweise vollständig sichern, zugehörige Änderungen committen und die normale GitHub-Synchronisierung nach Herkunftsprüfung durchführen. Die gemeldeten Commits `f55e58d` / `5d89ee7` sind dem öffentlich abrufbaren Entwicklungsstand noch zuzuordnen. Remote-HEAD und Inhalte nach dem Push nachweisen; bei abweichenden Historien zuerst eine verlustfreie Sicherungsreferenz schaffen. Keine erzwungene Überschreibung, Veröffentlichung oder eigenständige Zusammenführung. Details und Nachweisumfang stehen in der Roadmap.
+1. Remote-HEAD, lokale Änderungen, Branch und Buildbasis prüfen. Die 4.x-Quellen liegen separat im [5.10-Sicherungsstand](https://github.com/DejaBansh/CraftDeja/tree/09d5ccb55cfaceed93923b22f834fafa47538310). Lokale Übergabe 9f6edc2 und Manifest vergleichen. Entwicklung der Testlinie dort bzw. auf dem verifizierten lokalen Nachfolger fortsetzen. Keine ältere Laufzeit über 4.x kopieren.
+2. Zusammenhängend die 5.11-Aufgaben der Roadmap implementieren. Bestehende Funktionen, Diagnoseexport, Abfragegrenzen und sichere Abbrüche erhalten. Datenmigration vorab auf Kopien samt Rückkehr zu 5.10 prüfen. Beobachtungen aus mehreren echten Tagen bleiben eine spätere Live-Abnahme.
+3. Gezielt die dokumentierten Fehler, Preisstaffeln, Mengen 1/5/21/22, Neustart, Gruppen, Tageswechsel, Lücken, Varianten, DE/EN und Last prüfen. Modell, Replay und Live trennen. Testpaket reproduzierbar bauen, Manifest und kurze Live-Anleitung liefern.
+4. Vor Änderungen lokal wiederherstellbar sichern. Private Berichte, Spielstände und Backups lokal halten. Zugehörige Quellen, Tests und Dokumentation auf eigenem 4.x-Folgebranch sichern und Remote-HEAD prüfen. Referenzbranch erhalten. Kein Force-Push, Merge oder Release. Installation und Livebetrieb nur im freigegebenen Umfang.
 
 ## Bisherige Übergaben der 3.9-Linie
 
@@ -112,3 +115,7 @@ WoWLua 0.13.14, 254.79 seconds.
 Report: reports/tests/20261126-065943-c236fd.zip.
 Live CPU verification and red baseline test remain open.
 No installation or publication.
+
+## Historische Notiz des Sicherungsstands 5.10
+
+**15.12.2026 · Phase 5.10 isoliert installiert, Live-Abnahme offen.** Persönliches Live-Beispiel 5.9 bestätigt. Erst lokal /cdj-ahphasefive watch einrichten. Nach separater Freigabe Übersicht und eigener Beruf, dann personal und view. Keine Wiederholungsschleife. Getrennter Sicherungsbranch codex/craftdeja-4x-phase510 vorgesehen. development und die lokale 4.x-Linie divergieren. Kein Merge. [Bericht](docs/AH_NATIVE_FOREVER_PHASE5_10.md)

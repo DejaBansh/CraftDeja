@@ -7,18 +7,8 @@ local function int(n,min)return type(n)=="number" and n>=min and n<=900719925474
 local function count(t)local n=0;for _ in pairs(t) do n=n+1 end;return n end
 local function validText(t)return type(t)=="string" and #t>0 and #t<=48 and not t:find("[|%c]") end
 local function version()return (select(2,GetBuildInfo())) end
-function W.store()
-    local t=CraftDejaForeverAHObservations
-    if t==nil then
-        t={schema=1,stars={},groups={},nextGroup=1,history={},profiles={},filter={}}
-        CraftDejaForeverAHObservations=t
-    end
-    if type(t)~="table" or t.schema~=1 or not int(t.nextGroup,1) then return end
-    for _,k in ipairs({"stars","groups","history","profiles","filter"}) do
-        if type(t[k])~="table" then return end
-    end
-    return t
-end
+local H=app.timeline
+W.store=H.store
 
 -- Prior pages can explain a missing profile but cannot grant learned status.
 function W.remember(p,page)
@@ -42,12 +32,13 @@ function W.prior()
                 and (not newest or newest.stamp<p.stamp) then newest=p end
         end
     end
-    if newest then return "Archiv / saved · "..#newest.ids.." · "..(GetServerTime()-newest.stamp).." s · "..newest.status end
+    if newest then return app.L("Archiv · zuletzt erlernt ","Saved · last learned ")..#newest.ids.." · "..(GetServerTime()-newest.stamp).." s · "..app.reason(newest.status) end
 end
 
 -- Filter paths, never translated names or sorted positions. Parent filters
 -- include all descendants in Camelot, including explicitly forwarded filters.
 local tree,lookup,source
+function W.invalidate()source=nil end
 function W.categories()
     if source and source==AuctionCategories and #tree>0 then return tree,lookup end
     tree,lookup,source={},{},AuctionCategories
@@ -108,6 +99,14 @@ function W.filter(q,lo,hi,trade,ceiling)
     changed(t)
     return true
 end
+function W.member(key,id)
+    local t=W.store()
+    local f=t and t.stars[key]
+    if not f or not t.groups[id] then return end
+    f.groups[id]=not f.groups[id] or nil
+    changed(t)
+    return true
+end
 local function linkKey(link)
     if type(link)~="string" then return end
     local v=link:match("|H(item:[^|]+)|h") or link:match("^(item:[^|]+)$")
@@ -120,7 +119,7 @@ function W.star(value,maxPrice)
     if type(value)=="table" and (value.collision or not value.signature or value.signature=="") then return end
     if type(value)=="table" and value.signature and not value.collision and value.signature~="" then
         key=value.id
-        f={category=key,signature=value.signature}
+        f={category=key,signature=value.signature,label=value.name,locale=GetLocale and GetLocale()}
     else
         local link=linkKey(value)
         local full=type(value)=="string" and #value<=64 and value:match("^%d+/%d+/%d+/%d+$")
@@ -162,6 +161,7 @@ function W.attach(r)
         else
             local cat=cats[key]
             if cat and not cat.collision and f.signature==cat.signature then
+                f.label,f.locale=cat.name,GetLocale and GetLocale()
                 for _,v in pairs(cat.filters) do
                     local index=byClass[v[1]] or {}
                     byClass[v[1]]=index
@@ -218,112 +218,26 @@ function W.attach(r)
         end
     end
 end
--- One bounded account ring. A slot identifies one exact market instrument.
--- Each UTC day retains its last comparable snapshot, range and sample count.
-local DAYS,CAP=35,512
 local function series(scope,key,ref)
     return table.concat({scope,key,ref and "I:one" or "C:unit",ref or "-"},"|")
 end
-local index,owner
-local function journal(t)
-    local h=t.history
-    if owner==h then return index end
-    local ix={}
-    for i=1,CAP do
-        local v=h[i]
-        if type(v)=="table" and type(v.id)=="string" and type(v.days)=="table" and int(v.at,1) then ix[v.id]=i end
-    end
-    owner,index=h,ix
-    return ix
-end
--- Version 1 stores fixed-width day arrays. Source and quality are
--- invariant per series, not duplicated on every SavedVariables row.
-local function unpackDay(v,k)
-    local a=v.days[k]
-    if type(a)~="table" or v.source~="detail_local" or v.quality~="complete_local_unverified" then return end
-    return {at=a[1],low=a[2],median=a[3],qty=a[4],n=a[5],samples=a[6],min=a[7],max=a[8],
-        scan=a[9],source=v.source,quality=v.quality}
-end
-local function good(a)
-    return type(a)=="table" and int(a.at,1) and int(a.low,1) and int(a.median,a.low)
-        and int(a.qty,1) and int(a.n,1) and int(a.samples,1) and int(a.min,1)
-        and int(a.max,a.low) and a.min<=a.low and a.source=="detail_local"
-end
-function W.series(t,id,now)
-    local v=t.history[journal(t)[id]]
-    local days={}
-    if v and v.at<=now then
-        local today=math.floor(now/86400)
-        for day=today-DAYS+1,today do
-            local a=unpackDay(v,day%DAYS+1)
-            if good(a) and math.floor(a.at/86400)==day and a.at<=now then days[#days+1]=a end
-        end
-    end
-    return days
-end
-local function write(t,id,snap)
-    local ix=journal(t)
-    local slot=ix[id]
-    local h=t.history
-    local v=h[slot]
-    if v and v.at>=snap.at then return "duplicate" end
-    if not v then
-        local least
-        for i=1,CAP do
-            if type(h[i])~="table" or not int(h[i].at,1) then slot=i;break end
-            if not least or h[i].at<least then least=h[i].at;slot=i end
-        end
-        if type(h[slot])=="table" and h[slot].id then
-            ix[h[slot].id]=nil;t.evicted=(t.evicted or 0)+1
-        end
-        v={id=id,days={},source=snap.source,quality=snap.quality}
-        h[slot],ix[id]=v,slot
-    end
-    local day=math.floor(snap.at/86400)
-    local k=day%DAYS+1
-    local old=unpackDay(v,k)
-    snap.min,snap.max,snap.samples=snap.low,snap.low,1
-    if good(old) and math.floor(old.at/86400)==day then
-        snap.min=math.min(old.min,snap.low);snap.max=math.max(old.max,snap.low);snap.samples=old.samples+1
-    end
-    v.days[k]={snap.at,snap.low,snap.median,snap.qty,snap.n,snap.samples,snap.min,snap.max,snap.scan}
-    v.at=snap.at
-    return "saved"
-end
-function W.sweep(t,now)
-    local ix=journal(t)
-    local removed=0
-    for _=1,32 do
-        local i=(int(t.cursor,0) and t.cursor or 0)%CAP+1
-        t.cursor=i
-        local v=t.history[i]
-        if v then
-            if type(v)=="table" and ix[v.id]==i and v.at<=now and now-v.at<DAYS*86400 then
-                for k=1,DAYS do
-                    local a=unpackDay(v,k)
-                    if v.days[k] and (not good(a) or a.at>now or math.floor(a.at/86400)<=math.floor(now/86400)-DAYS) then
-                        v.days[k]=nil;removed=removed+1
-                    end
-                end
-            else
-                if type(v)=="table" and v.id and ix[v.id]==i then ix[v.id]=nil end
-                t.history[i]=nil;removed=removed+1
-            end
-        end
-    end
-    return removed
-end
+local journal,write=H.index,H.write
+W.series,W.sweep=H.series,H.sweep
+
 function W.record(t,scope,key,ref,q,now,run)
     if not scope or not key or not q or type(q.rows)~="table" or not int(q.quantity,1) or not app.recentInput(q,0) or not int(q.updatedAt,1)
         or q.updatedAt>now or now-q.updatedAt>600 or #q.rows>128 then return "ineligible" end
-    local rows,n={},0
+    if q.market and q.market~=scope or q.itemKey and q.itemKey~=key or q.clientFull==false then return "identity" end
+    local rows,n,total={},0,0
     for _,a in ipairs(q.rows) do
         if not int(a.unitCopper,1) or not int(a.quantity,1) or not int(a.ownerQuantity,0) or a.ownerQuantity>a.quantity
             or type(a.containsAccount)~="boolean" then return "invalid" end
-        if a.ownerQuantity==0 and not a.containsAccount then
+        total=total+a.quantity
+        if a.ownerQuantity==0 and not a.containsAccount and not a.containsOwner then
             rows[#rows+1]=a;n=n+a.quantity
         end
     end
+    if total~=q.quantity then return "incomplete" end
     if n==0 then return "no_external" end
     table.sort(rows,function(a,b)return a.unitCopper<b.unitCopper end)
     local sum,median=0
@@ -393,7 +307,7 @@ function W.project(t,o,scope,now)
             if ceiling>0 then a.limit=math.min(ceiling,a.limit or ceiling) end
             if a.limit and a.low and a.low>a.limit then a.reason="above_limit" end
         end
-        if o and a.key and (not a.item or a.ref) and equivalent then
+        if o and a.key and a.reason~="ambiguous" and (not a.item or a.ref) and equivalent then
             a.series=series(scope,a.key,a.ref)
             local v=t.history[ix[a.series]]
             if v and v.at<=now then a.last=v.at end
@@ -440,12 +354,18 @@ function W.extend(plan,ids,scope,now,used,log)
     log(("Favoriten %d | Kategorien %d | Gruppen %d | Treffer %d | geteilt %d | zusätzlich %d | Budget vertagt %d | Metadaten offen %d | Überlauf %d"):format(
         pins,categories,count(t.groups),#rows,shared,added,held,w.unknown or 0,w.overflow or 0))
     for k,n in pairs(excluded) do log("Watch exclusion "..k.." "..n) end
+    local o=t.outcome
+    o.total,o.shared,o.added,o.held,o.free=#rows,shared,added,held,29-used-added
+    for _,f in pairs(t.stars) do
+        if f.category then log("Watch category "..f.category.." | "..(f.label or "?")) end
+    end
+    log(("Watch plan | geteilt %d | zusätzlich %d | frei %d"):format(shared,added,o.free))
     t.outcome.summary=("%d / %d · +%d · budget %d"):format(added+shared,#rows,added,held)
 end
 
 function W.finish(plan,report,materials,book,scope,now,log)
     local t=W.store()
-    if not t then log("history_schema_unknown");return end
+    if not t then log("history_schema_unknown | "..tostring(H.error));return end
     local n,skip=0,0
     local p=report.progress
     local valid=(report.state=="done" or report.state=="partial") and report.cleanup=="complete"
@@ -471,15 +391,31 @@ function W.finish(plan,report,materials,book,scope,now,log)
             outcome.ids[id]=status
             t.attempts.ids[id]=now
         end
+        if status=="saved" then
+            local days=W.series(t,series(scope,a.itemKey,ref),now)
+            local z=days[#days]
+            log(table.concat({"OHLC",a.itemKey,z.at,z.open or "?",z.max,z.min,z.low,z.samples,z.qty,z.median,z.n}," | "))
+            for _,span in ipairs({7,14,30}) do
+                local r=H.trend(days,now,span)
+                log(table.concat({"Trend",span,r.n,r.gaps,r.center,r.mad,r.delta or "-",r.volume or "-",r.mean3 or "-",r.outliers,r.thin and "thin" or "detail_unverified"}," | "))
+            end
+        end
         log(("Watch %s | %s"):format(a.itemKey,status))
     end
     if outcome then
         for id,code in pairs(outcome.ids) do
             if code=="planned" then outcome.ids[id]="incomplete";t.attempts.ids[id]=now end
         end
+        outcome.saved,outcome.state=n,report.state
         outcome.summary=outcome.summary.." · "..n.." ".."saved"
     end
     cache=nil
-    log(("Historie v1 | lokal, Attribution/Frische offen | gespeichert %d | ausgelassen %d | Serien %d/512 | bereinigt %d | verdrängt %d"):format(
+    local m=t.migration
+    log(m and ("Migration v1>2 | Reihen %d | Tage %d | verworfen 0"):format(m.series,m.days) or "Schema 2")
+    local byGroup={}
+    for _,f in pairs(t.stars) do for k in pairs(f.groups) do byGroup[k]=(byGroup[k] or 0)+1 end end
+    for id in pairs(t.groups) do log(("Watch group %d | %d | active=%s"):format(id,byGroup[id] or 0,tostring(id==t.active))) end
+    log("Historie Kapazität | 2048 Reihen | 6 letzte Punkte / 48h | 35 UTC-Tage | 13 Wochen | offen bei fehlenden Einzelwerten")
+    log(("Historie v2 | lokal, Attribution/Frische offen | gespeichert %d | ausgelassen %d | Serien %d/2048 | bereinigt %d | verdrängt %d"):format(
         n,skip,count(t.history),W.sweep(t,now),t.evicted or 0))
 end

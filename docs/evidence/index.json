@@ -2,7 +2,8 @@
   "schemaVersion": 1,
   "current": "3.9.3-release",
   "entries": [
-    {"id":"forever-phase5-10","version":"1.0.0-phase5.10","releaseCommit":null,"reportGitCommit":"bf93451acb8efd1f93575f3bcfa3d260e81a1013","manifest":"docs/evidence/forever-phase5-10.json","report":"docs/evidence/forever-phase5-10-tests.txt","reportSHA256":"393D27B65EC19945D8AD88D70CA98716EA5CFBE20D6CF3BE42CB40FEC6109524","passed":43,"failed":0,"skipped":0,"profile":"isolated Windows Lua 5.1 client model","kind":"Isolated ZIP, prior workflow and personal models. Additional 5.9 tier replay, watch, budget, 35-day ring and filters in watch.log. Player 805/805 unchanged.","liveAcceptance":"pending"},
+    {"id":"forever-phase5-11","version":"1.0.0-phase5.11","releaseCommit":null,"reportGitCommit":"08aefbf029453f17f13a512ff2008a878d517295","manifest":"docs/evidence/forever-phase5-11.json","report":"docs/evidence/forever-phase5-11-tests.txt","reportSHA256":"1E4304DACE3F4AEE46B6E3E9B8A16767E40231B1B6F585560C849EC6D194058A","passed":43,"failed":0,"skipped":0,"profile":"isolated Windows Lua 5.1 client model","kind":"recent mode only. Overlapping ZIP variants listed separately. Player suite unchanged, 805 passed.","liveAcceptance":"pending"},
+    {"id":"forever-phase5-10","version":"1.0.0-phase5.10","releaseCommit":null,"reportGitCommit":"bf93451acb8efd1f93575f3bcfa3d260e81a1013","manifest":"docs/evidence/forever-phase5-10.json","report":"docs/evidence/forever-phase5-10-tests.txt","reportSHA256":"393D27B65EC19945D8AD88D70CA98716EA5CFBE20D6CF3BE42CB40FEC6109524","passed":43,"failed":0,"skipped":0,"profile":"isolated Windows Lua 5.1 client model","kind":"Isolated ZIP, prior workflow and personal models. Additional 5.9 tier replay, watch, budget, 35-day ring and filters in watch.log. Player 805/805 unchanged.","liveAcceptance":"observed_core_confirmed"},
     {
       "id": "3.9.3-release",
       "version": "3.9.3",

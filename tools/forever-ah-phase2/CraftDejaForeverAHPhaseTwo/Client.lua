@@ -69,7 +69,7 @@ end
 local scanMarket,scanOwner
 local reused={}
 local started,totalSeconds
-local diagnostic,panel,plan,hybrid
+local diagnostic,panel,plan,hybrid,targetCount
 local saveCompletion,workshop
 local journal
 local function fps()
@@ -734,6 +734,7 @@ if addon.newWorkshop then
 end
 SlashCmdList[commandKey]=function(input)
     if not approved then write(phase3 and "phase_3_locked" or "phase_2_locked");return end
+    if addon.home and (input=="" or input=="home") then addon.home();return end
     if addon.watch and input=="watch" then addon.watch.show();return end
     if workshop and input=="view" then workshop:show();return end
     if workshop and (input=="profile" or input:match("^pick %d+$")) then
@@ -830,6 +831,7 @@ SlashCmdList[commandKey]=function(input)
     local personal=workshop and input=="personal"
     if personal then
         local p=addon.learningProfile()
+        if not started and not p then p=addon.captureLearning("before_scan") end
         if not started and (not p or p.yes==0 or p.invalidPick) then
             beginJournal()
             saveLines(addon.learningReport(p))
@@ -901,7 +903,7 @@ SlashCmdList[commandKey]=function(input)
                             saveLines(("Einzelplan %d Kandidaten | %d mit partiellen Zutaten | %d ausgewählt | %d Produkte | %d Ziele"):format(
                                 stats.eligible,stats.partial,stats.controls,stats.products,stats.targets))
                             saveLines(("Abfragebudget %d/29 neu | %d frei | Archiv %d | mehrfach genutzt %d | wegen Budget vertagt %d"):format(
-                                stats.used,29-stats.used,stats.cached,stats.shared,stats.deferred))
+                                stats.used+(plan and plan.observation and plan.observation.added or 0),plan and plan.observation and plan.observation.free or 29-stats.used,stats.cached,stats.shared,stats.deferred))
                             local counts,labels={},{}
                             for _,reason in pairs(stats.reason) do counts[reason]=(counts[reason] or 0)+1 end
                             for name,n in pairs(counts) do labels[#labels+1]=name.."="..n end
@@ -956,6 +958,7 @@ SlashCmdList[commandKey]=function(input)
                 write(reason);return
             end
         end
+        targetCount=host.scanIDs and #host.scanIDs
         diagnostic=addon.newPhaseTwoDiagnostic(host)
     end
     local itemID=phase3 and tonumber(input:match("^report (%d+)$"))
@@ -972,4 +975,21 @@ SlashCmdList[commandKey]=function(input)
     elseif input=="report" or itemID then export(diagnostic.read(itemID or nil))
     else write(workshop and "profile | pick <Spell> | personal | view | replicate 15 | hybrid items all | stop | report | profit | cache | price <ItemKey> | market" or phase4 and "start | stop | report [itemID] | price <ItemKey> | market"
         or phase3 and "start | stop | report [itemID]" or "start | stop | report") end
+end
+if approved and workshop and addon.enableGuide and UIParent and C_Timer and C_Timer.After then
+    addon.enableGuide(workshop,SlashCmdList[commandKey],function()
+        local frame=currentFrame()
+        local open=frame and frame:IsShown()
+        local function ready()
+            return emptyBrowse() and not inPurchase() and C_AuctionHouse.HasFullBidResults()==true
+                and C_AuctionHouse.IsThrottledMessageSystemReady()==true
+        end
+        local ok,value=false,false
+        if not workshop.running then ok,value=pcall(ready) end
+        local sends,progress=0,nil
+        if diagnostic then sends,progress=diagnostic.counters() end
+        return {used=started~=nil,open=open,ready=ok and value,sends=sends,progress=progress,
+            total=replica and replica.total,read=replica and replica.read,verified=replica and replica.verified,
+            detail=targetCount}
+    end,saveLines)
 end

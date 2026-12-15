@@ -13,15 +13,17 @@ local function session()
     return m,cmd
 end
 local m,cmd=session()
-check("5.9 replay, original external tiers, learned catalogue, bag gaps and whole copper",function()
+for _,version in ipairs({"59","510"}) do
+check(version.." replay, original external tiers, learned catalogue, bag gaps and whole copper",function()
+    local live=version=="510"
     local data,n={},0
-    for line in io.lines("tools/forever-ah-phase2/Replay59.txt") do
+    for line in io.lines("tools/forever-ah-phase2/Replay"..version..".txt") do
         local id,p,q=line:match("^(%d+) (%d+) (%d+)$");id=tonumber(id)
         local d=data[id] or {updatedAt=now,itemID=id,rows={}}
         d.rows[#d.rows+1]={quantity=tonumber(q),unitCopper=tonumber(p)}
         data[id]=d;n=n+1
     end
-    assert(n==154)
+    assert(n==(live and 213 or 154))
     local opts=app.hybridOptions("hybrid all")
     local selected,elixir={}
     for _,e in ipairs(app.selectProfitRecipes(app.testCatalog,"all")) do
@@ -39,9 +41,9 @@ check("5.9 replay, original external tiers, learned catalogue, bag gaps and whol
         for _,r in ipairs(d.rows) do r.ownerQuantity=0;r.containsAccount=false end
     end
     local _,rows,book,settings=app.testProfit(plan,scope,{inspect=function(_,id)return data[id] end},materials,now,0,0)
-    for _,r in ipairs(rows) do assert(r.net==({[7183]=-70,[1245250]=15,[1245246]=118})[r.recipeID]) end
+    for _,r in ipairs(rows) do assert(r.net==({[7183]=-70,[1245250]=live and 3 or 15,[1245246]=live and 49 or 118})[r.recipeID]) end
     local stock={[765]=26,[2447]=16,[3371]=4}
-    for _,pair in ipairs({{1,0},{4,0},{5,17},{17,95},{20,244},{21,288},{22,332},{27,586},{100,5294}}) do
+    for _,pair in ipairs({{1,0},{4,0},{5,17},{17,95},{20,live and 246 or 244},{21,live and 291 or 288},{22,live and 336 or 332},{100,live and 5154 or 5294},{27,live and 592 or 586}}) do
         local crafts=pair[1]
         local order=assert(app.profit.order(app.profitPlan(opts,{elixir},false,crafts),book,settings))
         local shop=app.profit.replenish(order,book,settings,stock)
@@ -49,8 +51,8 @@ check("5.9 replay, original external tiers, learned catalogue, bag gaps and whol
         assert(shop.cost==pair[2] and a.bags==4 and a.max==21 and a.why=="money")
         for id,held in pairs(stock) do assert(shop.lines[id].need==math.max(0,crafts-held)) end
         if crafts==5 then assert(a.packs[3371].spare==4 and a.packs[3371].bought==5 and a.packs[3371].credit5==68) end
-        if crafts==1 then assert(a.value5==322 and a.net5==-282 and a.roi==-282/322 and a.margin==-7.05) end
-        if crafts==100 then assert(order.fee==0 and order.gross==800) end
+        if not live and crafts==1 then assert(a.value5==322 and a.net5==-282 and a.roi==-282/322 and a.margin==-7.05) end
+        if crafts==100 then assert(order.fee==0 and order.gross==(live and 500 or 800)) end
         print("7183",crafts,shop.cost,a.value5,a.net5,a.max)
     end
     local complete=book.get;book.get=function(s,id)if id~=2447 then return complete(s,id) end end
@@ -59,6 +61,7 @@ check("5.9 replay, original external tiers, learned catalogue, bag gaps and whol
     local a=app.personalEconomy(r,app.profit.replenish(r,book,settings,stock),elixir.ingredients,stock,320,book,settings,100)
     assert(a.max==16 and a.why=="depth" and not a.value5 and not a.net5)
 end)
+end
 local function query(at)
     return {updatedAt=at,status="recent_observation",quantity=11,rows={
         {unitCopper=1,quantity=1,ownerQuantity=1,containsAccount=true},
@@ -80,7 +83,8 @@ check("markets, variants, same snapshot, unknown and 35 UTC days",function()
         assert(add(scope,key,nil,at)=="saved" and add(scope,key,nil,at+1)=="saved")
     end
     local at=now+40*86400+1
-    assert(W.sweep(t,at)==3)
+    W.sweep(t,at)
+    assert(#W.series(t,t.history[2].id,at)==0 and #W.series(t,t.history[2].id,at,"weeks")==1)
     local days=W.series(t,id,at)
     local v=days[35]
     assert(#days==35 and v.low==25 and v.qty==10 and v.n==2 and v.samples==2 and v.median==31)
@@ -216,9 +220,23 @@ check("load model: unique item index, overlapping groups, filters, daily ring an
     local copy=assert(loadstring("return "..body))()
     print(("MODEL full ring 512x35 heap %.1f KiB text %d bytes serialize %.1f ms reload %.1f ms"):format(size,#body,(afterSave-beforeSave)*1000,(os.clock()-afterSave)*1000))
     assert(#copy==512 and #W.series({history=copy},copy[1].id,now+35*86400)==35)
+    copy,body=nil,nil
+    for day=1,35 do
+        local stamp=now+day*86400
+        for id=513,2048 do W.record(t,scope,id.."/5/0/0",nil,query(stamp),stamp,"test") end
+    end
+    local heap=kb()
+    local packed=serialize(t.history)
+    local started=os.clock()
+    local restored=assert(loadstring("return "..packed))()
+    print(("MODEL 2048x35 total heap %.1f KiB delta %.1f KiB text %d bytes reload %.1f ms"):format(heap,heap-before,#packed,(os.clock()-started)*1000))
+    assert(#restored==2048)
     local at=now+36*86400
-    for i=1,600 do W.record(t,scope,(i+512).."/1/0/0",nil,query(at),at,"test") end
-    assert(#t.history==512 and t.evicted==600)
-    for i=1,16 do W.sweep(t,at+36*86400) end
+    W.star(1)
+    for i=1,88 do W.record(t,scope,(i+2048).."/1/0/0",nil,query(at),at,"test") end
+    assert(t.history[1].id:find("|1/5/0/0|",1,true))
+    assert(#t.history==2048 and t.evicted==88)
+    for i=1,64 do W.sweep(t,at+105*86400) end
     assert(next(t.history)==nil)
 end)
+assert(loadfile("tools/forever-ah-phase2/Verify511.lua"))(app,check,query)

@@ -24,8 +24,14 @@ if phase5Package then
     assert(loadfile(dir.."/Economy.lua"))("PhaseTwo",app)
     assert(loadfile(dir.."/ProfitTest.lua"))("PhaseTwo",app)
     assert(loadfile(dir.."/ItemAuctions.lua"))("PhaseTwo",app)
+    date=os.date
+    GetLocale=function()return "deDE" end
     local watch=loadfile(dir.."/Watch.lua")
-    if watch then watch("PhaseTwo",app);assert(loadfile(dir.."/WatchView.lua"))("PhaseTwo",app) end
+    if watch then
+        assert(loadfile(dir.."/Trends.lua"))("PhaseTwo",app)
+        watch("PhaseTwo",app)
+        assert(loadfile(dir.."/Guide.lua"))("PhaseTwo",app)
+        assert(loadfile(dir.."/WatchView.lua"))("PhaseTwo",app) end
     if arg[5]~="workflow" or arg[6]~="old" then assert(loadfile(dir.."/Workshop.lua"))("PhaseTwo",app) end
 end
 local tests=0
