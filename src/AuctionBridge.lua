@@ -73,6 +73,7 @@ function app.setAHOrder(plan)
     app.ensurePurchaseBatch(plan);app.bindAuctionBuying()
 end
 local function rowFor(id)
+    if app.nativeAHExperimentalCommodity and app.nativeAHExperimentalCommodity(id) then return end
     local order=app.ahOrder
     if not app.shoppingFresh()or not order or clock()-order.created>1800 then return end
     return order.rows[id],order
@@ -197,15 +198,22 @@ function app.ahBuyingEvent(event,id,quantity)
     elseif event=='BAG_UPDATE_DELAYED'then app.ahMailPoll()end
 end
 local function nextMissing(plan)
+    local isolated
     for _,r in ipairs(plan and plan.rows or {})do
         if not r.vendor then
             local n=app.purchaseBudget(plan,r.id,math.max(0,(r.buy or 0)-app.confirmedMail(r.id)))
-            if n>0 then return r,n end
+            if n>0 then
+                if not(app.nativeAHExperimentalCommodity and app.nativeAHExperimentalCommodity(r.id)) then return r,n end
+                isolated=isolated or r
+            end
         end
     end
+    return nil,nil,isolated
 end
 app.words.de.ah_item_offers='Einzelauktionen öffnen'
+app.words.de.ah_experiment_isolated='Kaufe die offenen Kupferbarren bei Bedarf im Blizzard-AH. CraftDejas verwaltetes Angebot für diesen Gegenstand ist in dieser UI-Sitzung isoliert.'
 app.words.en.ah_item_offers='Open individual auctions'
+app.words.en.ah_experiment_isolated='If needed, buy the remaining Copper Bars in the Blizzard AH. CraftDeja isolates its managed offer for this item for this UI session.'
 app.words.de.ah_item_body='Offen: %d × %s (bis %s pro Stück). Lade die Einzelauktionen.'
 app.words.en.ah_item_body='Needed: %d × %s (up to %s each). Load the individual auctions.'
 app.words.de.ah_item_buy='Kaufe %d × %s für %s per Sofortkauf. Danach holst du den Gegenstand aus der Post.'
@@ -253,6 +261,7 @@ end
 -- QuantityInput). Read back both the native model and its displayed input after
 -- UpdateView: OnTextChanged may clamp the requested amount to available stock.
 function app.applyNativeAHQuantity(buyer,id,quantity,cost)
+    if app.nativeAHExperimentalCommodity and app.nativeAHExperimentalCommodity(id) then return false end
     if not app.shoppingFresh()or not buyer or buyer.expectedItemID~=id then return false end
     local input=buyer.DetailsContainer and buyer.DetailsContainer.Quantity
     local displayed=input and tonumber(app.try(input.GetText,input))or nil
@@ -284,8 +293,11 @@ function app.ahBuyStatus(plan)
     local pending=app.purchasePending()
     if pending then return {phase='ah_wait',id=pending.id,quantity=pending.quantity,body=app.caption(pending.status=='uncertain'and 'ah_uncertain_body'or 'ah_pending_body'),button=app.caption(pending.status=='uncertain'and 'ah_diagnose_button'or 'ah_wait_button'),disabled=pending.status~='uncertain'}end
     if plan and plan.scanSerial and plan.scanSerial~=app.shopping.scanSerial then return {phase='ah_wait',disabled=true,body=app.caption('action_changed'),button=app.caption('ah_check_dialog_button')}end
-    local row,n=nextMissing(plan)
-    if not row then return {phase='ah_done',body=app.caption('ah_batch_done'),button=app.caption('ah_diagnose_button')}end
+    local row,n,isolated=nextMissing(plan)
+    if not row then
+        if isolated then return {phase='ah_wait',id=isolated.id,disabled=true,body=app.caption('ah_experiment_isolated'),button=app.caption('ah_check_dialog_button')} end
+        return {phase='ah_done',body=app.caption('ah_batch_done'),button=app.caption('ah_diagnose_button')}
+    end
     local offer={id=row.id,quantity=n,phase='ah_load',body=app.caption('ah_load_body',n,row.name),button=app.caption('ah_load_button')}
     local itemKey,itemInfo=auctionItemInfo(row.id)
     if itemInfo and itemInfo.isCommodity==false then
@@ -358,6 +370,7 @@ function app.ahBuyStatus(plan)
     offer.button=app.caption('ah_buy_button',offer.quantity,app.money(total));return offer
 end
 function app.performAHBuy(shownPlan,shownOffer)
+    if app.nativeAHYield then app.nativeAHYield("CraftDeja.performAHBuy") end
     if shownOffer and shownOffer.phase=='ah_done'then app.showPurchaseDiagnostic();return false end
     if app.purchasePending()then
         if app.purchasePending().status=='uncertain'then app.showPurchaseDiagnostic()else app.actionNotice=app.caption('ah_pending_body');app.refreshNextStep()end
@@ -369,7 +382,9 @@ function app.performAHBuy(shownPlan,shownOffer)
     if shownPlan and shownPlan.recipePurchase then plan=app.currentRecipeAHPlan(shownPlan.recipePurchase)
     else plan=app.shoppingPlan() end
     if not plan or not shownPlan or plan.scanSerial~=shownPlan.scanSerial or app.purchaseKey(plan)~=app.purchaseKey(shownPlan) then app.actionNotice=app.caption('action_changed');app.refreshNextStep();return false end
-    local row,n=nextMissing(plan);if not row then app.refreshNextStep();return false end
+    local row,n=nextMissing(plan)
+    if not row or (shownOffer and shownOffer.id~=row.id and app.nativeAHExperimentalCommodity
+        and app.nativeAHExperimentalCommodity(shownOffer.id)) then app.refreshNextStep();return false end
     local order=app.ahOrder
     app.setAHOrder(plan)
     local offer=app.ahBuyStatus(plan);local buyer=commodityBuyer()

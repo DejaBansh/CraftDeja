@@ -1,0 +1,50 @@
+import test from "wowlua:test"
+import * as mock from "wowlua:mock"
+
+@test("Forever chat resolves the Phase 1 slash command and runs its handler")
+local function panel()
+    local parser=assert(_G["ChatFrameEditBoxBaseMixin"]).ParseText
+    local editBox={
+        text="",
+        history="",
+        GetText=function(self)return self.text end,
+        HandleChatType=function()return false end,
+        AddHistoryLine=function(self,text)self.history=text end,
+        ClearChat=function(self)self.text="" end,
+    }
+    for _,input in ipairs({"/cdj-ahphase1","/CDJ-AHPHASE1"}) do
+        editBox.text=input
+        editBox.history=""
+        parser(editBox,1)
+        assert(editBox.history==input,"The chat parser did not dispatch the Phase 1 slash command")
+        assert(editBox.text=="")
+    end
+end
+
+
+
+@test("Forever zero-delay timer exits the synchronous event dispatch")
+local function afterDispatch()
+    local frame = CreateFrame("Frame")
+    local inside = false
+    local callbacks = 0
+    local handle
+    frame:SetScript("OnEvent",function()
+        inside = true
+        handle = C_Timer.NewTimer(0,function()
+            assert(not inside,"Timer ran before event callback returned")
+            callbacks += 1
+        end)
+        assert(callbacks == 0,"Timer ran during construction")
+        frame:UnregisterAllEvents()
+        inside = false
+    end)
+    frame:RegisterEvent("AUCTION_HOUSE_CLOSED")
+    mock.fireEvent("AUCTION_HOUSE_CLOSED")
+    assert(handle and callbacks == 0,"Timer ran before dispatch returned or listener was not invoked")
+    assert(type(handle.Cancel) == "function" and type(handle.IsCancelled) == "function")
+    mock.nextFrame()
+    assert(callbacks == 1,"Timer was not delivered on the following simulated frame")
+    mock.nextFrame()
+    assert(callbacks == 1,"Timer delivery repeated")
+end

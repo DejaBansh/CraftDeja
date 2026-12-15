@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: CraftDeja Forever AH Phase 2
+## Version: 1.0.0-review.4
+## Notes: Locked review candidate for one native Copper Bar search
+
+Probe.lua
+Core.lua
+Diagnostic.lua
+Client.lua

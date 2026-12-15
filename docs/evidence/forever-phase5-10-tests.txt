@@ -1,0 +1,46 @@
+Phase 5.10 | 71427 | isolated model, no 5.10 live verdict
+Source bf93451acb8efd1f93575f3bcfa3d260e81a1013
+Package 0255B159154788342476B8507B02F3036D719FF37E280A5518A4C768713DEB43
+Windows WoWLua 0.13.14 | player 4.0.0-alpha.18 | base 5d89ee742b6ee62f7100eb0552164e40fa1c6a7e | 805 passed, 0 failed, 0 skipped | NativeAHSuite PASS
+Installed 14/14 | backup 12/12 + both SV | player 93/93 | WTF 543 unchanged | one external helper file changed before install
+Verify | Native AH candidate cases: 38 | SHA256 759838A9038268D3204090C72024BF2744E9C05DC4F89B76B3AA602FD887C27C
+recent | Native AH candidate cases: 43 | SHA256 D7A07C9113689E07C7CF556F5F10DEED340AC2FC986B72C794823255FB9ABEC0
+workflow | Native AH candidate cases: 40 | SHA256 9D89DA0E6F37BCDD9A169FA362E9A98FD551045B67104A2034BA4CE4C67FA5D7
+prior | Native AH candidate cases: 40 | SHA256 6789487C15E3BBF1BC4D120B47BD39BCB18C4775044C8A07C5147EFC62D3DEC7
+prices | Native AH candidate cases: 41 | SHA256 3DACBC9F55C88A5F2B15D5B724D9ACCF5DA39A0391B4BFD994B0820F4D99A1BF
+budget | Native AH candidate cases: 43 | SHA256 FCFA1AC10F1F738138D58786A98A875C6EF1E00F2FCBD886279E1EF84151BCA7
+pair | Native AH candidate cases: 50 | SHA256 6096AF51B674BC7AEC82E0333DEB14A41C63542C0E2ACF22045BC181ACB26726
+lots | Native AH candidate cases: 39 | SHA256 7994AC15540EBDA1BE8B7B24CFB004A5799303084F462AD9532CA759F067CC80
+key | Native AH candidate cases: 39 | SHA256 524020E140F6A15A90C493DC98F21BA209880F685A8AB1B927D44126E4E11581
+limit | Native AH candidate cases: 44 | SHA256 4D6F879511E276044B05709ECC15129CFCBA6AD5702C54305E436314D64C5ACF
+offline_ah_profit | 14 passed, 0 failed (14 cases) | SHA256 8AB67CFA9546247DC7ACC04E61E8956FB54CABD0876C79593F72DD7024A7B943
+offline_ah_orders | 15 passed, 0 failed (15 cases) | SHA256 B22DF091A0109123F18C255C03AC919C1693135FAF97A5C815E7BF3EAFD4A11B
+native_ah_scan_plan | 6 offline scan planner scenarios passed | SHA256 72E770882421DBA75353E121E31D6874923EF03DDFA5D99862DF88CE0D859715
+native_ah_queue | 545 offline queue cases passed | SHA256 7B6639315600AE1402AB0C21A413ED2BE22C147658920F1726D16CE3DA29F62B
+forever_ah_adapter | 165 offline Forever adapter cases passed | SHA256 F987FFAF796FA1A832F6435DA8F4932CDF6B7824A642E7E1B4CA9361FD9BE966
+watch | Targeted watch verification complete | SHA256 2E1DD20F5F833A17F59900050F3EE026725ED92739AC454729A2764F0492C363
+windows | 805 passed | SHA256 9CED71F3257CC98408C052A818F41D0C4EA075AE622878D78EB29B0E3A61059F
+perf58 | verify median ms	174 | SHA256 F839F7B2813B1907CE8E8D8D6CB1423366BB3D4C4DBDEDF87337D5DBAE4C501B
+perf59 | verify median ms	175 | SHA256 19AE9D4A90F24A308B77377155841B03F8E773B1E7F9E761BCF101FCDD959055
+perf510 | verify median ms	174 | SHA256 C88BBEA8A98C903EFF7E08DBF513D389616502640F589A740608EF45CB95F0DF
+replay59 | Raw 5.9 only 1797313585 1797313845 / full 242927, 59/59 x2, 5/5, 2 shared, 3/3, 2 positive, UI 9 zero / 6 amounts x 3 inputs / 154 tiers matched | SHA256 41EC2DFB29440B84641E74F10AB61F27D091CFFED3E39EA7DEF3340E779B550A
+7183	1	0	322	-282	21
+7183	4	0	1288	-1128	21
+7183	5	17	1610	-1410	21
+7183	17	95	5474	-4794	21
+7183	20	244	6440	-5640	21
+7183	21	288	6762	-5922	21
+7183	22	332	7084	-6204	21
+7183	27	586	8694	-7614	21
+7183	100	5294	32200	-28200	21
+ok 5.9 replay, original external tiers, learned catalogue, bag gaps and whole copper
+ok markets, variants, same snapshot, unknown and 35 UTC days
+ok nested categories, shared groups, filters, fairness and residual budget
+ok watchscan: manual single send, cleanup, exact market, cached replay and no UI transport
+MODEL n=0 index+242927 probes=2.00 ms project=0.00 ms cached500=0.00 ms switch=0.00 ms heap=-2.1 KiB incl inputs
+MODEL n=5 index+242927 probes=11.00 ms project=0.00 ms cached500=0.00 ms switch=0.00 ms heap=134.0 KiB incl inputs
+MODEL n=100 index+242927 probes=12.00 ms project=0.00 ms cached500=0.00 ms switch=0.20 ms heap=254.9 KiB incl inputs
+MODEL n=1000 index+242927 probes=11.00 ms project=2.00 ms cached500=0.00 ms switch=2.70 ms heap=1309.4 KiB incl inputs
+MODEL n=8192 index+242927 probes=14.00 ms project=27.00 ms cached500=0.00 ms switch=23.70 ms heap=10708.9 KiB incl inputs
+MODEL full ring 512x35 heap 4260.9 KiB text 1526570 bytes serialize 88.0 ms reload 39.0 ms
+ok load model: unique item index, overlapping groups, filters, daily ring and reload

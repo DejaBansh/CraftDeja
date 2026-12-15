@@ -331,6 +331,7 @@ app.words.de.shopping_list_update='Einkaufsliste aktualisieren';app.words.en.sho
 app.words.de.shopping_list_changed='Der Skillplan hat sich geändert. Aktualisiere die Liste einmal vor dem nächsten Kauf.'
 app.words.en.shopping_list_changed='The skill plan changed. Update the list once before the next purchase.'
 function app.searchShopping()
+    if app.nativeAHYield then app.nativeAHYield("CraftDeja.searchShopping") end
     if not app.shoppingFresh()then message(shop.reason or 'shop_wait_scan');hide();return app.blockShoppingAction()end
     -- Re-read quantities/prices and the decision immediately before hand-off.
     recalculate()

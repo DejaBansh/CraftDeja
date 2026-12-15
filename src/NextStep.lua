@@ -57,6 +57,7 @@ function app.nextStep(plan)
     end
     if not plan or not plan.stockKnown then return {kind='unknown',key='unknown',body=app.caption('step_unknown')}end
     local ahRows=plan.ahRows
+    local isolated
     if ahRows==nil then ahRows=0;for _,r in ipairs(plan.rows)do if r.buy>0 and not r.vendor then ahRows=ahRows+1 end end end
     if ahRows>0 then
         if app.shopping.open and app.shopping.listStale then return {kind='ah_list',key='ah_list',body=app.caption('shopping_list_changed')}end
@@ -64,13 +65,16 @@ function app.nextStep(plan)
         for _,r in ipairs(plan.rows)do
             if r.buy>0 and not r.vendor then
                 local mail=app.confirmedMail(r.id)
-                if r.buy>mail then
+                if r.buy>mail and app.nativeAHExperimentalCommodity and app.nativeAHExperimentalCommodity(r.id) then
+                    isolated=isolated or r
+                elseif r.buy>mail then
                     if app.shopping.searched and app.shopping.open then
                         local offer=app.ahBuyStatus(plan)
                         return {kind=offer.phase,key='buy:'..offer.phase..':'..tostring(offer.id),offer=offer,body=offer.body}
                     end
                     return {kind='ah',key='ah',body=app.caption(app.shopping.open and 'step_ah_here'or 'step_ah_visit')..'\n'..app.caption('order_units',r.buy-mail)..' · '..r.name}
-                elseif mail>0 then
+                end
+                if mail>0 then
                     local n=math.min(r.buy,mail)
                     items[#items+1]=n..' x '..r.name;keys[#keys+1]=r.id..':'..n
                 end
@@ -111,6 +115,13 @@ function app.nextStep(plan)
             if n>0 then return {kind='bank',key='bank:'..row.id..':'..n,body=app.caption('step_bank',n,row.name)}end
             if needed>0 and (loc.deductibleAlts or 0)>0 then return {kind='alt',key='alt:'..row.id,body=app.caption('step_alt',row.name)}end
         end
+    end
+    if isolated then
+        if app.shopping.searched and app.shopping.open then
+            local offer=app.ahBuyStatus(plan)
+            return {kind=offer.phase,key='buy:'..offer.phase..':'..tostring(offer.id),offer=offer,body=offer.body}
+        end
+        return {kind='ah_wait',key='ah_isolated:'..isolated.id,body=app.caption('ah_experiment_isolated')}
     end
     return app.craftRequirementTask(plan.recipe)or {kind='craft',key='craft:'..plan.recipe.id,body=app.caption('step_craft_count',plan.estimated and app.caption('approx')or '',plan.crafts,app.recipeName(plan.recipe))}
 end

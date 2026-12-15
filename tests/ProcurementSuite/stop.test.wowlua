@@ -116,3 +116,25 @@ local function vendor()
  mock.click(c.panel.buy);assert(c.buys==1)
  mock.click(c.panel.buy);assert(c.buys==1)
 end
+
+
+@test("R03 passive AH trace cannot enter an existing recipe offer or mutate its receipt")
+local function traceExistingOffers()
+ local c=setup(true)
+ a.showProcurement(c.r)
+ local f=_G['CraftDejaProcurement']
+ mock.click(f.buy)
+ assert(c.searches==1 and a.hasRecipeAHOffers())
+ mock.fireEvent('ITEM_SEARCH_RESULTS_UPDATED',{itemID=c.item})
+ local body=f.body:GetText()
+ mock.stub(C_AddOns,'IsAddOnLoaded',function()return false end)
+ mock.stub(_G,'InCombatLockdown',function()return false end)
+ local timers=0
+ mock.stub(C_Timer,'NewTimer',function()timers=timers+1;return {Cancel=function()end}end)
+ a.command('ahscan start')
+ assert(timers==0 and f.body:GetText()==body and not a.character.nativeAHTrace and c.buys==0)
+ mock.fireEvent('AUCTION_HOUSE_PURCHASE_COMPLETED',21)
+ assert(a.confirmedMail(c.item)==0)
+ mock.fireEvent('AUCTION_HOUSE_PURCHASE_COMPLETED',444)
+ assert(a.confirmedMail(c.item)==1 and not a.hasRecipeAHOffers())
+end

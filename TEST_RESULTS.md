@@ -1,5 +1,7 @@
 # CraftDeja — Testnachweise
 
+**15.12.2026 · 1.0.0-phase5.10.** Ausgang 5d89ee7, Build bf93451, SHA256 0255B159154788342476B8507B02F3036D719FF37E280A5518A4C768713DEB43. Windows 805/805 inkl. NativeAHSuite, Queue 545, Adapter 165. Am exakten ZIP zehn überlappende Regressionsläufe und 5.9-Preisreplay mit Markt- und Persistenztests. Installiert 14/14, 5.10 live offen. [Quellen](docs/evidence/forever-phase5-10.json) und [Prüfsummen](docs/evidence/forever-phase5-10-tests.txt). [Bericht](docs/AH_NATIVE_FOREVER_PHASE5_10.md)
+
 ## Stabiler Release 3.9.3 · 01.12.2026
 
 Der getaggte Stand `v3.9.3` zeigt auf `3164d2e00920097c353925da125d256269e3b26c`. Das ist der Basiscommit des isolierten Release-Dry-Runs und der Quellcommit des Tag-Workflows. Der Dokumentationsstand auf `development` kann darüber hinausgehen.

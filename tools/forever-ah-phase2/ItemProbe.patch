@@ -1,0 +1,54 @@
+--- a/Probe.lua
++++ b/Probe.lua
+@@ -168 +168 @@
+-            or (update.signal~="COMMODITY_SEARCH_RESULTS_UPDATED" and update.signal~="COMMODITY_SEARCH_RESULTS_ADDED") then
++            or not app.matchesDetailEvent(report.kind,update.signal) then
+@@ -203 +203 @@
+-    if not (last.active==true and report.active==true and report.kind=="commodity" and report.clientFull==true
++    if not (last.active==true and report.active==true and report.kind==(start.itemAuction and "item" or "commodity") and report.clientFull==true
+@@ -204,0 +205 @@
++    if start.itemAuction then return app.validAuctionReport(report) end
+@@ -394 +395 @@
+-        if commodity~=true then return "unavailable",failure("C_AuctionHouse.GetItemKeyInfo.isCommodity",true,commodity) end
++        if commodity~=(not env.itemAuction) then return "unavailable",failure("C_AuctionHouse.GetItemKeyInfo.isCommodity",not env.itemAuction,commodity) end
+@@ -396,0 +398 @@
++        if env.itemAuction then return app.coldItem(api,function()return argumentKey(owner)end) end
+@@ -494 +496 @@
+-            kind=active and "detail" or nil,commodity=active and true or nil,generation=0,localReads=0,
++            kind=active and "detail" or nil,commodity=active and not env.itemAuction or nil,generation=0,localReads=0,
+@@ -683,2 +685,8 @@
+-            local count,full,quantity=api.GetNumCommoditySearchResults(id),
+-                api.HasFullCommoditySearchResults(id),api.GetCommoditySearchResultsQuantity(id)
++            local count,full,quantity
++            if env.itemAuction then
++                count,full,quantity=api.GetNumItemSearchResults(argumentKey(owner)),
++                    api.HasFullItemSearchResults(argumentKey(owner)),api.GetItemSearchResultsQuantity(argumentKey(owner))
++            else
++                count,full,quantity=api.GetNumCommoditySearchResults(id),
++                    api.HasFullCommoditySearchResults(id),api.GetCommoditySearchResultsQuantity(id)
++            end
+@@ -836 +844 @@
+-                local price,owned,sellers,owners,names
++                local price,owned,sellers,owners,names,extra
+@@ -847,0 +856,5 @@
++                    if owner.active then
++                        extra=app.readAuction(r)
++                        if not extra then finish("invalid");return end
++                        if pass==2 and not app.sameAuction(verified[index].extra,extra) then finish("changed");return end
++                    end
+@@ -856 +869 @@
+-                        containsOwner=isOwner,containsAccount=isAccount,sellerCount=sellers}
++                        containsOwner=isOwner,containsAccount=isAccount,sellerCount=sellers,extra=extra}
+@@ -887 +900 @@
+-                    itemID=commodity and id or nil,observedKey=not commodity and owner.keyText or nil,count=count,clientFull=true,
++                    itemID=(commodity or owner.active) and id or nil,observedKey=not commodity and owner.keyText or nil,count=count,clientFull=true,
+@@ -907 +920 @@
+-        detail(true)
++        detail(not env.itemAuction)
+@@ -944 +957,2 @@
+-            or (class=="browse" or class=="item" or (class=="commodity" and (not owner.itemID or observedIdentity~=owner.itemID))))
++            or (class=="browse" or (class=="item" and (not env.itemAuction or observedIdentity~=owner.keyText))
++                or (class=="commodity" and (env.itemAuction or not owner.itemID or observedIdentity~=owner.itemID))))
+@@ -990 +1004 @@
+-        if run.active and isCommodity then
++        if run.active and (isCommodity or isItem) then

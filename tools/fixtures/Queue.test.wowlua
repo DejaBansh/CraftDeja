@@ -1,0 +1,44 @@
+import test from "wowlua:test"
+
+@test("Queue runs the complete serial matrix against the unmodified release probe")
+local function runMatrix()
+    local cases, _fixture=_G["CraftDeja"].offlineQueueFixture()
+    for _,entry in ipairs(cases) do
+        local ok,err=pcall(entry[2])
+        assert(ok,entry[1]..": "..tostring(err))
+    end
+    print(tostring(#cases).." cases passed using the full release bundle")
+end
+
+@test("Queue release report validator rejects the original A101 and A102 corruptions")
+local function storedReportIntegrity()
+    local app=_G["CraftDeja"]
+    local _,fixture=app.offlineQueueFixture()
+    local c=fixture(49,true)
+    assert(c.queue.start({2840}))
+    c.advance(5)
+    local completed=c.queue.result().items[1]
+    local last,report=completed.attempt,completed.report
+    local start=completed.start
+    local validate=app.nativeAHValidateActiveReport
+    assert(validate(start,last,report,2840))
+    local id=report.sample[46].id
+    report.sample[46].id=report.sample[1].id
+    assert(not validate(start,last,report,2840))
+    report.sample[46].id=id
+    report.quantity=1
+    assert(not validate(start,last,report,2840))
+    report.quantity=7825
+    local row=report.sample[46]
+    report.sample[46]="corrupt"
+    assert(not validate(start,last,report,2840))
+    report.sample[46]=row
+    local price=report.sample[1].price
+    report.sample[1].price=nil
+    assert(not validate(start,last,report,2840))
+    report.sample[1].price=price
+    last.sent.code="foreign";last.sent.signal="QueryOwnedAuctions"
+    assert(not validate(start,last,report,2840))
+    last.sent.code="sent";last.sent.signal="SendSearchQuery"
+    assert(validate(start,last,report,2840))
+end

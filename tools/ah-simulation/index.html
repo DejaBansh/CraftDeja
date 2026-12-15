@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CraftDeja · AH-Simulation</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body>
+<header><div class="brand"><strong>CraftDeja</strong><span data-t="simulation">AH-Simulation</span></div><div class="language"><label for="language" data-t="language">Sprache</label><select id="language"><option value="de">Deutsch</option><option value="en">English</option></select></div></header>
+<main>
+<section class="toolbar" aria-labelledby="scan-title">
+<div><h1 id="scan-title" data-t="title">Profit-Scanner</h1><p data-t="disclosure">Offline-Testdaten. Der geschätzte Erlös setzt vollständigen Absatz voraus.</p></div>
+<div class="scan-options">
+<label><span data-t="profession">Beruf</span><select id="profession"><option value="171" data-t="alchemy">Alchemie</option><option value="197" data-t="tailoring">Schneiderei</option><option value="129" data-t="aid">Erste Hilfe</option><option value="164" data-t="smith">Schmiedekunst</option></select></label>
+<label class="check"><input id="partial" type="checkbox"><span data-t="partialDemo">Teilscan simulieren</span></label>
+<button id="start" data-t="start" class="primary">Scan starten</button><button id="stop" data-t="stop" disabled>Abbrechen</button>
+</div>
+<div class="progress"><div id="progress-text" aria-live="polite"></div><progress id="progress" max="1" value="0" aria-labelledby="progress-text"></progress></div>
+</section>
+<div class="panels">
+<section class="panel" aria-labelledby="recipes-title"><h2 id="recipes-title" data-t="recipes">Rezepte</h2>
+<div class="filters">
+<label><span data-t="minProfit">Mindestgewinn (K)</span><input id="min-profit" type="number" step="1" placeholder="—"></label>
+<label><span data-t="minMargin">Mindestmarge (%)</span><input id="min-margin" type="number" step="any" placeholder="—"></label>
+<label><span data-t="maxCapital">Max. Kapital (K)</span><input id="max-capital" type="number" min="0" step="1" placeholder="—"></label>
+</div>
+<table><thead><tr><th data-t="recipe">Rezept</th><th data-t="profit">Gewinn</th><th data-t="margin">Marge</th><th data-t="capital">Kapital</th><th scope="col" class="sr" data-t="selection">Auswahl</th></tr></thead><tbody id="recipes"></tbody></table>
+<nav class="pagination"><button id="prev" data-t="prev">Zurück</button><span id="page"></span><button id="next" data-t="next">Weiter</button></nav>
+</section>
+<section class="panel" aria-labelledby="order-title"><h2 id="order-title" data-t="order">Herstellungsauftrag</h2><div id="selection"></div><div id="calculation" aria-live="polite"></div></section>
+</div>
+</main>
+</body></html>

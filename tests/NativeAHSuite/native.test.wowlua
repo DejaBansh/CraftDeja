@@ -1,0 +1,1038 @@
+import test, afterEach from "wowlua:test"
+import * as mock from "wowlua:mock"
+
+local function key(id,suffix)
+    return {itemID=id,itemLevel=0,itemSuffix=suffix or 0,battlePetSpeciesID=0}
+end
+local function row(id,n)
+    return {itemKey=key(id),minPrice=182,totalQuantity=n or 5787}
+end
+local function lot(id,n)
+    return {itemKey=key(16252),auctionID=id,quantity=n or 2,buyoutAmount=3499997,containsOwnerItem=false,containsAccountItem=false}
+end
+local function tier(id,n)
+    return {itemID=2840,auctionID=id,quantity=n or 4,unitPrice=12,numOwnerItems=0,totalNumberOfOwners=1,owners={},containsOwnerItem=false,containsAccountItem=false}
+end
+local browseEvent="AUCTION_HOUSE_BROWSE_RESULTS_UPDATED"
+local resultEvent="ITEM_SEARCH_RESULTS_UPDATED"
+local tierEvent="COMMODITY_SEARCH_RESULTS_UPDATED"
+local readyEvent="AUCTION_HOUSE_THROTTLED_SYSTEM_READY"
+local closeEvent="AUCTION_HOUSE_CLOSED"
+local function setup()
+    local c:any={now=100,wall=1796249271,ready=true,full=true,rows={row(2840)},q=0,guards=0,commits=0,calls=0,
+        reads=0,scope="1",timers={},old={kind="last"},timeChecks=0}
+    c.saved=c.old
+    local api:any={}
+    api.GetBrowseResults=function()c.calls=c.calls+1;return c.rows end
+    api.HasSearchResults=function(k)if c.cacheKey then c.cacheKey(k) end;return c.warm==true end
+    api.HasFullBrowseResults=function()return c.full end
+    api.GetNumCommoditySearchResults=function()return #c.rows end
+    api.GetNumItemSearchResults=api.GetNumCommoditySearchResults
+    api.HasFullCommoditySearchResults=function()return c.full end
+    api.HasFullItemSearchResults=api.HasFullCommoditySearchResults
+    api.GetCommoditySearchResultsQuantity=function()return c.q end
+    api.GetItemSearchResultsQuantity=api.GetCommoditySearchResultsQuantity
+    api.GetCommoditySearchResultInfo=function(_,i)c.reads=c.reads+1;return c.rows[i] end
+    api.GetItemSearchResultInfo=api.GetCommoditySearchResultInfo
+    api.IsThrottledMessageSystemReady=function()if c.errorReady then error("ready failed")end;return c.ready end
+    c.api=api
+    c.p=_G["CraftDeja"].newNativeAHProbe({api=api,now=function()c.timeChecks=c.timeChecks+1;return c.now end,wall=function()return c.wall end,
+        blocked=function()c.guards=c.guards+1;if c.duringGuard then c.duringGuard() end;return c.block end,context=function()if c.errorContext then error("context")end;return c.scope end,
+        preflight=function()if c.preflight then return c.preflight() end end,
+        isCommodity=function(k)local commodity=k.itemID==2840;if c.metadataKey then c.metadataKey(k) end;return commodity end,
+        send=function(k)
+            c.sends=(c.sends or 0)+1
+            c.sentArgument=k;c.actualSendID=k.itemID
+            if c.synchronous then c.synchronous(k) end
+            c.p.outbound("SendSearchQuery",k)
+            if c.errorSend then error("failed") end
+        end,
+        notify=function(entry)
+            if c.errorNotify then error("notify") end
+            if entry.code=="done" and c.saved.active then c.commits=c.commits+1 end
+        end,
+        stageActiveReport=function()
+            if c.duringStage then c.duringStage() end
+            return c,"saved"
+        end,
+        commit=function(r)c.commits=c.commits+1;c.saved=r end,
+        listen=function(on)c.listening=on;if not on and c.errorUnlisten then error("unlisten")end;return not c.listenFail end,
+        timer=function(delay,fn)
+            local t={delay=delay,due=c.now+delay,fn=fn,Cancel=function(self) self.off=true;if c.cancelDelay==self.delay then error("cancel")end end}
+            c.timers[#c.timers+1]=t
+            return t
+        end})
+    c.openWindow=function()
+        for _,timer in ipairs(c.timers) do
+            if timer.delay>0 and timer.delay<1 and not timer.off and not timer.ran then
+                c.now=math.max(c.now,timer.due);timer.ran=true;timer.fn()
+                return
+            end
+        end
+    end
+    c.flush=function()
+        c.openWindow()
+        local index=1
+        while index<=#c.timers do
+            local t=c.timers[index];index=index+1
+            if t.delay==0 and not t.off and not t.ran then t.ran=true;t.fn() end
+            assert(index<=150,"no unbounded work")
+        end
+    end
+    c.step=function(delay)
+        local t=c.timers[#c.timers];assert(t.delay==(delay or 0) and not t.off)
+        t.ran=true;t.fn()
+    end
+    c.start=function(q)
+        assert(c.p.start())
+        if q then c.p.outbound("SendSearchQuery",q)
+        else c.p.outbound("SendBrowseQuery",{searchString="",itemClassFilters={{classID=7}}}) end
+    end
+    return c
+end
+@afterEach
+local function clean()assert(#mock.errors()==0,table.concat(mock.errors(),"\n"))end
+
+@test("R01 old name search and favorites before arming never complete the new category")
+local function oldBrowse()
+    for _,prior in ipairs({"SendBrowseQuery","SearchForFavorites"}) do
+        local c=setup()
+        c.p.outbound(prior,{searchString="Copper Bar"})
+        assert(c.p.start());c.p.event(browseEvent);assert(c.calls==0)
+        c.p.outbound("SendBrowseQuery",{searchString="",itemClassFilters={{classID=7}}})
+        c.p.event(browseEvent);c.flush()
+        assert(c.commits==1 and c.saved.clientFull==true and c.saved.count==1)
+        assert(c.saved.attribution=="unverified" and c.saved.diagnosticOnly and not c.saved.full and not c.saved.coverage and not c.saved.rows)
+    end
+end
+@test("R01 in-flight same-query duplicate and unobserved before-send update do not acquire authority")
+local function sameQuery()
+    local c=setup();local q={itemClassFilters={{classID=7}}}
+    assert(c.p.start());c.p.event(browseEvent);assert(c.calls==0)
+    c.p.outbound("SendBrowseQuery",q);c.p.outbound("SendBrowseQuery",q);c.p.event(browseEvent);c.flush()
+    assert(c.saved==c.old and c.p.state=="foreign")
+end
+@test("R02 and R03 observation never submits an AH request and foreign actions preempt it")
+local function foreign()
+    for _,op in ipairs({"RequestMoreBrowseResults","SendBrowseQuery","PlaceBid","StartCommoditiesPurchase","SearchForFavorites"}) do
+        local c=setup();c.start();c.p.event(browseEvent);c.p.outbound(op,{});c.flush()
+        assert(c.commits==0 and c.p.state=="foreign" and not c.listening)
+    end
+end
+@test("R04 failed event subscription prevents every read and timer")
+local function missing()
+    local c=setup();c.listenFail=true;assert(not c.p.start())
+    c.p.event(browseEvent);assert(c.calls==0 and not c.listening and #c.timers==0)
+end
+@test("R05 commodity duplicate identity rejected even when reported quantity agrees")
+local function duplicated()
+    local c=setup();c.start(key(2840));c.rows={tier(77),tier(77)};c.q=8
+    c.p.event(tierEvent,2840);c.flush()
+    assert(c.saved==c.old and c.p.state=="invalid")
+end
+@test("R05 legitimately equal prices are retained if identities and quantities agree")
+local function legitimate()
+    local c=setup();c.start(key(2840));c.rows={tier(77),tier(78)};c.q=8
+    c.p.event(tierEvent,2840);c.flush()
+    assert(c.saved.quantity==8 and #c.saved.sample==2 and c.saved.sample[2].id==78 and c.saved.diagnosticOnly)
+end
+@test("R05 changed detail cache with identical count and quantity fails two bounded read passes")
+local function shifted()
+    local c=setup();c.start(key(16252));c.rows={};for i=1,41 do c.rows[i]=lot(i) end;c.q=82
+    c.p.event(resultEvent,key(16252));c.step()
+    c.rows[1]=lot(100);c.flush()
+    assert(c.saved==c.old and c.p.state=="changed" and c.reads<=82)
+end
+@test("R05 mismatched total and repeated item-auction identity are rejected")
+local function mismatch()
+    local c=setup();c.start(key(16252));c.rows={lot(1),lot(2)};c.q=5
+    c.p.event(resultEvent,key(16252));c.flush();assert(c.p.state=="invalid" and c.saved==c.old)
+    c=setup();c.start(key(16252));c.rows={lot(1),lot(1)};c.q=4
+    c.p.event(resultEvent,key(16252));c.flush();assert(c.p.state=="invalid")
+end
+@test("R06 at the absolute deadline browse is rejected before and after the timer")
+local function deadline()
+    for _,timerFirst in ipairs({true,false}) do
+        local c=setup();c.start();c.now=120
+        if timerFirst then c.timers[1].fn() end
+        c.p.event(browseEvent);if not timerFirst then c.timers[1].fn() end
+        assert(c.p.state=="timeout" and c.calls==0 and c.saved==c.old)
+    end
+    local c=setup();c.start();c.now=119.99;c.p.event(browseEvent);c.flush();assert(c.commits==1)
+end
+@test("R06 Ready just before expiry can settle, Ready at expiry cannot")
+local function readiness()
+    for _,t in ipairs({119.99,120,121}) do
+        for _,first in ipairs({true,false}) do
+            local c=setup();c.start();c.ready=false;c.p.event(browseEvent);c.flush()
+            assert(c.p.state=="settling" and c.saved==c.old)
+            c.now=t;c.ready=true
+            if first and t>=120 then c.timers[1].fn() end
+            c.p.event(readyEvent)
+            if not first and t>=120 then c.timers[1].fn() end
+            assert(c.commits==(t<120 and 1 or 0))
+        end
+    end
+end
+@test("R06 read chunks cannot publish after expiry and stale timers cannot end a newer trace")
+local function staleTimer()
+    local c=setup();c.start();c.p.event(browseEvent);local dead=c.timers[1];c.now=121;c.flush()
+    assert(c.commits==0 and c.p.state=="timeout")
+    c.start();dead.fn();assert(c.p.state=="observing")
+end
+@test("R07 selection payload, initial partial and browse side events do not satisfy an item query")
+local function payload()
+    for _,browseFirst in ipairs({true,false}) do
+        local c=setup();local k=key(16252)
+        c.start(k);c.rows={lot(5)};c.q=2
+        if browseFirst then c.p.event(browseEvent) end
+        c.p.event(resultEvent,k,5);assert(#c.timers==1 and c.saved==c.old)
+        c.full=false;c.rows={};c.q=0;c.p.event(resultEvent,k);assert(c.p.state=="observing")
+        c.full=true;c.rows={lot(17)};c.q=2;c.p.event("ITEM_SEARCH_RESULTS_ADDED",k)
+        if not browseFirst then c.p.event(browseEvent) end
+        c.flush();assert(c.saved.sample[1].id==17 and c.saved.attribution=="unverified" and c.calls==0)
+    end
+end
+@test("R07 wrong keys and same key cache change while reading cannot produce a mixed report")
+local function sameKey()
+    local c=setup();c.start(key(16252));c.rows={lot(17)};c.q=2
+    c.p.event(resultEvent,key(16252,7));assert(#c.timers==1)
+    c.p.event(resultEvent,key(16252));c.p.event(resultEvent,key(16252));c.flush()
+    assert(c.p.state=="changed" and c.saved==c.old)
+end
+@test("R08 AH close during local chunks discards work and rearm needs no session reset")
+local function close()
+    local c=setup();c.rows={};for i=1,41 do c.rows[i]=row(i) end
+    c.start();c.p.event(browseEvent);c.step();c.p.event(closeEvent);c.flush()
+    assert(c.saved==c.old and c.p.state=="interrupted")
+    c.start();c.p.event(browseEvent);c.flush();assert(c.commits==1 and c.saved.count==41)
+end
+@test("R08 close before reply, reopen and stale response leave the new trace armed")
+local function reopen()
+    local c=setup();c.start();c.p.event(closeEvent);assert(c.p.start())
+    c.p.event(browseEvent);assert(c.calls==0 and c.p.state=="armed")
+end
+@test("R09 zero-quantity row rejected; empty shared result remains diagnostic only")
+local function empty()
+    local c=setup();c.start();c.rows={row(2840,0)};c.p.event(browseEvent);c.flush()
+    assert(c.saved==c.old and c.p.state=="invalid")
+    c.start();c.rows={};c.p.event(browseEvent);c.flush()
+    assert(c.saved.count==0 and c.saved.attribution=="unverified" and not c.saved.coverage)
+end
+@test("R10 ignored nameplates incur no guard or clock calls, player cast stops")
+local function names()
+    local c=setup();c.start();local guards,checks=c.guards,c.timeChecks
+    for _i=1,100 do c.p.event("UNIT_SPELLCAST_START","nameplate1") end
+    assert(c.guards==guards and c.timeChecks==checks)
+    c.p.event("UNIT_SPELLCAST_START","player");assert(c.p.state=="busy")
+end
+@test("R11 future and malformed schema display safely and preserve cache")
+local function schema()
+    local a=_G["CraftDeja"]
+    local legacy={schema=2,categories={coverage={{}}}}
+    local cache={schema=99,report={{}}}
+    mock.setField(a,"character",{nativeAHExperiment=legacy,nativeAHTrace=cache})
+    a.command("ahscan show")
+    assert(a.character.nativeAHTrace==cache and a.character.nativeAHExperiment==legacy)
+    local bad={schema=1,report={kind="item",diagnosticOnly=true,attribution="unverified",clientFull=true,
+        at=123,count=1,key="2840/0/0/0",quantity=1,sample={{}}}}
+    a.character.nativeAHTrace=bad;a.command("ahscan show");assert(a.character.nativeAHTrace==bad)
+    a.character.nativeAHTrace={schema=1,report={kind="browse",diagnosticOnly=true,attribution="unverified",clientFull=true,at=123,count=0}}
+    a.command("ahscan show")
+end
+@test("2,000 rows work in 40-row slices; 2,001 never produce a report")
+local function boundaries()
+    for _,n in ipairs({2000,2001}) do
+        local c=setup();c.rows={};for i=1,n do c.rows[i]=row(i) end
+        c.start();c.p.event(browseEvent);c.flush()
+        assert(c.commits==(n==2000 and 1 or 0))
+        if n==2000 then assert(#c.timers==51 and not c.saved.rows) end
+    end
+end
+@test("An armed diagnostic cannot collect categories as a queue, even with repeated ready signals")
+local function one()
+    local c=setup();c.start();c.p.event(browseEvent);c.flush()
+    for _i=1,65 do c.p.event(readyEvent);c.p.outbound("SendBrowseQuery",{}) end
+    assert(c.commits==1 and c.calls==1 and #c.timers==2)
+end
+@test("New addon load, market change, and error interrupt with previous report intact")
+local function interrupt()
+    local c=setup();c.start();c.block="addons";c.p.event("ADDON_LOADED","Auctionator")
+    assert(c.p.state=="addons" and c.saved==c.old)
+    c=setup();c.start();c.scope="2";c.p.event(browseEvent);assert(c.p.state=="interrupted" and c.calls==0)
+    c=setup();c.start();c.p.event("AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED");assert(c.saved==c.old)
+end
+
+@test("R04 slash adapter requires Build 71139 boolean and unit registration, then isolates observation")
+local function adapter()
+    local a=_G["CraftDeja"]
+    local c:any={registered={},failed="AUCTION_HOUSE_CLOSED",attempt="false",sent=0,reads=0,timers={},item=key(16252)}
+    mock.setField(a,"character",{});mock.setField(a.shopping,"open",true);mock.setField(a.shopping,"started",nil)
+    mock.setField(a.shopping,"pendingScan",nil);mock.setField(a,"nativeCraftHandoff",nil)
+    mock.stub(a,"craftRefreshBusy",function()return false end);mock.stub(a,"hasRecipeAHOffers",function()return c.recipe end)
+    mock.setField(_G,"InCombatLockdown",function()return false end)
+    mock.setField(_G,"AuctionHouseFrame",{IsShown=function()return true end})
+    mock.setField(_G,"C_AddOns",{IsAddOnLoaded=function(name)return c.loaded==name end})
+    local api={}
+    for k,v in pairs(C_AuctionHouse) do api[k]=v end
+    api.SendBrowseQuery=function(_query)c.sent=c.sent+1 end
+    api.GetBrowseResults=function()c.reads=c.reads+1;return {row(2840)} end
+    api.HasFullBrowseResults=function()return true end
+    api.IsThrottledMessageSystemReady=function()return true end
+    api.MakeItemKey=function(id,level,suffix,pet)
+        assert(id==2840 and level==0 and suffix==0 and pet==0)
+        local native=key(id)
+        native.itemLevel=10
+        return native
+    end
+    api.GetItemKeyInfo=function(_key)return {isCommodity=true}end
+    api.HasSearchResults=function(_key)return false end
+    api.HasFullBidResults=function()return c.bidCache~=false end
+    api.SendSearchQuery=function(k,sorts,separate,min,max)
+        assert(k.itemID==2840 and k.itemLevel==10 and #sorts==1 and sorts[1].sortOrder==0 and separate and min==0 and max==0)
+        c.own=(c.own or 0)+1
+        assert(a.nativeAHExperimentalCommodity(2840))
+    end
+    api.GetNumCommoditySearchResults=function(_id)return 0 end
+    api.GetCommoditySearchResultsQuantity=function(_id)return 0 end
+    api.HasFullCommoditySearchResults=function(_id)return false end
+    mock.setField(_G,"C_AuctionHouse",api)
+    mock.setField(_G,"hooksecurefunc",function(table,name,hook)local raw=table[name];table[name]=function(...) raw(...);hook(...) end end)
+    local function reg(_,e)
+        if c.failed==e then
+            if c.attempt=="nil" then return nil end
+            if c.attempt=="error" then error("unsupported") end
+            return false
+        end
+        c.registered[e]=true;return true
+    end
+    mock.setField(_G,"CreateFrame",function()return {SetScript=function(_,_,fn)c.event=fn end,
+        RegisterEvent=reg,RegisterUnitEvent=function(f,e,unit)assert(unit=="player");return reg(f,e) end,
+        UnregisterAllEvents=function()c.registered={} end} end)
+    mock.setField(_G,"C_Timer",{NewTimer=function(delay,fn)c.timers[#c.timers+1]={delay=delay,fn=fn};return {Cancel=function()end} end})
+    for _,fail in ipairs({"false","nil","error"}) do
+        c.attempt=fail;a.command("ahscan start");assert(next(c.registered)==nil and #c.timers==0 and c.sent==0)
+    end
+    c.failed="UNIT_SPELLCAST_CHANNEL_START";a.command("ahscan start");assert(next(c.registered)==nil and #c.timers==0)
+    c.failed=nil
+    c.recipe=true;a.command("ahscan start");assert(#c.timers==0)
+    c.recipe=false;a.character.ahPurchase={transaction={status="quoted"}};a.command("ahscan start");assert(#c.timers==0)
+    a.character.ahPurchase=nil;c.loaded="TradeSkillMaster";a.command("ahscan start");assert(#c.timers==0)
+    c.loaded=nil;a.command("ahscan start")
+    assert(c.registered.AUCTION_HOUSE_CLOSED and c.registered.UNIT_SPELLCAST_START and c.sent==0)
+    api.SendBrowseQuery({searchString="",itemClassFilters={{classID=7}}})
+    c.event(nil,browseEvent);c.timers[2].fn()
+    assert(c.sent==1 and c.reads==1 and next(c.registered)==nil and a.character.nativeAHTrace.report.diagnosticOnly)
+    a.command("ahscan show")
+    local ah=AuctionHouseFrame
+    mock.setField(_G,"AuctionHouseFrameDisplayMode",{Buy=1})
+    ah.GetDisplayMode=function()return 1 end
+    ah.BrowseResultsFrame={GetNumBrowseResults=function()return 0 end,searchStarted=false}
+    mock.stub(a,"shoppingFresh",function()return false end)
+    mock.setField(a,"mailOpen",false)
+    mock.setField(a.vendorPurchase,"pending",nil)
+    mock.setField(_G,"Enum",{AuctionHouseSortOrder={Price=0}})
+    a.command("ahscan query 16252");assert(#c.timers==2)
+    ah.BrowseResultsFrame.searchStarted=true;a.command("ahscan query 2840");assert(#c.timers==2)
+    ah.BrowseResultsFrame.searchStarted=false
+        c.bidCache=false;a.command("ahscan query 2840");assert(#c.timers==2)
+    local refused=a.character.nativeAHActiveStart
+    assert(refused.requestedItemID==2840 and refused.sent==false and refused.phase=="refused")
+    assert(refused.failure.check=="C_AuctionHouse.HasFullBidResults" and refused.failure.actual==false)
+    c.bidCache=true;a.command("ahscan query 2840");assert(#c.timers==4 and not c.own)
+    for event in pairs(a.nativeAHEventPolicy) do assert(c.registered[event],event) end
+    c.timers[4].fn();assert(c.own==1 and a.nativeAHExperimentalCommodity(2840))
+    local consumed=0
+    mock.stub(a,"observeCommodityResults",function(_id)consumed=consumed+1 end)
+    local handler=a.events:GetScript("OnEvent")
+    handler(a.events,"COMMODITY_SEARCH_RESULTS_UPDATED",2840)
+    assert(consumed==0)
+    handler(a.events,"COMMODITY_SEARCH_RESULTS_UPDATED",2841)
+    assert(consumed==1 and not a.nativeAHExperimentalCommodity(2841))
+    a.command("ahscan stop")
+    handler(a.events,"COMMODITY_SEARCH_RESULTS_UPDATED",2840)
+    assert(consumed==1 and not a.character.nativeAHActiveTrace.report)
+    mock.stub(a,"shoppingFresh",function()return true end)
+    mock.stub(a,"purchaseBudget",function(_,_,n)return n end)
+    mock.stub(a,"confirmedMail",function()return 0 end)
+    local offer=a.ahBuyStatus({rows={{id=2840,buy=5}}})
+    assert(offer.phase=="ah_wait" and offer.disabled and offer.id==2840)
+    local copper={id=2840,buy=2,name="Copper Bar",maxUnit=200}
+    local ore={id=2770,buy=4,name="Copper Ore",maxUnit=200}
+    for _,rows in ipairs({{copper,ore},{ore,copper}}) do
+        offer=a.ahBuyStatus({rows=rows})
+        assert(offer.id==2770 and offer.quantity==4 and not offer.disabled)
+    end
+    local originalPurchase=a.character.ahPurchase
+    local pending={id=2840,quantity=2,status="pending"}
+    a.character.ahPurchase={transaction=pending}
+    offer=a.ahBuyStatus({rows={copper,ore}})
+    assert(offer.phase=="ah_wait" and offer.id==2840 and offer.quantity==2 and a.purchasePending()==pending)
+    a.character.ahPurchase=originalPurchase
+    mock.setField(a.shopping,"searched",true);mock.setField(a.shopping,"listStale",false)
+    mock.setField(a,"active",nil)
+    local task=a.nextStep({stockKnown=true,rows={copper,ore}})
+    assert(task.offer.id==2770)
+    mock.stub(a,"confirmedMail",function(id)return id==2770 and 4 or 0 end)
+    task=a.nextStep({stockKnown=true,rows={copper,ore}})
+    assert(task.kind=="mail" and task.mailCount==1)
+    assert(a.character.nativeAHActiveTrace.attempt.sent.signal=="SendSearchQuery")
+    assert(not a.updateLiveAHPrice(2840,183,"offers"))
+    assert(not a.observeAHQuote({}, {itemID=2840,quantity=1,total=183}))
+    mock.stub(a,"shoppingFresh",function()return false end)
+    a.command("ahscan query 2840");assert(c.own==1)
+end
+
+@test("D01 selection payload during reading or settling does not interrupt verified indexing")
+local function selectionDuringRead()
+    for _,settle in ipairs({true,false}) do
+        local c=setup();local k=key(16252);c.start(k);c.rows={lot(17)};c.q=2;c.ready=not settle
+        c.p.event(resultEvent,k)
+        if settle then c.flush();assert(c.p.state=="settling") end
+        c.p.event(resultEvent,k,17)
+        if settle then c.ready=true;c.p.event(readyEvent) end
+        c.flush();assert(c.commits==1 and c.saved.sample[1].id==17)
+    end
+end
+@test("D02 observation, end of reading and publication have different timestamps")
+local function timestamps()
+    local c=setup();c.start();c.ready=false;c.p.event(browseEvent)
+    local observed=c.wall;c.wall=observed+1;c.flush()
+    c.wall=observed+15;c.now=115;c.ready=true;c.p.event(readyEvent)
+    assert(c.saved.at==observed and c.saved.observedAt==observed and c.saved.readEndedAt==observed+1)
+    assert(c.saved.publishedAt==observed+15)
+end
+@test("D03 commodity ID is independent of request variant and result type is checked")
+local function commodityIdentity()
+    local c=setup();local k=key(2840,77);c.start(k);c.rows={tier(1)};c.q=4
+    c.p.event(resultEvent,k);assert(c.p.state=="observing" and c.reads==0)
+    c.p.event(tierEvent,2840);c.flush()
+    assert(c.saved.requestKey=="2840/0/77/0" and c.saved.itemID==2840 and not c.saved.observedKey)
+end
+@test("D04 throwing readiness getter cleans subscriptions, timers and draft")
+local function readyException()
+    local c=setup();c.start();c.ready=false;c.p.event(browseEvent);c.flush()
+    c.errorReady=true;c.p.event(readyEvent)
+    assert(c.p.state=="api_error" and not c.listening and c.timers[1].off and c.saved==c.old)
+end
+local newResults="AUCTION_HOUSE_NEW_RESULTS_RECEIVED"
+local function cold()
+    local c=setup();c.rows={};c.full=false;return c
+end
+local function startActive(c)
+    assert(c.p.start(key(2840)));assert(c.p.state=="quiet" and not c.sends);c.step(2)
+    assert(c.p.state=="observing" and c.sends==1)
+end
+@test("02B sends once and only releases an isolated diagnostic on both keyed signals")
+local function oneOwn()
+    for _,detailFirst in ipairs({true,false}) do
+        local c=cold();startActive(c)
+        c.rows={tier(77),tier(78)};c.full=true;c.q=8
+        if detailFirst then
+            c.p.event(tierEvent,2840);assert(c.reads==0);c.p.event(newResults,key(2840))
+        else
+            c.p.event(newResults,key(2840));assert(c.reads==0);c.p.event(tierEvent,2840)
+        end
+        c.flush()
+        assert(c.sends==1 and c.saved.active and c.saved.diagnosticOnly and c.saved.attribution=="unverified"
+            and c.saved.freshness=="unverified" and c.saved.itemID==2840 and c.saved.quantity==8
+            and c.saved.clientFull and c.saved.sentAt and c.saved.signalAt and c.saved.detailAt)
+        c.p.event(readyEvent);assert(not c.p.start(key(2840)) and c.sends==1)
+    end
+end
+@test("02B preflight rejects warm, busy, invalid key, blocked registration and lost Ready")
+local function preflight()
+    local c=cold();c.warm=true;assert(not c.p.start(key(2840)) and not c.sends)
+    c=cold();c.ready=false;assert(not c.p.start(key(2840)) and not c.sends)
+    c=cold();assert(not c.p.start(key(16252)) and not c.p.start(key(2840,math.huge)))
+    c=cold();c.listenFail=true;assert(not c.p.start(key(2840)) and not c.sends)
+    c=cold();assert(c.p.start(key(2840)));c.ready=false;c.step(2);assert(not c.sends and c.p.state=="not_ready")
+    c=cold();assert(c.p.start(key(2840)));c.block="busy";c.step(2);assert(not c.sends and c.p.state=="busy")
+end
+@test("02B foreign traffic before send or competing purchase after send stops the attempt")
+local function competing()
+    for _,op in ipairs({"SendSearchQuery","SendBrowseQuery","StartCommoditiesPurchase","PlaceBid"}) do
+        local c=cold();assert(c.p.start(key(2840)));c.p.outbound(op,key(2840))
+        assert(c.p.state=="foreign" and not c.sends and c.saved==c.old)
+        c=cold();startActive(c);c.p.outbound(op,key(2840))
+        assert(c.p.state=="foreign" and c.sends==1 and not c.p.start(key(2840)))
+    end
+    local c=cold();assert(c.p.start(key(2840)));c.p.event(tierEvent,2840)
+    assert(c.p.state=="foreign" and not c.sends)
+end
+@test("02B unresolved, different key, empty and oversized results are not published")
+local function reject()
+    local c=cold();startActive(c);c.p.event(newResults,key(2840,1));assert(c.saved==c.old and c.p.state=="changed")
+    c=cold();startActive(c);c.p.event(tierEvent,16252);assert(c.saved==c.old and c.p.state=="foreign")
+    c=cold();startActive(c);c.full=true;c.p.event(newResults,key(2840));c.p.event(tierEvent,2840);c.openWindow()
+    assert(c.saved==c.old and c.p.state=="invalid")
+    c=cold();startActive(c);c.full=true
+    for i=1,129 do c.rows[i]=tier(i) end
+    c.q=129*4;c.p.event(newResults,key(2840));c.p.event(tierEvent,2840);c.openWindow()
+    assert(c.saved==c.old and c.p.state=="limit")
+    c=cold();startActive(c);c.rows={tier(77)};c.q=4;c.p.event(newResults,key(2840));c.p.event(tierEvent,2840)
+    assert(c.p.state=="stabilizing");c.now=120;c.timers[1].fn();assert(c.saved==c.old and c.sends==1)
+end
+@test("02B synchronous results, timeout or send exception can never dispatch a second request")
+local function synchronous()
+    local k=key(2840)
+    local c=cold()
+    c.synchronous=function()c.rows={tier(77)};c.q=4;c.full=true;c.p.event(newResults,k);c.p.event(tierEvent,2840)end
+    assert(c.p.start(k));c.step(2);assert(c.p.state=="stabilizing" and c.sends==1)
+    c.flush();assert(c.saved.quantity==4 and not c.p.start(k))
+    c=cold();assert(c.p.start(k));c.errorSend=true;c.step(2)
+    assert(c.p.state=="api_error" and c.sends==1 and not c.p.start(k))
+    c=cold();startActive(c);c.now=120;c.p.event(newResults,k)
+    assert(c.p.state=="timeout" and not c.p.start(k) and c.saved==c.old)
+end
+@test("02B close and reopen after send retires its network attempt for the UI session")
+local function activeClose()
+    local c=cold();startActive(c);c.p.event(closeEvent);c.p.event(tierEvent,2840)
+    assert(c.p.state=="interrupted" and not c.p.start(key(2840)))
+    assert(c.p.start());assert(c.p.state=="armed" and c.sends==1)
+end
+
+@test("C01 every pre-send throttle activity cancels the prepared request even after Ready")
+local function quietTraffic()
+    local names={"QUEUED","SENT","RESPONSE_RECEIVED"}
+    for _,suffix in ipairs(names) do
+        local c=cold();assert(c.p.start(key(2840)))
+        local timer=c.timers[#c.timers]
+        local event="AUCTION_HOUSE_THROTTLED_MESSAGE_"..suffix
+        c.ready=false;c.p.event(event);assert(timer.off and c.p.state=="foreign")
+        c.ready=true;c.p.event(readyEvent);timer.fn()
+        assert(not c.sends and c.p.lastAttempt.ended.signal==event and not c.p.lastAttempt.sent)
+    end
+end
+@test("C01 Ready by itself is not evidence of traffic and a late ownership-type change stops send")
+local function quietReady()
+    local c=cold();assert(c.p.start(key(2840)));c.p.event(readyEvent);c.step(2)
+    assert(c.sends==1 and c.p.state=="observing")
+    c=cold();assert(c.p.start(key(2840)));c.warm=true;c.step(2)
+    assert(not c.sends and c.p.state=="warm")
+end
+@test("C03 nil/string ownership flags are never treated as a valid diagnostic row")
+local function ownership()
+    for _,field in ipairs({"containsOwnerItem","containsAccountItem"}) do
+        for _,value in ipairs({"false",0,true}) do
+            local c=cold();startActive(c);c.full=true;c.rows={tier(91)};c.q=4
+            if value==true then c.rows[1][field]=nil else c.rows[1][field]=value end
+            c.p.event(newResults,key(2840));c.p.event(tierEvent,2840);c.flush()
+            assert(c.saved==c.old and c.p.state=="invalid")
+        end
+    end
+    local c=cold();startActive(c);c.full=true;c.rows={tier(91)};c.q=4
+    c.p.event(newResults,key(2840));c.p.event(tierEvent,2840);c.flush()
+    assert(c.saved.sample[1].containsAccount==false and c.saved.sample[1].containsOwner==false)
+end
+@test("C04 Ready bursts cannot evict milestones, drop identity, or timeout")
+local function auditTrace()
+    local c=cold();startActive(c);local drop="AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED"
+    for _i=1,1000 do c.p.event(readyEvent) end
+    for _i=1,100 do c.p.event("AUCTION_HOUSE_THROTTLED_MESSAGE_SENT") end
+    c.p.event(drop)
+    local trace=c.p.lastAttempt
+    assert(trace.started.code=="quiet" and trace.sent.signal=="SendSearchQuery" and trace.ended.signal==drop)
+    assert(trace.readyCount==1000 and trace.omitted>0 and #trace.events==16)
+    assert(trace.ended.sequence>trace.sent.sequence and trace.sent.sequence>trace.started.sequence)
+    c=cold();startActive(c);c.p.event(newResults,key(2841))
+    assert(c.p.lastAttempt.ended.identity=="2841/0/0/0")
+    c=cold();startActive(c);c.now=120;c.timers[1].fn()
+    assert(c.p.lastAttempt.ended.code=="timeout" and not c.listening)
+end
+
+@test("K01 subscribed foreign inputs stop before and after the own send")
+local function foreignMatrix()
+    local a=_G["CraftDeja"]
+    local phases={"quiet","observing","partial","reading","settling"}
+    for _,phase in ipairs(phases) do
+        for event,class in pairs(a.nativeAHEventPolicy) do
+            if class=="foreign" or class=="foreignResult" or class=="interrupt" or class=="browse" or class=="item" then
+                local c=cold()
+                if phase=="quiet" then assert(c.p.start(key(2840)))
+                else startActive(c) end
+                if phase=="partial" then c.p.event(newResults,key(2840));c.p.event(tierEvent,2840)
+                elseif phase=="reading" or phase=="settling" then
+                    c.rows={tier(91)};c.full=true;c.q=4
+                    c.p.event(newResults,key(2840));c.p.event(tierEvent,2840)
+                    c.openWindow();if phase=="settling" then c.ready=false;c.flush() end
+                end
+                c.p.event(event,2770)
+                assert(not c.listening and c.saved==c.old and c.p.lastAttempt.ended.signal==event,phase.." "..event)
+                c.ready=true;c.p.event(readyEvent)
+                for _,timer in ipairs(c.timers) do timer.fn() end
+                assert(c.sends==(phase~="quiet" and 1 or nil) and c.saved==c.old)
+            end
+        end
+    end
+end
+@test("K01 unkeyed Commodity receipt never proves ownership, own keyed pair still completes")
+local function unkeyed()
+    local receipt="COMMODITY_SEARCH_RESULTS_RECEIVED"
+    local c=cold();assert(c.p.start(key(2840)));c.p.event(receipt)
+    assert(not c.sends and c.p.lastAttempt.ended.signal==receipt)
+    c=cold();startActive(c);c.p.event(receipt)
+    assert(c.saved==c.old and c.reads==0 and c.p.state=="observing")
+    c.rows={tier(91)};c.full=true;c.q=4
+    c.p.event(newResults,key(2840));c.p.event(tierEvent,2840);c.flush()
+    assert(c.saved.quantity==4 and c.saved.attribution=="unverified")
+    c=cold();startActive(c);c.rows={tier(91)};c.full=true;c.q=4
+    c.p.event(newResults,key(2840));c.p.event(tierEvent,2840);c.p.event(receipt);c.flush()
+    assert(c.saved==c.old and c.p.lastAttempt.ended.signal==receipt)
+end
+@test("K02 reject contradictory and missing owner counts without inventing account semantics")
+local function ownershipFacts()
+    for _,amount in ipairs({-1,0,1,1.5,4,5,"1",false}) do
+        for _,flag in ipairs({true,false}) do
+            local c=cold();startActive(c)
+            local offer:any=tier(91);offer.numOwnerItems=amount;offer.containsOwnerItem=flag;offer.containsAccountItem=not flag
+            c.rows={offer};c.full=true;c.q=4
+            c.p.event(newResults,key(2840));c.p.event(tierEvent,2840);c.flush()
+            assert((c.commits==1)==((amount==0 and not flag) or ((amount==1 or amount==4) and flag)))
+        end
+    end
+    local c=cold();startActive(c);local offer=tier(91);offer.numOwnerItems=nil
+    c.rows={offer};c.full=true;c.q=4;c.p.event(newResults,key(2840));c.p.event(tierEvent,2840);c.flush()
+    assert(c.p.state=="invalid" and c.saved==c.old)
+    for _,sellers in ipairs({-1,1.5,5,"1",false}) do
+        local x=cold();startActive(x);local bad:any=tier(91)
+        bad.totalNumberOfOwners=sellers
+        x.rows={bad};x.full=true;x.q=4;x.p.event(newResults,key(2840));x.p.event(tierEvent,2840);x.flush()
+        assert(x.p.state=="invalid" and x.saved==x.old)
+    end
+    for _,bad in ipairs({"missingCount","missingOwners","moreNamesThanSellers"}) do
+        local x=cold();startActive(x);local malformedTier:any=tier(91)
+        if bad=="missingCount" then malformedTier.totalNumberOfOwners=nil
+        elseif bad=="missingOwners" then malformedTier.owners=nil
+        else malformedTier.owners={"A","B"} end
+        x.rows={malformedTier};x.full=true;x.q=4;x.p.event(newResults,key(2840));x.p.event(tierEvent,2840);x.flush()
+        assert(x.p.state=="invalid" and x.saved==x.old)
+    end
+end
+@test("K03 previous result is not the reason for manual stop, deadline, or unkeyed foreign signal")
+local function traceSeparation()
+    for _,ending in ipairs({"stopped","timeout","foreign","lateStop","lateYield","lateCast"}) do
+        local c=cold();startActive(c);c.p.event(newResults,key(2840))
+        if ending=="stopped" then c.p.stop()
+        elseif ending=="foreign" then c.p.event("COMMODITY_PRICE_UPDATED")
+        else
+            c.now=120
+            if ending=="lateStop" then c.p.stop()
+            elseif ending=="lateYield" then c.p.yield("StartCommoditiesPurchase")
+            elseif ending=="lateCast" then c.p.event("UNIT_SPELLCAST_START","player")
+            else c.p.event(readyEvent) end
+        end
+        local t=c.p.lastAttempt
+        local expected=ending:sub(1,4)=="late" and "timeout" or ending
+        assert(t.ended.code==expected and t.ended.identity==nil)
+        assert(t.ended.signal==(ending=="foreign" and "COMMODITY_PRICE_UPDATED" or nil))
+        assert(t.lastResult.signal==newResults and t.lastResult.identity=="2840/0/0/0")
+    end
+end
+@test("Audit Ready getter that crosses the deadline or closes AH cannot publish")
+local function publishRace()
+    for _,close in ipairs({false,true}) do
+        local beforeSend=cold()
+        assert(beforeSend.p.start(key(2840)))
+        beforeSend.duringGuard=function()
+            if close then beforeSend.p.event(closeEvent) else beforeSend.now=120 end
+        end
+        beforeSend.step(2)
+        assert(not beforeSend.sends and beforeSend.p.state==(close and "interrupted" or "timeout"))
+
+        local c=cold();startActive(c);c.rows={tier(91)};c.full=true;c.q=4
+        c.p.event(newResults,key(2840));c.p.event(tierEvent,2840);c.openWindow();c.ready=false;c.flush()
+        assert(c.p.state=="settling")
+        c.api.IsThrottledMessageSystemReady=function()
+            if close then c.p.event(closeEvent) else c.now=120 end
+            return true
+        end
+        c.p.event(readyEvent)
+        assert(c.saved==c.old and c.p.state==(close and "interrupted" or "timeout"))
+    end
+end
+@test("Audit unknown event fails closed active and callbacks cannot restart a finished run")
+local function unknownActivity()
+    for _,afterSend in ipairs({false,true}) do
+        local c=cold()
+        if afterSend then startActive(c) else assert(c.p.start(key(2840))) end
+        c.p.event("UNKNOWN_AH_EVENT",2840);c.p.event(readyEvent)
+        assert(c.p.state=="foreign" and c.saved==c.old and c.p.lastAttempt.ended.signal=="UNKNOWN_AH_EVENT")
+        for _,timer in ipairs(c.timers) do timer.fn() end
+        assert(c.sends==(afterSend and 1 or nil))
+    end
+end
+
+@test("LIVE-FIX uses the actual Forever key and requires a complete matching ItemKey plus a numeric commodity ID")
+local function nativeVariant()
+    for _,level in ipairs({10,1,100}) do
+        for _,detailFirst in ipairs({false,true}) do
+            local c=cold();local k=key(2840);k.itemLevel=level
+            local outcome:any={sent=false}
+            assert(c.p.start(k,outcome) and outcome.phase=="armed")
+            c.step(2)
+            assert(c.sends==1 and outcome.sent)
+            c.rows={tier(91)};c.full=true;c.q=4
+            if detailFirst then c.p.event(tierEvent,2840);c.p.event(newResults,k)
+            else c.p.event(newResults,k);c.p.event(tierEvent,2840) end
+            c.flush()
+            assert(c.saved.requestKey=="2840/"..level.."/0/0" and c.saved.itemID==2840)
+            assert(outcome.phase=="finished" and outcome.outcome=="done")
+            assert(c.p.lastAttempt.signalCounts[newResults]==1 and c.p.lastAttempt.signalCounts[tierEvent]==1)
+        end
+    end
+    for _,mismatch in ipairs({"level","suffix","pet","id","numericKey","tableCommodity"}) do
+        local c=cold();local k=key(2840);k.itemLevel=10;assert(c.p.start(k));c.step(2)
+        local event=newResults
+        local payload:any=key(2840);payload.itemLevel=10
+        if mismatch=="level" then payload.itemLevel=0
+        elseif mismatch=="suffix" then payload.itemSuffix=-2
+        elseif mismatch=="pet" then payload.battlePetSpeciesID=1
+        elseif mismatch=="id" then payload.itemID=2770
+        elseif mismatch=="numericKey" then payload=2840
+        else event=tierEvent end
+        c.p.event(event,payload);c.flush()
+        assert(c.saved==c.old and c.reads==0 and c.sends==1 and not c.p.start(k))
+    end
+end
+
+@test("LIVE-FIX rejects invalid ItemKey fields and snapshots the validated key")
+local function nativeValidation()
+    for _,field in ipairs({"itemID","itemLevel","itemSuffix","battlePetSpeciesID"}) do
+        for _,variant in ipairs({"absent","wrong type","fraction","infinity"}) do
+            local c=cold()
+            local k:any=key(2840);k.itemLevel=10
+            if variant=="absent" then k[field]=nil
+            elseif variant=="wrong type" then k[field]="10"
+            elseif variant=="fraction" then k[field]=1.25
+            else k[field]=math.huge end
+            local ok,reason,detail=c.p.start(k)
+            assert(not ok and reason=="unavailable" and detail.check=="ItemKey."..field and not c.sends)
+        end
+    end
+    local c=cold();local k=key(2840,-2);k.itemLevel=10;k.battlePetSpeciesID=1
+    assert(c.p.start(k));k.itemLevel=0;c.step(2)
+    c.rows={tier(91)};c.full=true;c.q=4
+    local expected=key(2840,-2);expected.itemLevel=10;expected.battlePetSpeciesID=1
+    c.p.event(newResults,expected);c.p.event(tierEvent,2840);c.flush()
+    assert(c.saved.requestKey=="2840/10/-2/1")
+end
+
+@test("LF01 a known outbound conflict revokes the active run before user or context code")
+local function foreignDominates()
+    local c=cold();local k=key(2840);k.itemLevel=10;assert(c.p.start(k))
+    c.errorContext=true;c.errorNotify=true
+    c.cancelDelay=2;c.errorUnlisten=true
+    local guards=c.guards
+    c.p.outbound("QueryOwnedAuctions")
+    assert(c.guards==guards and c.p.state=="foreign" and not c.sends)
+    local trace=c.p.lastAttempt
+    assert(trace.ended.signal=="QueryOwnedAuctions" and #trace.cleanupErrors==2)
+    assert(c.timers[1].off and c.timers[2].off and not c.listening)
+    c.errorContext=false;c.errorNotify=false
+    c.p.event(readyEvent);c.timers[2].fn()
+    assert(not c.sends and c.p.lastAttempt==trace)
+end
+
+@test("LF05 an exception in active preparation or post-send output terminates without an automatic retry")
+local function callbackFailures()
+    local c=cold();c.errorNotify=true;assert(c.p.start(key(2840)))
+    assert(c.p.state=="api_error" and not c.sends and c.timers[1].off and c.timers[2].off)
+    assert(c.p.lastAttempt.ended.failure.check=="diagnostic.notify" and not c.p.lastAttempt.sent)
+    c=cold();assert(c.p.start(key(2840)));c.errorNotify=true;c.step(2)
+    assert(c.p.state=="api_error" and c.sends==1 and c.p.lastAttempt.sent and not c.p.start(key(2840)))
+    c=cold();assert(c.p.start(key(2840)));c.errorContext=true;c.step(2)
+    assert(c.p.state=="api_error" and not c.sends and c.p.lastAttempt.ended.failure.check=="AH.context")
+end
+
+@test("LIVE-RESULT-FIX coalesces real Follow-up timing without publishing an older cache")
+local function timedStabilization()
+    local c=cold();startActive(c)
+    local k=key(2840)
+    c.rows={tier(91)};c.full=true;c.q=4
+    c.p.event(newResults,k);c.p.event(tierEvent,2840)
+    c.now=100.371
+    c.rows={tier(91,5)};c.rows[1].unitPrice=13;c.rows[1].containsOwnerItem=true;c.rows[1].numOwnerItems=1;c.q=5
+    c.p.event(tierEvent,2840);c.p.event(readyEvent)
+    assert(c.reads==0 and c.commits==0)
+    c.openWindow()
+    assert(c.now==100.650 and c.reads==0 and c.commits==0)
+    c.flush()
+    assert(c.reads==2 and c.commits==1 and c.sends==1 and c.saved.quantity==5)
+    assert(c.saved.sample[1].price==13 and c.saved.sample[1].ownerQuantity==1)
+    assert(c.p.lastAttempt.cacheUpdates==2 and c.p.lastAttempt.localReads==1)
+end
+
+@test("LIVE-RESULT-FIX a compatible update invalidates an already verified draft waiting for Ready")
+local function invalidateDraft()
+    local c=cold();startActive(c)
+    c.rows={tier(91)};c.full=true;c.q=4
+    c.p.event(newResults,key(2840));c.p.event(tierEvent,2840);c.openWindow()
+    c.ready=false;c.flush()
+    assert(c.p.state=="settling" and c.reads==2 and c.commits==0)
+    c.now=c.now+0.2
+    c.rows={tier(91,7)};c.q=7;c.p.event(tierEvent,2840)
+    c.ready=true;c.p.event(readyEvent)
+    assert(c.commits==0)
+    c.flush()
+    assert(c.commits==1 and c.reads==4 and c.sends==1 and c.saved.quantity==7)
+    assert(c.p.lastAttempt.localReads==2 and c.p.lastAttempt.cacheUpdates==2)
+end
+
+local function activeRows(c,rows,quantity)
+    local k=key(2840)
+    k.itemLevel=10
+    c.full=false;c.rows={}
+    assert(c.p.start(k))
+    c.step(2)
+    c.rows=rows;c.full=true;c.q=quantity
+    c.p.event("AUCTION_HOUSE_NEW_RESULTS_RECEIVED",k)
+    c.p.event(tierEvent,2840)
+end
+
+@test("A81 detects the original distinct IDs that produce the same rounded number")
+local function exactIDs()
+    local a,b=100000000000001,100000000000002
+    for _,changed in ipairs({true,false}) do
+        local c=setup()
+        local get=c.api.GetCommoditySearchResultInfo
+        c.api.GetCommoditySearchResultInfo=function(id,i)
+            if changed and c.reads==2 then c.rows[1].auctionID=b end
+            return get(id,i)
+        end
+        activeRows(c,{tier(a),tier(b)},8)
+        c.flush()
+        assert(c.sends==1)
+        if changed then
+            assert((c.p.state=="changed" or c.p.state=="invalid") and c.commits==0 and c.saved==c.old)
+        else
+            assert(c.p.state=="done" and c.commits==1 and c.saved.sample[1].id==a and c.saved.sample[2].id==b)
+        end
+    end
+end
+
+@test("A81 checks safe integer types and exact header and row arithmetic")
+local function exactNumericBounds()
+    local max=9007199254740991
+    local nan=math.huge-math.huge
+    assert(nan~=nan)
+    for _,field in ipairs({"auctionID","unitPrice","quantity","numOwnerItems","totalNumberOfOwners"}) do
+        for _,value in ipairs({nan,math.huge,-math.huge,max+1,0.5,-1,"1"}) do
+            local c=setup()
+            local r=tier(91)
+            r[field]=value
+            activeRows(c,{r},4)
+            c.flush()
+            assert(c.p.state=="invalid" and c.saved==c.old,field)
+        end
+    end
+    for _,quantity in ipairs({max+1,max}) do
+        local c=setup()
+        activeRows(c,{tier(91,max),tier(92,1)},quantity)
+        c.flush()
+        assert(c.p.state=="invalid" and c.saved==c.old)
+    end
+    local c=setup()
+    local r=tier(max,max)
+    r.unitPrice=max;r.totalNumberOfOwners=max;r.numOwnerItems=max;r.containsOwnerItem=true
+    activeRows(c,{r},max)
+    c.flush()
+    assert(c.p.state=="done" and c.saved.sample[1].price==max and c.saved.quantity==max)
+end
+
+@test("A81 detects reordered rows, unsafe multiplicity and ownership changes without merging passes")
+local function exactRowFields()
+    for _,change in ipairs({
+        function(c)c.rows[1],c.rows[2]=c.rows[2],c.rows[1]end,
+        function(c)c.rows[1].unitPrice=100000000000002 end,
+        function(c)c.rows[1].quantity=5;c.rows[2].quantity=3 end,
+        function(c)c.rows[1].numOwnerItems=1;c.rows[1].containsOwnerItem=true end,
+        function(c)c.rows[1].containsAccountItem=true end,
+        function(c)c.rows[1].totalNumberOfOwners=2 end,
+        function(c)c.rows[1].owners[1]="Other" end,
+    }) do
+        local c=setup()
+        local r:any=tier(91)
+        r.unitPrice=100000000000001;r.owners={"First"}
+        local get=c.api.GetCommoditySearchResultInfo
+        c.api.GetCommoditySearchResultInfo=function(id,i)
+            if c.reads==2 then change(c) end
+            return get(id,i)
+        end
+        activeRows(c,{r,tier(92)},8)
+        c.flush()
+        assert(c.p.state=="changed" and c.saved==c.old)
+    end
+    local c=setup()
+    activeRows(c,{tier(91),tier(91)},8)
+    c.flush()
+    assert(c.p.state=="invalid" and c.saved==c.old)
+end
+
+@test("A82 foreign call during report staging leaves history and terminal state intact")
+local function stageConflict()
+    local c=setup()
+    c.duringStage=function()c.p.outbound("QueryOwnedAuctions")end
+    activeRows(c,{tier(91)},4)
+    c.flush()
+    assert(c.p.state=="foreign" and c.p.lastAttempt.ended.signal=="QueryOwnedAuctions" and c.saved==c.old)
+    c.p.event(readyEvent)
+    assert(not c.p.start(key(2840)) and c.sends==1)
+end
+
+@test("A83 requires a bounded dense array of seller strings and preserves distinct ownership flags")
+local function exactOwners()
+    for _,owners in ipairs({false,{false},{[2]="Bad"},{[0]="Bad"},{first="Bad"},{{}},{"First","Extra"}}) do
+        local c=setup()
+        local r:any=tier(91);r.owners=owners
+        activeRows(c,{r},4);c.flush()
+        assert(c.p.state=="invalid" and c.saved==c.old)
+    end
+    local c=setup()
+    local r:any=tier(91);r.owners={"Account"};r.containsAccountItem=true
+    activeRows(c,{r},4);c.flush()
+    local published=c.saved.sample[1]
+    assert(c.p.state=="done" and published.containsOwner==false and published.containsAccount==true
+        and published.ownerQuantity==0 and published.sellerCount==1 and published.owners==nil)
+end
+
+@test("A84 keeps individual compatible timestamps outside the bounded lifecycle ring")
+local function compatibleChronology()
+    local c=setup()
+    activeRows(c,{tier(91)},4)
+    c.now=c.now+0.2
+    c.p.event("COMMODITY_SEARCH_RESULTS_ADDED",2840)
+    local firstUpdate=c.now-0.2
+    c.now=c.now+0.5;c.flush()
+    local a=c.p.lastAttempt
+    assert(c.p.state=="done" and a.omitted==0 and a.cacheUpdates==2 and a.coalescedUpdates==1)
+    assert(a.compatibleUpdates[1].at==firstUpdate and a.compatibleUpdates[1].signal==tierEvent)
+    assert(a.compatibleUpdates[2].generation==2 and a.compatibleUpdates[2].signal=="COMMODITY_SEARCH_RESULTS_ADDED")
+end
+
+@test("A91 last metadata and warm-cache getters cannot redirect the send")
+local function lastMetadataCannotRedirect()
+    for _,field in ipairs({"itemID","itemLevel","itemSuffix","battlePetSpeciesID"}) do
+        local c=setup()
+        local refs={}
+        c.metadataKey=function(k)
+            assert(k.itemID==2840 and k.itemLevel==10 and k.itemSuffix==0 and k.battlePetSpeciesID==0)
+            refs[#refs+1]=k
+            if #refs==3 then k[field]=2770 end
+        end
+        c.cacheKey=function(k)
+            assert(k.itemID==2840 and k.itemLevel==10 and k.itemSuffix==0 and k.battlePetSpeciesID==0)
+            refs[#refs+1]=k;k[field]=2770
+        end
+        activeRows(c,{tier(91)},4)
+        c.flush()
+        assert(c.sends==1 and c.actualSendID==2840 and c.reads==2 and c.p.state=="done")
+        assert(c.p.lastAttempt.sent.identity=="2840/10/0/0" and c.p.lastAttempt.sent.observedIdentity=="2840/10/0/0")
+        assert(c.saved.itemID==2840 and c.saved.requestKey=="2840/10/0/0")
+        local seen={[c.sentArgument]=true}
+        assert(#refs==4)
+        for _,k in ipairs(refs) do assert(not seen[k]);seen[k]=true end
+    end
+end
+
+@test("A91 retained send table cannot redirect cache reads after the reply")
+local function sentTableCannotRedirect()
+    for _,field in ipairs({"itemID","itemLevel","itemSuffix","battlePetSpeciesID"}) do
+        local c=setup()
+        local get=c.api.GetCommoditySearchResultInfo
+        c.api.GetCommoditySearchResultInfo=function(id,i)
+            assert(id==2840)
+            return get(id,i)
+        end
+        activeRows(c,{tier(91)},4)
+        c.sentArgument[field]=2770
+        c.flush()
+        assert(c.p.state=="done" and c.sends==1 and c.actualSendID==2840 and c.reads==2)
+        assert(c.saved.itemID==2840 and c.saved.sample[1].price==12)
+        assert(c.p.lastAttempt.itemID==2840 and c.p.lastAttempt.sent.observedIdentity=="2840/10/0/0")
+    end
+end
+
+@test("A91 synchronous send-argument mutation is recorded and terminal")
+local function synchronousIdentityMismatch()
+    local c=setup()
+    c.rows={};c.full=false
+    c.synchronous=function(k)k.itemID=2770 end
+    local k=key(2840)
+    k.itemLevel=10
+    assert(c.p.start(k))
+    c.step(2)
+    assert(c.p.state=="identity_mismatch" and c.sends==1 and c.reads==0 and c.saved==c.old)
+    local trace=c.p.lastAttempt
+    assert(trace.sent.identity=="2840/10/0/0" and trace.sent.observedIdentity=="2770/10/0/0" and trace.sent.observation=="mismatch")
+    assert(trace.ended.identity=="2770/10/0/0" and not c.p.start(k))
+end
+
+@test("A91 snapshots the result payload before a reentrant safety getter")
+local function eventIdentitySnapshot()
+    for _,payloadID in ipairs({2840,2770}) do
+        local c=setup()
+        c.rows={};c.full=false
+        local expected=key(2840)
+        expected.itemLevel=10
+        assert(c.p.start(expected))
+        c.step(2)
+        c.rows={tier(91)};c.full=true;c.q=4
+        local eventKey=key(payloadID)
+        eventKey.itemLevel=10
+        c.duringGuard=function()eventKey.itemID=payloadID==2840 and 2770 or 2840 end
+        c.p.event("AUCTION_HOUSE_NEW_RESULTS_RECEIVED",eventKey)
+        c.duringGuard=nil
+        c.p.event(tierEvent,2840)
+        c.flush()
+        if payloadID==2840 then assert(c.p.state=="done" and c.saved.itemID==2840)
+        else
+            assert(c.p.state=="changed" and c.saved==c.old and c.p.lastAttempt.ended.identity=="2770/10/0/0")
+        end
+    end
+end
+
+@test("A91 passive item getters each receive a disposable key")
+local function passiveItemAdapter()
+    local c=setup()
+    local refs={}
+    local function verify(k)
+        assert(k.itemID==16252 and k.itemSuffix==77 and not refs[k])
+        refs[k]=true;k.itemID=2770;k.itemSuffix=0
+    end
+    c.metadataKey=verify
+    c.api.GetNumItemSearchResults=function(k)verify(k);return 1 end
+    c.api.HasFullItemSearchResults=function(k)verify(k);return true end
+    c.api.GetItemSearchResultsQuantity=function(k)verify(k);return 2 end
+    c.api.GetItemSearchResultInfo=function(k)verify(k);local r=lot(17);r.itemKey.itemSuffix=77;return r end
+    local k=key(16252,77)
+    c.start(k)
+    k.itemSuffix=0
+    c.p.event(resultEvent,key(16252,77))
+    c.flush()
+    assert(c.p.state=="done" and c.commits==1 and c.saved.observedKey=="16252/0/77/0")
+end
+
+@test("A92 storage damaged by final Ready refuses the send before consuming the session")
+local function lastReadyStorage()
+    local c=setup()
+    c.rows={};c.full=false
+    local readyCalls=0
+    c.api.IsThrottledMessageSystemReady=function()
+        readyCalls=readyCalls+1
+        if readyCalls==3 then
+            c.preflight=function()return "unavailable",{check="SavedVariables.report"}end
+        end
+        return true
+    end
+    local k=key(2840)
+    k.itemLevel=10
+    assert(c.p.start(k))
+    c.step(2)
+    assert(c.p.state=="unavailable" and not c.sends and c.saved==c.old)
+    assert(c.p.lastAttempt.ended.failure.check=="SavedVariables.report")
+    c.preflight=nil
+    assert(c.p.start(k))
+    c.step(2)
+    assert(c.sends==1)
+end

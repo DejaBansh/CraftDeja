@@ -75,6 +75,7 @@ function app.newPurchasePlan()
     app.purchaseLog('explicit_unlock');return true
 end
 function app.observeAHQuote(dialog,details)
+    if app.nativeAHExperimentalCommodity and app.nativeAHExperimentalCommodity(details.itemID) then return nil end
     if not app.shoppingFresh()then return nil end
     local b=app.ahOrder;local r=b and b.rows[details.itemID]
     local n,cost=details.quantity,details.total
@@ -158,6 +159,7 @@ function app.noteCompletedCraft(id,guid)
     app.lastCraftGUID=guid;app.character.craftRevision=(app.character.craftRevision or 0)+1
 end
 function app.updateLiveAHPrice(id,unit,source)
+    if app.nativeAHExperimentalCommodity and app.nativeAHExperimentalCommodity(id) then return false end
     if not app.shoppingFresh()or type(unit)~='number'or unit<=0 then return false end
     local s=app.shopping;s.livePrices=s.livePrices or {}
     local previous=s.livePrices[id];local old=previous and previous.unit or s.prices[id]
@@ -166,6 +168,7 @@ function app.updateLiveAHPrice(id,unit,source)
     return false
 end
 function app.updateLiveCommodity(id,results)
+    if app.nativeAHExperimentalCommodity and app.nativeAHExperimentalCommodity(id) then return end
     if app.currentRouteOrder and app.currentRouteOrder()then app.observeRouteDepth(id,results)end
     local minimum
     for _,r in ipairs(results or {})do if type(r.price)=='number'and r.price>0 and (not minimum or r.price<minimum)then minimum=r.price end end

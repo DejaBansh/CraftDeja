@@ -1,0 +1,11 @@
+import test from "wowlua:test"
+
+@test("Forever adapter exercises the offline port against the verified player probe")
+local function adapter()
+    local cases=_G["CraftDeja"].offlineForeverFixture()
+    for _,entry in ipairs(cases) do
+        local ok,err=pcall(entry[2])
+        assert(ok,entry[1]..": "..tostring(err))
+    end
+    print(tostring(#cases).." Forever scenarios passed")
+end

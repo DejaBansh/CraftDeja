@@ -196,6 +196,9 @@ local function rowsFor(needs)
 end
 
 local recipeOffers
+function app.hasRecipeAHOffers()
+    return recipeOffers~=nil and recipeOffers.owner==app.characterKey
+end
 local function observeRecipeOffers(search)
     local api=C_AuctionHouse
     if not api then return end
@@ -284,6 +287,7 @@ end
 local function click()
     local shown=panel.shownRow
     if not currentPanel() or not shown or busy() then return end
+    if app.nativeAHYield then app.nativeAHYield("CraftDeja.Procurement") end
     render()
     local r=panel.shownRow
     if not r or r.id~=shown.id or r.mode~=shown.mode or r.recipe~=shown.recipe then return end
@@ -368,6 +372,7 @@ end
 local events=CreateFrame('Frame')
 for _,event in ipairs({'ITEM_SEARCH_RESULTS_UPDATED','ITEM_SEARCH_RESULTS_ADDED','AUCTION_HOUSE_PURCHASE_COMPLETED','AUCTION_HOUSE_SHOW','AUCTION_HOUSE_CLOSED','MERCHANT_CLOSED','BAG_UPDATE_DELAYED','NEW_RECIPE_LEARNED','MERCHANT_UPDATE','COMMODITY_SEARCH_RESULTS_UPDATED','COMMODITY_PRICE_UPDATED','COMMODITY_PURCHASED','COMMODITY_QUANTITY_UPDATE'})do app.try(events.RegisterEvent,events,event)end
 events:SetScript('OnEvent',function(_,event,arg)
+    if event=='COMMODITY_SEARCH_RESULTS_UPDATED' and app.nativeAHExperimentalCommodity and app.nativeAHExperimentalCommodity(arg) then return end
     if not app.character then return end
     local search=recipeOffers
     if event=='AUCTION_HOUSE_SHOW'then recipeOffers=nil

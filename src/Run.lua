@@ -110,6 +110,7 @@ local events=CreateFrame('Frame');app.events=events
 for _,event in ipairs({'QUEST_ACCEPTED','QUEST_TURNED_IN','QUEST_REMOVED','ADDON_LOADED','AUCTION_HOUSE_SHOW','AUCTION_HOUSE_CLOSED','TRADE_SKILL_SHOW','TRADE_SKILL_CLOSE','TRADE_SKILL_LIST_UPDATE','TRADE_SKILL_DATA_SOURCE_CHANGED','TRADE_SKILL_DETAILS_UPDATE','NEW_RECIPE_LEARNED','SKILL_LINES_CHANGED','UNIT_SPELLCAST_SUCCEEDED','BAG_UPDATE_DELAYED','GET_ITEM_INFO_RECEIVED','MERCHANT_SHOW','MERCHANT_UPDATE','MERCHANT_CLOSED','NEUTRAL_FACTION_SELECT_RESULT','PLAYER_ENTERING_WORLD','PLAYER_LEVEL_UP','BANKFRAME_OPENED','BANKFRAME_CLOSED','PLAYERBANKSLOTS_CHANGED','PLAYERREAGENTBANKSLOTS_CHANGED','BANK_TABS_CHANGED','PLAYER_LOGOUT','COMMODITY_PURCHASE_SUCCEEDED','COMMODITY_PURCHASE_FAILED','COMMODITY_PURCHASED','MAIL_SHOW','MAIL_CLOSED','UNIT_SPELLCAST_FAILED','UNIT_SPELLCAST_INTERRUPTED','UI_ERROR_MESSAGE','UNIT_SPELLCAST_START','UNIT_SPELLCAST_CHANNEL_START','ADDON_ACTION_BLOCKED','ADDON_ACTION_FORBIDDEN','COMMODITY_SEARCH_RESULTS_UPDATED'})do app.try(events.RegisterEvent,events,event)end
 for _,event in ipairs({'ITEM_SEARCH_RESULTS_UPDATED','AUCTION_HOUSE_PURCHASE_COMPLETED','SPELLS_CHANGED'})do app.try(events.RegisterEvent,events,event)end
 events:SetScript('OnEvent',function(_,event,arg,castGUID,spellID)
+    if event=='COMMODITY_SEARCH_RESULTS_UPDATED' and app.nativeAHExperimentalCommodity and app.nativeAHExperimentalCommodity(arg) then return end
     app.shoppingEvent(event)
     if event=='COMMODITY_SEARCH_RESULTS_UPDATED'and app.saved then app.observeCommodityResults(arg)end
     if event=='UI_ERROR_MESSAGE'and app.saved and (app.craftBatch or app.nativeCraftHandoff or (app.lastUserAction and (app.try(GetTime)or 0)-app.lastUserAction<5))then app.flowLog('game.error',{code=arg,message=castGUID})end
@@ -301,6 +302,7 @@ function app.command(message)
     elseif action=='materials'then app.showDetails(app.decision and app.decision.current.recipe,true)
     elseif action=='options'then app.showOptions()
     elseif action=='log'then app.showFlowLog()
+    elseif action=='ahscan'then app.nativeAHCommand(argument)
     elseif action=='perf'then app.performanceCommand(argument)
     elseif action=='poisons'or action=='gifte'then app.showPoisonPlanner()
     elseif action=='order'or action=='auftrag'then app.refreshNextStep(true)

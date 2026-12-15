@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: CraftDeja Forever AH Phase 1
+## Notes: Isolated passive diagnostic candidate for Forever 71346
+## Version: 1.0.0-offline.5
+
+Driver.lua
+Client.lua

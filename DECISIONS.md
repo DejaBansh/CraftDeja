@@ -1,7 +1,22 @@
 # CraftDeja — geltende technische Entscheidungen
 
-Stand: 17.11.2026. Dauerhafte Gründe und Grenzen; aktuelle Ergebnisse stehen in TEST_RESULTS.md.
+**15.12.2026 · Phase 5.10.** Für diesen Test autorisierte isolierte accountweite Favoriten und begrenzte Beobachtungshistorie. Markt, Schlüssel, genaue Variante und Mengenbasis trennen. Keine Übersicht als Detail, keine Preisfreigabe. 35 UTC-Tage, 512 Reihen, keine zusätzlichen historischen Abrufe. Verbrauch in Fünftelkupfer, Zahlung in ganzen Kupfern. Aktuelles eigenes Lernprofil entscheidet. GitHub-Sicherung getrennt, kein Zusammenführen divergierender Linien. [Bericht](docs/AH_NATIVE_FOREVER_PHASE5_10.md)
+
+Stand: 15.12.2026. Dauerhafte Gründe und Grenzen; aktuelle Ergebnisse stehen in TEST_RESULTS.md.
 Die vollständige Entscheidungshistorie bleibt im [Archiv](docs/archive/2026-11-17-handoff/DECISIONS.md).
+
+## 15.12.2026 · Favoriten, Marktbeobachtung und Trends
+
+Tim hat die Erweiterung nach der Live-Abnahme der nativen Phase 5.9 beschlossen. Die Ausführung erfolgt in zwei zusammenhängenden Paketen gemäß [Roadmap](ROADMAP.md#native-forever-testlinie-beschlossene-folgeplanung-vom-15122026).
+
+- **Favoritenmodell:** Einzelgegenstände/Varianten, gespeicherte Kategorien auf jeder Ebene und eigene Gruppen. Eltern umfassen ihre Unterkategorien; gleiche Detailziele werden zusammengeführt. Tatsächliche Forever-Kategorien und DE/EN verwenden.
+- **Gemeinsame Infrastruktur:** Rezept- und beliebige Gegenstandsziele verwenden dieselbe native Queue mit dem bestehenden gemeinsamen Detailbudget. Filter und Darstellung lösen keine zusätzlichen AH-Sendungen aus.
+- **Beobachtung vor Bewertung:** Begrenzte qualifizierte Historie mit dem Favoritenpaket ergänzen, damit während weiterer Entwicklung echte Beobachtungstage entstehen. Markt, Variante, Preisbasis und Datenqualität bleiben getrennt. Unklare Preise erzeugen keinen numerischen Trendwert.
+- **Aussage der Daten:** Beobachtete Angebote belegen keine allgemeinen Verkäufe. Ein Preisanstieg allein genügt keiner Kaufempfehlung. Aktuelle Unterbewertung nur gegenüber einem nachvollziehbaren Vergleichsbereich anzeigen; fehlende Daten, Ausreißer und unbekannte Verkaufbarkeit bleiben sichtbar.
+- **Geltungsumfang:** Die Planungsfreigabe aktiviert keine Funktion im installierten Build. Produktive Preisfreigabe und automatische Käufe folgen daraus nicht.
+- **Nächster Astra-Auftrag:** Vollständige lokale Sicherung und normale GitHub-Synchronisierung des eindeutig zugeordneten Entwicklungsstands sind beauftragt. Den 4.x-/3.9-Quellenunterschied vor dem Push klären; bei Abweichung zuerst verlustfrei sichern. Keine erzwungene Überschreibung, eigenständige Zusammenführung oder Release-Veröffentlichung.
+
+## Bestehende technische Entscheidungen
 
 - **Zielbestandssuche.** Die Prüfung von Katalogzutaten gilt pro Listenaufbau. Beim nächsten Aufbau werden Namen und Typen erneut aus dem Client gelesen. Beim Tippen wird die vorhandene Kandidatenliste gefiltert.
 
