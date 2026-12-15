@@ -15,7 +15,7 @@ $name = if ($Phase5) { 'CraftDejaForeverAHPhaseFive' } elseif ($Phase4) { 'Craft
 $source = "tools/forever-ah-phase2/$sourceName"
 $manual = $Activation -or $Phase3 -or $Phase4
 $reviewVersion = '1.0.0-review.4'
-$version = if ($Phase5) { '1.0.0-phase5.11' } elseif ($Phase4) { '1.0.0-phase4.3' } elseif ($Phase3) { '1.0.0-phase3.2' } elseif ($Activation) { '1.0.0-activation.4' } else { $reviewVersion }
+$version = if ($Phase5) { '1.0.0-phase5.13' } elseif ($Phase4) { '1.0.0-phase4.3' } elseif ($Phase3) { '1.0.0-phase3.2' } elseif ($Activation) { '1.0.0-activation.4' } else { $reviewVersion }
 $reviewCommit = '34633ccb0ef9b106bebfef1701e385866c1a7119'
 $reviewSHA256 = '32D1F4056FF6C17E3BBFE8CF2050E48F53382FBA737543EB3DB4B76FCFE96A07'
 $activationBlobs = @{
@@ -31,8 +31,17 @@ $phase3Blobs = @{
     'tools/ForeverAHAdapter.lua' = '4e617e1ea8bd768145580f038196292c86df9dfb'
 }
 $phase5Blobs = @{
+    'src/Data/ForeverRecipeSources.lua' = '42678e8f07779185446234566bcc034fc10417ee'
+    'src/Data/Names_en.lua' = '548aa411154c6723fb7ffaee181e3f079b1df4b2'
+    'src/Data/TrainerLocations.lua' = '6727075508361cc8458668cf13f88db8d67552f5'
+    'src/RoutePlanner.lua' = 'ff2e4420ec19315ed50f8e938fd3cc77a7959f8a'
+    'Licenses/AllTheThings-MIT.txt' = '8c87dc3b43c3fa36652093b325fbbc0910cd57d8'
+    'Licenses/ProfessionDB-MIT.txt' = '728b5b0047107a2cbd70176d70ac7840a23ecff1'
+    'tools/forever-ah-phase2/SkillData.lua' = '15435541caa7f8e928c98552d384b89da86ba963'
+    'tools/forever-ah-phase2/SkillPlan.lua' = 'a266c6902f99e2501936d84e30d59c84d17db11e'
+    'tools/forever-ah-phase2/SkillView.lua' = 'd383bca8500c9aff24a874092aa380dfb66120f8'
     'tools/forever-ah-phase2/Trends.lua' = '7be0cf0f830e232b9d86d22a1646104574fbb7af'
-    'tools/forever-ah-phase2/Guide.lua' = '431a1562c0c3a62265bc6b4fa5c3bc7aed9531ae'
+    'tools/forever-ah-phase2/Guide.lua' = 'fee69dc8a601b567c27ac40c2db610e60a0a2f0f'
     'tools/forever-ah-phase2/CraftDejaForeverAHPhaseTwo/CraftDejaForeverAHPhaseTwo.toc' = '948b367c410fe89d5d2cf68841cf303c6b36bdf0'
     'tools/forever-ah-phase2/Watch.lua' = '2f970c8054c808efac21099fb7aaced1bc27c85a'
     'tools/forever-ah-phase2/WatchView.lua' = '8b3bcc3972dfc833bfab329b9ce667168d394abd'
@@ -49,9 +58,9 @@ $phase5Blobs = @{
     'tools/NativeAHQueue.lua' = '560041a19a20edcadaef5a0c0ea1a32c9aa43303'
     'tools/forever-ah-phase2/NativeAHPriceStore.lua' = '9018d681fa368443ed3774f810a77bb7c7366701'
     'tools/forever-ah-phase2/ForeverOutputs.lua' = '14aa9aa23cca008897643ffe88bcda1ffc504935'
-    'tools/forever-ah-phase2/Workshop.lua' = '850893326edf0ac8dd972edb8ecf5b54cc5cfad9'
-    'tools/forever-ah-phase2/ProfitTest.lua' = '8f47a6b1c97ba8e7c3708e102a2d753026eb6299'
-    'tools/forever-ah-phase2/CraftDejaForeverAHPhaseTwo/Client.lua' = '0d166746668b647a786b66975d485bda65a5a9e9'
+    'tools/forever-ah-phase2/Workshop.lua' = '182f72951fbaa8caa189ee8fbc6ba066733a9245'
+    'tools/forever-ah-phase2/ProfitTest.lua' = 'dea20b7c35e748c03a429e7ab356bbf157627674'
+    'tools/forever-ah-phase2/CraftDejaForeverAHPhaseTwo/Client.lua' = '13c79d1dba82092ca35f41bb5763e6eda83d0c4f'
     'tools/forever-ah-phase2/CraftDejaForeverAHPhaseTwo/Diagnostic.lua' = '54b3b4cfbc358019948a55e4c02bf98228228798'
 }
 $phase4Blobs = @{
@@ -66,7 +75,7 @@ $inputs = @("$source/$sourceName.toc","$source/Client.lua","$source/Diagnostic.l
     'src/NativeAHProbe.lua','tools/NativeAHQueue.lua','tools/ForeverAHAdapter.lua')
 if ($Phase4) { $inputs += @('tools/OfflineAHPriceBook.lua','tools/forever-ah-phase2/NativeAHPriceStore.lua','tools/forever-ah-phase2/Market.lua') }
 if ($Phase5) {
-    $inputs += @('src/Data/VendorReagents.lua','src/Data/Names_de.lua','src/Data/Catalog.lua','tools/NativeAHScanPlan.lua','tools/OfflineAHProfit.lua','tools/forever-ah-phase2/ForeverOutputs.lua','tools/forever-ah-phase2/ProfitTest.lua','tools/forever-ah-phase2/Workshop.lua','tools/forever-ah-phase2/Trends.lua','tools/forever-ah-phase2/Guide.lua','tools/forever-ah-phase2/Watch.lua','tools/forever-ah-phase2/WatchView.lua','tools/forever-ah-phase2/ItemProbe.patch','tools/forever-ah-phase2/ItemAuctions.lua')
+    $inputs += @('src/Data/ForeverRecipeSources.lua','src/Data/Names_en.lua','src/Data/TrainerLocations.lua','src/RoutePlanner.lua','Licenses/AllTheThings-MIT.txt','Licenses/ProfessionDB-MIT.txt','tools/forever-ah-phase2/SkillData.lua','tools/forever-ah-phase2/SkillPlan.lua','tools/forever-ah-phase2/SkillView.lua','src/Data/VendorReagents.lua','src/Data/Names_de.lua','src/Data/Catalog.lua','tools/NativeAHScanPlan.lua','tools/OfflineAHProfit.lua','tools/forever-ah-phase2/ForeverOutputs.lua','tools/forever-ah-phase2/ProfitTest.lua','tools/forever-ah-phase2/Workshop.lua','tools/forever-ah-phase2/Trends.lua','tools/forever-ah-phase2/Guide.lua','tools/forever-ah-phase2/Watch.lua','tools/forever-ah-phase2/WatchView.lua','tools/forever-ah-phase2/ItemProbe.patch','tools/forever-ah-phase2/ItemAuctions.lua')
 }
 $utf8 = New-Object Text.UTF8Encoding($false)
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -157,37 +166,38 @@ try {
             if ($Phase5) {
                 $catalog = $utf8.GetString((Read-Entry 'src/Data/Catalog.lua'))
                 $names = $utf8.GetString((Read-Entry 'src/Data/Names_de.lua'))
-                $professions = [regex]::Matches($catalog,'\[(\d+)\]=\{(?=\[\d+\]=\{\["example")')
-                $labels = @()
+                $english = $utf8.GetString((Read-Entry 'src/Data/Names_en.lua'))
+                $sources = $utf8.GetString((Read-Entry 'src/Data/ForeverRecipeSources.lua')).Replace('local row=app.accessData[id]','local row=app.accessData[id] or {} app.accessData[id]=row')
+                $trainer = $utf8.GetString((Read-Entry 'src/Data/TrainerLocations.lua'))
                 $outputs = $utf8.GetString((Read-Entry 'tools/forever-ah-phase2/ForeverOutputs.lua'))
-                $namesByID = @{}
-                foreach ($match in [regex]::Matches($names,'\[(\d+)\]="[^"]+"')) { $namesByID[$match.Groups[1].Value]=$match.Value }
-                $recipes = for ($i=0; $i -lt $professions.Count; $i++) {
-                    $profession = $professions[$i].Groups[1].Value
-                    # Include every profession in the CraftDeja source.
-                    $start = $professions[$i].Index
-                    $end = if ($i+1 -lt $professions.Count) { $professions[$i+1].Index } else { $catalog.Length }
-                    $entries = [regex]::Matches($catalog.Substring($start,$end-$start),'\[(\d+)\]=\{\["(?:example|green)"[^{}]*?\["ingredients"\]=(\{[^{}]*\})')
-                    $records = foreach ($entry in $entries) {
-                        $spell = $entry.Groups[1].Value
-                        if ($namesByID[$spell]) { $labels += $namesByID[$spell] }
-                        "[$spell]={ingredients=$($entry.Groups[2].Value)}"
-                    }
-                    "[$profession]={$($records -join ',')}"
+                foreach ($license in 'AllTheThings-MIT.txt','ProfessionDB-MIT.txt') {
+                    $files[$license] = Read-Entry "Licenses/$license"
                 }
+                foreach ($module in 'SkillData.lua','SkillPlan.lua','SkillView.lua') {
+                    $files[$module] = Read-Entry "tools/forever-ah-phase2/$module"
+                }
+                # Bind the original route search to the test ledger only.
+                $route = $utf8.GetString((Read-Entry 'src/RoutePlanner.lua'))
+                $files['SkillSearch.lua'] = $utf8.GetBytes("local _, owner = ...$([char]10)owner.skillEngine={}$([char]10)(function(...)$([char]10)$route$([char]10)end)(nil,owner.skillEngine)")
                 $files['VendorReagents.lua'] = Read-Entry 'src/Data/VendorReagents.lua'
                 $scan = $utf8.GetString((Read-Entry 'tools/NativeAHScanPlan.lua'))
                 $profit = $utf8.GetString((Read-Entry 'tools/OfflineAHProfit.lua'))
                 $files['Economy.lua'] = $utf8.GetBytes(@"
 local _, app = ...
 $outputs
-app.testCatalog = {$($recipes -join ',')}
-app.recipeNames = {$($labels -join ',')}
+$catalog
+$names
+$english
+$trainer
+app.accessData={}
+$sources
+app.testCatalog = app.catalog
+app.recipeNames = app.names[GetLocale and GetLocale() ~= "deDE" and "en" or "de"]
 app.scanPlan = (function()
 $scan
 end)()
 app.profit = (function()
-$profit
+$($profit.Replace('return profit','profit.skillCurve,profit.skillQuote=prefix,cheapest; return profit'))
 end)()
 "@)
                 $files['Trends.lua'] = Read-Entry 'tools/forever-ah-phase2/Trends.lua'
@@ -231,7 +241,7 @@ end)()
             $client = $client.Replace('CraftDejaForeverAHPhaseFourPrices','CraftDejaForeverAHPhaseFivePrices').Replace('CDJFOREVERPHFOUR','CDJFOREVERPHFIVE').Replace('/cdj-ahphasefour','/cdj-ahphasefive').
                 Replace('price <ItemKey> | market','price <ItemKey> | market | profit [Kupfer Prozent] | cache | replicate 15 | hybrid all | hybrid items all')
             $toc = $toc.Replace('CraftDejaForeverAHPhaseFourPrices','CraftDejaForeverAHPhaseFivePrices, CraftDejaForeverAHPhaseFiveTests, CraftDejaForeverAHObservations').Replace('Phase 4','Phase 5').Replace('five profession materials','full profession catalogue').
-                Replace('Client.lua',"VendorReagents.lua$([char]10)Economy.lua$([char]10)ProfitTest.lua$([char]10)ItemAuctions.lua$([char]10)Trends.lua$([char]10)Watch.lua$([char]10)Guide.lua$([char]10)Workshop.lua$([char]10)WatchView.lua$([char]10)Client.lua")
+                Replace('Client.lua',"VendorReagents.lua$([char]10)Economy.lua$([char]10)ProfitTest.lua$([char]10)ItemAuctions.lua$([char]10)Trends.lua$([char]10)Watch.lua$([char]10)Guide.lua$([char]10)Workshop.lua$([char]10)WatchView.lua$([char]10)SkillSearch.lua$([char]10)SkillData.lua$([char]10)SkillPlan.lua$([char]10)SkillView.lua$([char]10)Client.lua")
         }
         $files['Client.lua'] = $utf8.GetBytes($client)
         $files["$name.toc"] = $utf8.GetBytes($toc)
@@ -280,7 +290,7 @@ end)()
             $manifest.normalScanMaxSends = 29
             $manifest.benchmarkLimitSeconds = 0
             $manifest.profilesSeconds = @(0.50)
-            $manifest.liveBaseline = '1.0.0-phase5.10'
+            $manifest.liveBaseline = '1.0.0-phase5.11'
         }
         $manifest.requiresExplicitLiveApproval = $true
     }

@@ -89,16 +89,16 @@ local function memory(label)
         if ok and type(kib)=="number" then saveLines(("Lua-Heap %s %.0f KiB (gesamt)"):format(label,kib)) end
     end
 end
-local function beginJournal()
+local function beginJournal(skill)
     if not CraftDejaForeverAHPhaseFiveTests then CraftDejaForeverAHPhaseFiveTests={} end
     local history=CraftDejaForeverAHPhaseFiveTests
     -- Keep legacy journals untouched. Bound this format to six runs.
     local first,n
     for i,run in ipairs(history) do
-        if type(run)=="table" and run.format==VERSION then first=first or i;n=(n or 0)+1 end
+        if type(run)=="table" and run.format==VERSION and run.skill==skill then first=first or i;n=(n or 0)+1 end
     end
     if n and n>=6 then table.remove(history,first) end
-    journal={format=VERSION}
+    journal={format=VERSION,skill=skill}
     history[#history+1]=journal
     local version,build,_,interface=GetBuildInfo()
     saveLines(("START %s | %s / %s / %s | %s"):format(VERSION,version,build,interface,GetServerTime()))
@@ -668,7 +668,11 @@ local function planHybrid(options,requireOpen)
         if not scope or not o or o.scope~=scope or o.at>now or now-o.at>900 then return nil,"overview_missing_or_stale" end
         local p={entries={},items={},itemKeys={},expected={},overview=o,watchOnly=true,startStamp=now}
         local targets={}
-        addon.watch.extend(p,targets,scope,now,0,saveLines)
+        if options.skillOnly then
+            local ok,reason=addon.skillPlan.extend(p,targets,scope,now,saveLines)
+            if not ok then return nil,reason end
+        end
+        if not options.skillOnly then addon.watch.extend(p,targets,scope,now,0,saveLines) end
         if #targets==0 then return nil,"no_watch_targets" end
         return p,targets,nil,p,targets,o,now,before,before
     end
@@ -826,7 +830,8 @@ SlashCmdList[commandKey]=function(input)
         if input=="start" then input="hybrid all"
         elseif input=="sample" then input="start" end
     end
-    local watchOnly=addon.watch and input=="watchscan"
+    local skillOnly=addon.skillPlan and input=="skillscan"
+    local watchOnly=skillOnly or addon.watch and input=="watchscan"
     if watchOnly then input="hybrid items all" end
     local personal=workshop and input=="personal"
     if personal then
@@ -861,7 +866,7 @@ SlashCmdList[commandKey]=function(input)
         if wantHybrid then
             local items=input:match("^hybrid items ")~=nil
             hybrid=addon.hybridOptions((input:gsub("^hybrid items ","hybrid ")))
-            if hybrid then hybrid.items=items;hybrid.personal=personal;hybrid.watchOnly=watchOnly end
+            if hybrid then hybrid.items=items;hybrid.personal=personal;hybrid.watchOnly=watchOnly;hybrid.skillOnly=skillOnly end
             if personal then saveLines("Modus persönlich · erfasste Berufe · gezieltes Rezept zuerst") end
             saveLines("Filter "..input)
             if not hybrid then
@@ -976,19 +981,42 @@ SlashCmdList[commandKey]=function(input)
     else write(workshop and "profile | pick <Spell> | personal | view | replicate 15 | hybrid items all | stop | report | profit | cache | price <ItemKey> | market" or phase4 and "start | stop | report [itemID] | price <ItemKey> | market"
         or phase3 and "start | stop | report [itemID]" or "start | stop | report") end
 end
-if approved and workshop and addon.enableGuide and UIParent and C_Timer and C_Timer.After then
+if approved and workshop and addon.skillView then
+    addon.skillView.bind(workshop,SlashCmdList[commandKey],function()return started~=nil end,function(lines)
+        if workshop.running then return end
+        local prior=journal
+        beginJournal(true)
+        saveLines(lines)
+        saveLines("ENDE skill | nativeSends=0 | cleanup=complete")
+        journal=prior
+    end)
+end
+if approved and workshop and addon.enableGuide then
+    -- Read-only status. The transport still performs its independent final guards.
+    function addon.guideReadiness()
+        local frame=currentFrame()
+        if not frame or not frame:IsShown() then return "closed" end
+        if InCombatLockdown() then return "combat" end
+        if frame:GetDisplayMode()~=AuctionHouseFrameDisplayMode.Buy then return "tab" end
+        if frame.isDisplayingFavorites then return "favorites" end
+        if inPurchase()~=false then return "dialog" end
+        if not emptyBrowse() then return "browse" end
+        if C_AuctionHouse.HasFullBidResults()~=true then return "bids" end
+        if C_AuctionHouse.IsThrottledMessageSystemReady()~=true then return "throttle" end
+        return "ready"
+    end
+    if not UIParent or not C_Timer or not C_Timer.After then return end
     addon.enableGuide(workshop,SlashCmdList[commandKey],function()
         local frame=currentFrame()
         local open=frame and frame:IsShown()
-        local function ready()
-            return emptyBrowse() and not inPurchase() and C_AuctionHouse.HasFullBidResults()==true
-                and C_AuctionHouse.IsThrottledMessageSystemReady()==true
+        local reason="busy"
+        if not workshop.running and not started then
+            local ok,value=pcall(addon.guideReadiness)
+            reason=ok and value or "loading"
         end
-        local ok,value=false,false
-        if not workshop.running then ok,value=pcall(ready) end
         local sends,progress=0,nil
         if diagnostic then sends,progress=diagnostic.counters() end
-        return {used=started~=nil,open=open,ready=ok and value,sends=sends,progress=progress,
+        return {used=started~=nil,open=open,ready=reason=="ready",block=reason,sends=sends,progress=progress,
             total=replica and replica.total,read=replica and replica.read,verified=replica and replica.verified,
             detail=targetCount}
     end,saveLines)

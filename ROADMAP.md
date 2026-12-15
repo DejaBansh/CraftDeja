@@ -1,5 +1,15 @@
 # CraftDeja — nächste Schritte
 
+**Vier Fragen für die Produktentwicklung** · Wie steigere ich meinen Beruf möglichst günstig? Was lohnt es sich jetzt herzustellen? Was lohnt es sich jetzt günstig einzukaufen? Wie entwickelt sich der Markt und wann könnte ein günstiger Zeitpunkt zum Kaufen oder Verkaufen sein?
+
+Der erste persönliche Skillweg und die dafür nötige Datenprojektion aus 5.12/5.13 gehen in die Live-Prüfung. Anschließend haben belegte Lern- und Rangkosten, echte Charaktervoraussetzungen und gemessene Skillverläufe Vorrang. Die Berufslevelung bleibt ohne Charts bedienbar.
+
+Später bekommen interaktive Marktcharts eine eigenständige Gestaltung mit einer Bedienqualität, die sich an TradingView orientiert. Geplant sind Linien, Kerzen nur mit geeigneten OHLC-Daten, Preisbereiche, beobachtete Angebotsmengen, gleitende Durchschnitte, Zeitraumauswahl, Zoom, Mauszeigerinformationen, Gegenstandsvergleiche, historische Tiefs und Hochs, Favoritengruppen und filterbare Handelsgelegenheiten. Datenqualität und Lücken bleiben sichtbar. Angebote belegen keinen Absatz. Keine erfundenen Zeitpunkte oder Preise. Die Historie bleibt kompatibel.
+
+[Technischer Bericht 1.0.0-phase5.13](docs/AH_NATIVE_FOREVER_PHASE5_13.md) · [Bedienung und Rückkehr](docs/PHASE513_LIVE.md)
+
+## Stand bis Phase 5.11 · frühere Prioritäten und offene Prüfungen
+
 **Fortschritt** · 5.10 im beobachteten Umfang live bestätigt. 5.11 entwickelt und isoliert installiert, Live-Abnahme offen. Danach 5.12 mit Schwerpunkt auf Berufsleveling und Datenbelegen. Die folgende Produktreihenfolge aus development ist verbindlich. Keine produktive Preisfreigabe.
 
 [1.0.0-phase5.11 · 15.12.2026 · Technischer Bericht](docs/AH_NATIVE_FOREVER_PHASE5_11.md) · [Bedienung und Rückkehr](docs/PHASE511_LIVE.md)

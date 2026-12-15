@@ -146,6 +146,18 @@ local function personalFlow(app,simulation,remember,check,destination)
         local line=v.last.shopping.lines[2589]
         assert(line.held==1 and line.need==1 and line.cost==10 and v.last.order.cost==20 and v.last.order.net==85)
         assert(f.details.text:find("Fehlbetrag"))
+        for _,label in ipairs({"Einkauf jetzt","Wiederbeschaffung","Verbrauchswert","Geschätzter Gewinn","Erlös geschätzt","Marge","ROI"}) do
+            assert(f.details.text:find(label,1,true),label)
+        end
+        local oldTip,tip=GameTooltip
+        GameTooltip={SetOwner=function()end,SetText=function(_,s)tip=s end,AddLine=function()end,Show=function()end}
+        local first=f.rows[1]
+        first.caption.IsTruncated=function()return true end
+        first.scripts.OnEnter()
+        assert(tip and tip==first.entry.entry.name)
+        GameTooltip=oldTip
+        f.expand:click();assert(f.details.text:find("Exakte Rechnung"))
+        f.expand:click();assert(not f.details.text:find("Exakte Rechnung"))
         money=10;changed("PLAYER_MONEY")
         assert(v.last.gold==10 and not f.details.text:find("Fehlbetrag"))
         held[2589]=2;changed("BAG_UPDATE_DELAYED")

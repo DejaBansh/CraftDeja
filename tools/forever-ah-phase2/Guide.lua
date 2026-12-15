@@ -50,11 +50,68 @@ local function panel(w,h,title)
     return f
 end
 app.widgets={text=text,button=button,panel=panel}
+local blockers={
+    closed={"AH öffnen und leere Kaufen-Ansicht wählen.","Open the AH and select an empty Buy tab."},
+    tab={"Im Auktionshaus auf Kaufen wechseln.","Select the Buy tab at the auction house."},
+    favorites={"Blizzard-Favoriten verlassen und leere Kaufen-Ansicht wählen.","Leave Blizzard favorites and select an empty Buy tab."},
+    browse={"Suche leeren. Bei alten Treffern das AH erneut öffnen.","Clear the search. Reopen the AH if results remain."},
+    dialog={"Kauf- oder Bestätigungsfenster schließen.","Close the purchase or confirmation dialog."},
+    combat={"Das Kampfende abwarten.","Wait until combat ends."},
+    bids={"Gebotsdaten werden geladen. Bitte warten.","Waiting for bid results."},
+    throttle={"Das AH drosselt Anfragen. Bitte warten.","Waiting for the auction house throttle to clear."},
+    loading={"AH-Daten noch nicht lesbar. Bitte warten.","Auction house data not ready. Please wait."}
+}
+local readinessEvents={"BIDS_UPDATED","BID_ADDED","AUCTION_HOUSE_BROWSE_RESULTS_UPDATED",
+    "AUCTION_HOUSE_BROWSE_RESULTS_ADDED","AUCTION_HOUSE_BROWSE_FAILURE","AUCTION_HOUSE_FAVORITES_UPDATED",
+    "AUCTION_HOUSE_THROTTLED_SYSTEM_READY","AUCTION_HOUSE_THROTTLED_MESSAGE_SENT",
+    "AUCTION_HOUSE_THROTTLED_MESSAGE_QUEUED","AUCTION_HOUSE_THROTTLED_MESSAGE_RESPONSE_RECEIVED",
+    "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"}
+local retryDelays={.25,.5,1,2,4}
 function app.enableGuide(view,command,status,save)
     local f,paint,timer,visible,diagnose,pending
     local refreshes,actions,extra=0,0,0
+    local retry,observing=0,false
+    local hooked={}
+    local function listen(on)
+        if on==observing then return end
+        observing=on
+        for _,event in ipairs(readinessEvents) do
+            if on then f:RegisterEvent(event) else f:UnregisterEvent(event) end
+        end
+    end
     local function cancel()
         if timer then timer:Cancel();timer=nil end
+    end
+    local function schedule(delay)
+        local alarm
+        alarm=C_Timer.NewTimer(delay,function()
+            if alarm~=timer or not visible then return end
+            timer=nil;paint()
+        end)
+        timer=alarm
+    end
+    local function refreshSoon()
+        if not visible or not observing or view.running then return end
+        retry=0
+        if f.awaiting then return end
+        cancel()
+        f.awaiting=true
+        schedule(.10)
+    end
+    -- EditBox text and tab changes can occur without a browse-result event.
+    -- Native HookScript has no unhook. Bind once per widget and stay inert when hidden.
+    local function observeControls()
+        local ah=AuctionHouseFrame
+        if not ah then return end
+        local function bind(widget,edit)
+            if not widget or not widget.HookScript or hooked[widget] then return end
+            hooked[widget]=true
+            widget:HookScript(edit and "OnTextChanged" or "OnShow",refreshSoon)
+            if not edit then widget:HookScript("OnHide",refreshSoon) end
+        end
+        bind(ah.SearchBar and ah.SearchBar.SearchBox,true)
+        bind(ah.BrowseResultsFrame)
+        bind(ah.BuyDialog)
     end
     local function hide()
         visible=false;cancel()
@@ -77,8 +134,9 @@ function app.enableGuide(view,command,status,save)
         open(sub)
     end
     local function build()
-        f=panel(710,453,"CraftDeja   /   "..L("Übersicht","Overview").."    "..view.version)
-        f:SetScript("OnHide",function()visible=false;cancel()end)
+        f=panel(710,490,"CraftDeja   /   "..L("Übersicht","Overview").."    "..view.version)
+        f:SetScript("OnHide",function()visible=false;cancel();listen(false)end)
+        f:SetScript("OnEvent",refreshSoon)
         f.info=text(f,20,43,670,57)
         f.next=text(f,20,109,669,50,nil,"GameFontNormalLarge")
         f.book=text(f,20,162,664,65)
@@ -91,14 +149,21 @@ function app.enableGuide(view,command,status,save)
         button(f,483,312,208,L("Markt & Verlauf","Market & trends"),function()hide();W.show(4)end)
         f.stop=button(f,18,344,245,L("Scan abbrechen","Stop scan"),function()if view.running then open("stop") end end)
         button(f,270,344,206,L("Ergebnisse anzeigen","Results"),function()open("view")end)
-        button(f,483,344,100,L("Status","Refresh"),function()paint()end)
+        button(f,483,344,100,L("Status","Refresh"),function()retry=0;paint()end)
         button(f,588,344,103,L("Diagnose","Diagnostics"),function()diagnose=not diagnose;paint()end)
-        f.foot=text(f,20,383,666,60,nil,"GameFontHighlightSmall")
+        f.level=button(f,18,379,673,L("BERUF SKILLEN","LEVEL PROFESSION"),function()
+            if not view.running then hide();app.skillView.show() end
+        end)
+        f.foot=text(f,20,417,666,60,nil,"GameFontHighlightSmall")
     end
     paint=function()
         cancel()
         if not visible then return end
+        f.awaiting=false
         local s=status()
+        listen(not not (s.open and not s.used and not view.running))
+        if observing then observeControls() end
+        f.level:SetEnabled(not view.running)
         local now=GetServerTime()
         local scope,_,_,o=view.context()
         local valid=o and scope and o.scope==scope and o.build==select(2,GetBuildInfo()) and type(o.at)=="number"
@@ -114,7 +179,7 @@ function app.enableGuide(view,command,status,save)
         f.personal:SetEnabled(not not (ready and fresh and p and p.yes>0 and not p.invalidPick))
         f.check:SetEnabled(not not (ready and fresh and t and next(t.stars)))
         f.stop:SetEnabled(not not view.running);f.skill:SetEnabled(not s.used)
-        local state=s.ready and L("bereit","ready") or s.open and L("warten / Kaufen leeren","wait / clear Buy") or L("geschlossen","closed")
+        local state=s.ready and L("bereit","ready") or s.open and L("geöffnet","open") or L("geschlossen","closed")
         f.info:SetText("AH  "..state.."    /    "..(scope or L("Markt offen","Market unknown")).."\n"..
             L("Übersicht   ","Overview   ")..(age and date("%d.%m. %H:%M",o.at).." · "..age.." s" or "-")..
             (fresh and L(" · aktuell"," · current") or L(" · bitte erneuern"," · refresh needed")).."\n"..
@@ -124,7 +189,9 @@ function app.enableGuide(view,command,status,save)
         elseif s.used then advice=view.saved and L("WoW regulär beenden und neu starten. Dann eigenen Beruf öffnen.","Exit WoW and restart. Then open your profession.")
             or L("Ergebnis und Rückbau prüfen. Kein weiterer Scan in dieser Sitzung.","Review results and cleanup. No more scans this session.")
         elseif not s.open then advice=L("AH öffnen und leere Kaufen-Ansicht wählen.","Open the AH and select an empty Buy tab.")
-        elseif not s.ready then advice=L("Leere Kaufen-Ansicht und Bereitschaft abwarten.","Wait for readiness on an empty Buy tab.")
+        elseif not s.ready then
+            local why=blockers[s.block] or blockers.loading
+            advice=L(why[1],why[2])
         elseif not fresh then advice=L("Nach mindestens 15 Minuten seit letztem Vollscan Übersicht aktualisieren.","Refresh overview at least 15 minutes after the last full scan.")
         elseif not p or p.yes==0 then advice=L("Eigenen Beruf öffnen oder nur Favoriten prüfen.","Open your profession or check favorites only.")
         else advice=L("Rezept wählen oder alle erlernten Rezepte persönlich prüfen.","Choose a recipe or check all learned recipes.") end
@@ -142,13 +209,23 @@ function app.enableGuide(view,command,status,save)
         f.foot:SetText(diagnose and (tostring(view.state or "-").." / "..tostring(view.cleanup or "-").." · UI "..refreshes.." · +"..extra.." AH · "..(app.timeline.error or "v2"))
             or L("Nur Testdaten. Ein manueller Lauf je Sitzung. Nur dieses Testaddon laden.\nBeruf wird beim Öffnen gelesen. Beruf & Rezept wählen liest bei Bedarf erneut.",
                 "Diagnostic prices. One manual run per session. Load only this test addon.\nOpen your profession to capture it. Use Profession & recipe to read again."))
-        if view.running then timer=C_Timer.NewTimer(0.5,function()timer=nil;if visible then paint() end end) end
+        -- One wake-up at time boundaries, at most five probes per wait episode.
+        if view.running then schedule(.5)
+        elseif observing then
+            local delay=left>0 and left or nil
+            if fresh then delay=math.min(delay or 901,901-age) end
+            if not s.ready and retry<#retryDelays then
+                retry=retry+1
+                delay=math.min(delay or 901,retryDelays[retry])
+            end
+            if delay then schedule(delay) end
+        end
     end
     function app.home()
         if view.frame then view.frame:Hide() end
         if W.hide then W.hide() end
         if not f then build() end
-        visible=true;f:Show();paint()
+        retry=0;visible=true;f:Show();paint()
     end
     local function update()
         if visible then paint() end
@@ -173,7 +250,7 @@ function app.enableGuide(view,command,status,save)
                 return
             end
             active=true;dirty=true
-        else W.invalidate() end
+        else retry=0;W.invalidate() end
         if pending then return end
         pending=true
         C_Timer.After(.12,function()

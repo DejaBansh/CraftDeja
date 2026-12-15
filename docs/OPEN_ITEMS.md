@@ -1,5 +1,11 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+**Stand 16.12.2026** · NATIVE-511-GUIDE und NATIVE-510-UI teilweise live bestätigt. NATIVE-513-READY braucht den sichtbaren Wechsel zur Bereitschaft, NATIVE-513-ROUTE einen Skillweg mit freiem Rang, Neuberechnung und gezieltem Preisauftrag. NATIVE-512-DATA bleibt für unbekannte Lernkosten, Werkzeuge, Voraussetzungen, Farbwechsel und Mehrfachsteigerungen offen. NATIVE-510-LEARN bleibt für Spell 1251750 offen. NATIVE-510-HISTORY Migration 6/6 live bestätigt, erneuter Login und NATIVE-511-DAYS offen. NATIVE-510-COST bleibt für Händler und Gebühren offen. NATIVE-511-SESSION behält zwei Sitzungen bei. NATIVE-SOURCE-SYNC bleibt für die spätere Linienintegration offen.
+
+[Technischer Bericht 1.0.0-phase5.13](AH_NATIVE_FOREVER_PHASE5_13.md) · [Bedienung und Rückkehr](PHASE513_LIVE.md)
+
+## Stand bis Phase 5.11 · frühere Prioritäten und offene Prüfungen
+
 **Aktuelle Abnahmen** · NATIVE-510-UI automatisiert geprüft, native Nachprüfung offen. NATIVE-510-LEARN bleibt für Spell 1251750 offen. NATIVE-510-HISTORY Migration auf Kopien bestätigt. NATIVE-511-DAYS benötigt reale Folgetage. NATIVE-511-GUIDE benötigt Bedienung, Skalen, automatischen Berufswechsel, Namen, Kategorien und Abschlussaktualisierung in Forever. NATIVE-510-COST bleibt für Gebinde, Rabatt und Gebühren offen. NATIVE-511-SESSION behält die zwei Sitzungen bei. NATIVE-SOURCE-SYNC bleibt für eine ausdrücklich genehmigte Linienintegration offen.
 
 [1.0.0-phase5.11 · 15.12.2026 · Technischer Bericht](AH_NATIVE_FOREVER_PHASE5_11.md) · [Bedienung und Rückkehr](PHASE511_LIVE.md)

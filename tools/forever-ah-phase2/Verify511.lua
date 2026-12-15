@@ -105,6 +105,7 @@ check("event-driven profile, stale source, login metadata, category lifecycle an
         frames[#frames+1]=b
         function b:SetScript(name,fn)assert(name~="OnUpdate");self.scripts[name]=fn end
         function b:SetText(s)self.text=tostring(s)end
+        function b:SetEnabled(v)self.enabled=v end
         function b:GetText()return self.text or "" end
         function b:Show()self.shown=true end
         function b:Hide()self.shown=false;if self.scripts.OnHide then self.scripts.OnHide() end end
@@ -130,7 +131,7 @@ check("event-driven profile, stale source, login metadata, category lifecycle an
     local spells={7183,1245246,1245250}
     ProfessionsFrame={IsShown=function()return true end}
     C_TradeSkillUI={IsTradeSkillLinked=function()return foreign end,IsTradeSkillReady=function()return ready end,
-        GetBaseProfessionInfo=function()return {professionID=171,skillLevel=1,sourceCounter=1}end,
+        GetBaseProfessionInfo=function()return {professionID=171,skillLevel=1,maxSkillLevel=75,sourceCounter=1}end,
         GetAllRecipeIDs=function()changes=changes+1;return spells end,
         GetRecipeInfo=function(id)for i,v in ipairs(spells) do if id==v then return {recipeID=id,learned=i<=learned} end end end}
     local t=W.store()
@@ -138,7 +139,8 @@ check("event-driven profile, stale source, login metadata, category lifecycle an
     CraftDejaForeverAHPhaseFivePrices=root
     local view=app.newWorkshop("test",function()return market,nil,nil,root.overview end,noop)
     local function forbidden()error("unexpected transport")end
-    local function status()return {sends=0}end
+    local state,reads={sends=0},0
+    local function status()reads=reads+1;return state end
     local w=assert(loadfile(arg[1].."/WatchView.lua"));w("test",app)
     local readyName=false
     C_Item.GetItemInfo=function(id)if readyName then return "Kupferbarren" end end
@@ -171,6 +173,81 @@ check("event-driven profile, stale source, login metadata, category lifecycle an
     t.outcome.saved=4;view:finish("partial","complete",true);assert(find("4 gespeichert"))
     app.home()
     assert(find("Übersicht"))
+    -- A delayed ready transition must unlock an already open guide, without sending.
+    local ah=C_AuctionHouse
+    local bids,throttle=ah.HasFullBidResults,ah.IsThrottledMessageSystemReady
+    ah.HasFullBidResults=function()return false end
+    assert(app.guideReadiness()=="bids",app.guideReadiness())
+    ah.HasFullBidResults=function()return true end
+    ah.IsThrottledMessageSystemReady=function()return false end
+    assert(app.guideReadiness()=="throttle")
+    ah.IsThrottledMessageSystemReady=function()return true end
+    assert(app.guideReadiness()=="ready")
+    ah.HasFullBidResults,ah.IsThrottledMessageSystemReady=bids,throttle
+    local oldTimer,alarm=C_Timer.NewTimer
+    C_Timer.NewTimer=function(delay,fn)
+        assert(not alarm,"duplicate timer")
+        alarm={fn=fn,delay=delay,Cancel=function(self)if self==alarm then alarm=nil end end}
+        return alarm
+    end
+    local function tick()local a=assert(alarm);alarm=nil;a.fn()end
+    root.overview.at=now-901
+    local journal=CraftDejaForeverAHPhaseFiveTests or {}
+    local last=journal.lastReplicate
+    journal.lastReplicate=nil
+    state.open=true;state.block="bids"
+    emit("AUCTION_HOUSE_SHOW");flush()
+    local full=find("Marktübersicht aktualisieren")
+    assert(not full.enabled and find("Gebotsdaten"))
+    local n=reads
+    for i=1,5 do tick()end
+    assert(not alarm and reads==n+5)
+    state.block="throttle";emit("BIDS_UPDATED");tick()
+    assert(find("AH drosselt") and not full.enabled)
+    state.block="ready";state.ready=true
+    for i=1,20 do emit("AUCTION_HOUSE_THROTTLED_SYSTEM_READY") end
+    tick();assert(full.enabled and not alarm)
+    state.ready=false;state.block="bids";emit("AUCTION_HOUSE_THROTTLED_MESSAGE_QUEUED");tick()
+    state.ready=true;state.block="ready";tick();assert(full.enabled)
+    state.ready=false;state.block="bids";full.scripts.OnClick(full)
+    local late=assert(alarm).fn
+    local origSkill,opens=app.skillView,0
+    app.skillView={show=function()opens=opens+1 end}
+    click("BERUF SKILLEN")
+    assert(opens==1 and not alarm and not events.BIDS_UPDATED)
+    n=reads;late();assert(n==reads)
+    app.skillView=origSkill
+    if origSkill then
+        local money,side,bag=GetMoney,UnitFactionGroup,app.bagCount
+        GetMoney=function()return 320 end
+        UnitFactionGroup=function()return "Horde" end
+        app.bagCount=function(id)return id==3371 and 4 or 26 end
+        local last
+        origSkill.bind(view,forbidden,function()return false end,function(s)last=s end)
+        origSkill.show()
+        assert(find("Alchim") and find("1/75"))
+        click("Berechnen")
+        for i=1,50 do if alarm then tick() end end
+        assert(last and last:match("Skill | step | 1 | 11 | 7183"),last)
+        click("Material");assert(find("Taschen ohne Bank"))
+        click("Vergleich");assert(find("Gleicher Zielskill"))
+        click("Preisbedarf");assert(find("Nur fehlende"))
+        click("Zur Übersicht")
+        local restore=app.L
+        app.L=function(_,en)return en end
+        assert(loadfile(arg[1].."/SkillView.lua"))("test",app)
+        app.skillView.bind(view,forbidden,function()return false end,noop)
+        local sheet=app.learningProfile().pages[171]
+        sheet.level=75
+        foreign=true
+        app.skillView.show();click("Calculate")
+        assert(find("75/75") and find("Yelmak"))
+        sheet.level=1;foreign=false
+        app.L,GetMoney,UnitFactionGroup,app.bagCount=restore,money,side,bag
+    end
+    C_Timer.NewTimer=oldTimer
+    journal.lastReplicate=last;root.overview.at=now
+    state.open=false;app.home()
     local n=#frames
     local at=os.clock()
     for i=1,200 do W.show(i%5+1);app.home() end

@@ -33,6 +33,11 @@ if phase5Package then
         assert(loadfile(dir.."/Guide.lua"))("PhaseTwo",app)
         assert(loadfile(dir.."/WatchView.lua"))("PhaseTwo",app) end
     if arg[5]~="workflow" or arg[6]~="old" then assert(loadfile(dir.."/Workshop.lua"))("PhaseTwo",app) end
+    if loadfile(dir.."/SkillSearch.lua") then
+        for _,name in ipairs({"SkillSearch","SkillData","SkillPlan","SkillView"}) do
+            assert(loadfile(dir.."/"..name..".lua"))("PhaseTwo",app)
+        end
+    end
 end
 local tests=0
 local function check(name,fn)
@@ -522,6 +527,44 @@ if activation then
     end
     if phase5Package and arg[5]=="watch" then
         assert(loadfile("tools/forever-ah-phase2/VerifyWatch.lua"))(app,model,bootClient,check)
+        if app.skillPlan then
+            check("skill price action shares the actual hybrid pipeline, profile and watch budget",function()
+                local root={schema=1,records={},overview={at=5000,scope="Forever/3/Normal/Horde",build="71427",source="replicate",items={},singles={}}}
+                local k="765/5/0/0"
+                root.overview.items[k]={id=765}
+                CraftDejaForeverAHPhaseFivePrices=root
+                CraftDejaForeverAHObservations=nil
+                local m=model({series=true,profit=true,expected={765},detailLevels={[765]=5}})
+                m.faction,m.side,m.wallTime,m.build="Horde","Horde",5000,"71427"
+                local cmd=bootClient(m)
+                local sheet={skill=171,at=5000,level=1,maximum=75}
+                local prior=app.learningProfile
+                app.learningProfile=function()return {pages={[171]=sheet},yes=1,no=0,unknown=0,rows={},values={}} end
+                app.bagCount=function()return 0 end
+                GetMoney=function()return 320 end
+                local P=app.skillPlan
+                local src=P.inputs(171,{})
+                sheet.rows={{id=7183,name="Model",required=1,yellow=55,green=75,gray=95,learned=true,ingredients={[765]=1}}}
+                local function calculate()
+                    local j=P.job(sheet,3,"value",P.inputs(171,{}))
+                    while not j.step(os.clock) do end
+                    return assert(j.result)
+                end
+                P.pending=calculate()
+                assert(m.sends==0 and #P.pending.scan==1 and P.pending.best.unpriced)
+                local old=app.learningReport
+                app.learningReport=function()return "profile model" end
+                cmd("skillscan")
+                cmd(function()m.advance(50)end)
+                cmd("report")
+                assert(m.sends==1 and m.register==0 and m.liveAlarms()==0 and root.lastRun and root.lastRun.stored==1,m.export)
+                local updated=calculate()
+                assert(not updated.best.unpriced and updated.best.cash>0 and #updated.scan==0)
+                cmd("skillscan");assert(m.sends==1)
+                app.learningReport=old
+                app.learningProfile=prior
+            end)
+        end
         print("Targeted watch verification complete")
         os.exit(0)
     end

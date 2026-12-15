@@ -1,5 +1,11 @@
 # CraftDeja — geltende technische Entscheidungen
 
+**16.12.2026 · Skillplanung im Testaddon** · Der unveränderte Routensucher wird isoliert an den persönlichen Materialbedarf gebunden. Die Gesamtrechnung konsumiert Bestände und Preisstaffeln nur einmal. Nur bestätigte Ausgaben liefern Zwischenprodukte. Keine erfundenen Skillchancen, Rangkosten oder Einkaufsreichweiten. Ein Auftrag für offene Schlüssel verwendet denselben manuellen AH-Zugang und dessen Limits. Die Historie bleibt getrennt. Das Spielerpaket bezieht daraus keine Preise.
+
+[Technischer Bericht 1.0.0-phase5.13](docs/AH_NATIVE_FOREVER_PHASE5_13.md) · [Bedienung und Rückkehr](docs/PHASE513_LIVE.md)
+
+## Stand bis Phase 5.11 · frühere Prioritäten und offene Prüfungen
+
 **5.11** · Darstellung in Guide und WatchView, Historie und Trendwerte in Trends, bestehende manuelle AH-Queue. Zwei Sitzungen bis zur belastbaren Abgrenzung von Altantworten. Lokale Detailbeobachtungen getrennt nach Markt, Vollkey, Variante und Preisbasis. Gleiche Tagesgewichtung, keine Auffüllung und keine Kaufempfehlung. Frühere Stilvorgaben sind aufgehoben.
 
 [1.0.0-phase5.11 · 15.12.2026 · Technischer Bericht](docs/AH_NATIVE_FOREVER_PHASE5_11.md) · [Bedienung und Rückkehr](docs/PHASE511_LIVE.md)

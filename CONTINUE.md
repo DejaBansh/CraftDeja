@@ -1,5 +1,11 @@
 # CraftDeja — hier beginnen
 
+**Nächster Schritt für Tim** · [Gemeinsamer Ingame-Test](docs/PHASE513_LIVE.md). Im eigenen Beruf über BERUF SKILLEN bei 75/75 den Ranghinweis prüfen. Für einen echten Weg einen Beruf mit freiem Skill wählen. Der Skillplan benötigt keine AH-Sendung. Fehlende Preise nur bewusst in der Detailsitzung abfragen. Nach regulärem Beenden den Desktop-Export verwenden. Die 5.11-Kernfälle sind im [Live-Bericht](docs/PHASE511_ACCEPTANCE.md) abgegrenzt. 5.12 und 5.13 stehen gemeinsam zur Live-Prüfung bereit.
+
+[Technischer Bericht 1.0.0-phase5.13](docs/AH_NATIVE_FOREVER_PHASE5_13.md) · [Bedienung und Rückkehr](docs/PHASE513_LIVE.md)
+
+## Stand bis Phase 5.11 · frühere Prioritäten und offene Prüfungen
+
 **Nächster Schritt für Tim** · [Live-Anleitung](docs/PHASE511_LIVE.md). 5.10 ist für die beobachteten Kernfälle bestätigt. 5.11 ist isoliert installiert und offline geprüft. Vor der ersten Abfrage Archiv, Lernprofil und Gruppen prüfen. Zwei manuelle Sitzungen, anschließend TXT exportieren. Keine produktive Preisfreigabe. Danach 5.12 mit Quellenprüfung und diagnostischer Skillpfadanbindung.
 
 [1.0.0-phase5.11 · 15.12.2026 · Technischer Bericht](docs/AH_NATIVE_FOREVER_PHASE5_11.md) · [Bedienung und Rückkehr](docs/PHASE511_LIVE.md)

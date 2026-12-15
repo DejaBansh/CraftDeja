@@ -1,5 +1,11 @@
 # CraftDeja — Testnachweise
 
+**5.12 und 5.13** · Lokale Basis 12223ebd5a6d7c66fa4074e9c4f92d22a1fc7b7a, Build b84b9fe116e6369e926d0b56a7725b55c4b6bc19. [Manifest und Quellblobs](docs/evidence/forever-phase5-13.json) · [Prüfprotokoll](docs/evidence/forever-phase5-13-tests.txt). Windows 805/805 inkl. NativeAHSuite, Queue 545, Adapter 165. Live-Referenz 5.11 für die belegten Fälle bestätigt. 5.13 noch ohne Live-Lauf.
+
+[Technischer Bericht 1.0.0-phase5.13](docs/AH_NATIVE_FOREVER_PHASE5_13.md) · [Bedienung und Rückkehr](docs/PHASE513_LIVE.md)
+
+## Stand bis Phase 5.11 · frühere Prioritäten und offene Prüfungen
+
 **5.11** · Basis 9f6edc22fdd0a95dc7df68b2134fa5384c6d01bb, Build 08aefbf029453f17f13a512ff2008a878d517295. [Eingabe-Blobs und Dateihashes](docs/evidence/forever-phase5-11.json), [Windows- und Modelltests](docs/evidence/forever-phase5-11-tests.txt). 805/805 inkl. NativeAHSuite, 545 Queue und 165 Adapter getrennt. 213 Preiszeilen im 5.10-Replay. Migration 6/6. Lokale Installation 16/16 Dateien auf 71427, 93 Spielerdateien unverändert. Keine Live-Ausführung von 5.11.
 
 [1.0.0-phase5.11 · 15.12.2026 · Technischer Bericht](docs/AH_NATIVE_FOREVER_PHASE5_11.md) · [Bedienung und Rückkehr](docs/PHASE511_LIVE.md)

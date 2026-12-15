@@ -78,13 +78,13 @@ local function profession(api)
     local base=read(api.GetBaseProfessionInfo)
     if type(base)~="table" or not app.testCatalog[base.professionID] then return end
     if type(base.skillLevel)~="number" or base.skillLevel<=0 or read(api.IsTradeSkillDataSourceChanging)==true then return end
-    return base.professionID,base.sourceCounter
+    return base.professionID,base.sourceCounter,base
 end
 
 function app.captureLearning(origin,valid)
     local api=C_TradeSkillUI or {}
     local player=read(UnitGUID,"player")
-    local skill,epoch=profession(api)
+    local skill,epoch,base=profession(api)
     if not skill or not player or player=="" then return app.learningProfile(),"open_profession" end
     local list=read(api.GetAllRecipeIDs)
     local source="GetAllRecipeIDs"
@@ -93,7 +93,8 @@ function app.captureLearning(origin,valid)
         source="GetFilteredRecipeIDs"
     end
     if type(list)~="table" or #list==0 then source="no_list" end
-    local page={skill=skill,at=GetServerTime(),source=(origin or "manual").."/"..source.."+GetRecipeInfo/Spellbook",
+    local page={skill=skill,level=base.skillLevel,maximum=base.maxSkillLevel,name=base.professionName,
+        skillModifier=base.skillModifier,at=GetServerTime(),source=(origin or "manual").."/"..source.."+GetRecipeInfo/Spellbook",
         values={},proof={},gaps={},yes=0,no=0,total=0,seen=0,book=0}
     local p=app.learningProfile() or {owner=player,build=select(2,GetBuildInfo()),pages={}}
     local catalog=app.testCatalog[skill]
@@ -114,6 +115,7 @@ function app.captureLearning(origin,valid)
             if fromBook then page.book=page.book+1 end
             page.proof[id]=fromInfo and "GetRecipeInfo" or "IsPlayerSpell/IsSpellKnown"
             page.values[id]=true
+            if fromInfo and app.skillData then app.skillData.observe(page,id,info,api) end
             page.yes=page.yes+1
         elseif listed[id] and exact and info.learned==false then
             page.values[id]=false
@@ -128,9 +130,10 @@ function app.captureLearning(origin,valid)
                 or type(info)~="table" and "no_info" or not exact and "recipe_id_mismatch" or "learned_unknown"
         end
     end
-    local current,stamp=profession(api)
+    if app.skillData then app.skillData.enrich(page,api) end
+    local current,stamp,latest=profession(api)
     if valid and not valid() then return nil,"profile_changed" end
-    if current~=skill or stamp~=epoch or player~=read(UnitGUID,"player") then
+    if current~=skill or stamp~=epoch or latest.skillLevel~=page.level or latest.maxSkillLevel~=page.maximum or player~=read(UnitGUID,"player") then
         profile=nil
         return nil,"profile_changed"
     end
@@ -170,7 +173,8 @@ function app.learningReport(p)
             lines[#lines+1]=("Lernlücke | %d | %d | %s"):format(skill,id,why)
         end
         lines[#lines+1]=table.concat({"Berufsfenster",skill,s.at,s.source,s.status,"gelistet="..s.seen,
-            "Katalog="..s.total,"ja="..s.yes,"nein="..s.no,"offen="..s.unknown,"davon Spellbook positiv="..s.book}," | ")
+            "Katalog="..s.total,"ja="..s.yes,"nein="..s.no,"offen="..s.unknown,"davon Spellbook positiv="..s.book,
+            "Skill="..tostring(s.level).."/"..tostring(s.maximum)}," | ")
     end
     table.sort(lines)
     table.insert(lines,1,table.concat({"Lernprofil",p.owner,p.build,"erlernt="..p.yes,"planbar="..p.usable,

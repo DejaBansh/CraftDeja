@@ -13,9 +13,10 @@ local function session()
     return m,cmd
 end
 local m,cmd=session()
-for _,version in ipairs({"59","510"}) do
+for _,version in ipairs({"59","510","511"}) do
 check(version.." replay, original external tiers, learned catalogue, bag gaps and whole copper",function()
-    local live=version=="510"
+    local live,latest=version=="510",version=="511"
+    local now=latest and 1797376633 or now
     local data,n={},0
     for line in io.lines("tools/forever-ah-phase2/Replay"..version..".txt") do
         local id,p,q=line:match("^(%d+) (%d+) (%d+)$");id=tonumber(id)
@@ -23,7 +24,7 @@ check(version.." replay, original external tiers, learned catalogue, bag gaps an
         d.rows[#d.rows+1]={quantity=tonumber(q),unitCopper=tonumber(p)}
         data[id]=d;n=n+1
     end
-    assert(n==(live and 213 or 154))
+    assert(n==(latest and 258 or live and 213 or 154))
     local opts=app.hybridOptions("hybrid all")
     local selected,elixir={}
     for _,e in ipairs(app.selectProfitRecipes(app.testCatalog,"all")) do
@@ -41,18 +42,57 @@ check(version.." replay, original external tiers, learned catalogue, bag gaps an
         for _,r in ipairs(d.rows) do r.ownerQuantity=0;r.containsAccount=false end
     end
     local _,rows,book,settings=app.testProfit(plan,scope,{inspect=function(_,id)return data[id] end},materials,now,0,0)
-    for _,r in ipairs(rows) do assert(r.net==({[7183]=-70,[1245250]=live and 3 or 15,[1245246]=live and 49 or 118})[r.recipeID]) end
+    local expected=latest and {[7183]=-51,[1245250]=32,[1245246]=19}
+        or {[7183]=-70,[1245250]=live and 3 or 15,[1245246]=live and 49 or 118}
+    assert(#rows==3)
+    for _,r in ipairs(rows) do assert(r.net==expected[r.recipeID]) end
+    if latest then
+        local group=W.group("new",nil,"A")
+        local other=W.group("new",nil,"B")
+        assert(W.select(group))
+        local leaf=W.star(765)
+        assert(leaf and W.star(2840) and W.select(other) and W.edit(leaf,"toggle") and W.select(group))
+        local t=W.store()
+        assert(t.stars[leaf].groups[group] and t.stars[leaf].groups[other])
+        local ids={765,2447,5997,247754,247755}
+        -- For shortlist identity use the first overview tier only (K for 765, R for 2840).
+        local p={expected={},itemKeys={},overview={scope=scope,at=1797376372,build="71427",
+            items={["765/5/0/0"]={id=765,tiers={[15]=20}},["2840/10/0/0"]={id=2840,tiers={[190]=32}}}}}
+        for _,id in ipairs(ids) do p.expected[id]=id.."/5/0/0" end
+        W.extend(p,ids,scope,now,#ids,print)
+        local outcome=p.observation
+        assert(#ids==6 and ids[6]==2840 and outcome.shared==1 and outcome.added==1 and outcome.free==23)
+        -- Check every price row through the actual history reducer. No overview price may replace a detail.
+        local observed={[765]={18,74,25021,55},[2447]={21,42,27800,62},[5997]={5,5,8761,26},
+            [247754]={60,94,4810,41},[247755]={70,87,949,8},[2840]={185,217,10180,66}}
+        local ages={7,5,4,3,1,0}
+        for i,id in ipairs(ids) do
+            local q=data[id]
+            q.updatedAt=now-ages[i]
+            q.itemKey=p.expected[id]
+            q.quantity=0
+            for _,r in ipairs(q.rows) do q.quantity=q.quantity+r.quantity end
+            assert(W.record(t,scope,p.expected[id],nil,q,now,"511")=="saved")
+            local v=W.series(t,t.history[i].id,now)[1]
+            local e=observed[id]
+            assert(v.at==q.updatedAt and v.low==e[1] and v.median==e[2] and v.qty==e[3] and v.n==e[4])
+        end
+        CraftDejaForeverAHObservations=nil
+    end
     local stock={[765]=26,[2447]=16,[3371]=4}
-    for _,pair in ipairs({{1,0},{4,0},{5,17},{17,95},{20,live and 246 or 244},{21,live and 291 or 288},{22,live and 336 or 332},{100,live and 5154 or 5294},{27,live and 592 or 586}}) do
+    local payments=latest and {{1,0},{2,0},{3,0},{4,0},{5,17},{17,72},{20,152},{21,173},{22,194},{26,295},{27,334},{100,3506}}
+        or {{1,0},{4,0},{5,17},{17,95},{20,live and 246 or 244},{21,live and 291 or 288},{22,live and 336 or 332},{100,live and 5154 or 5294},{27,live and 592 or 586}}
+    for _,pair in ipairs(payments) do
         local crafts=pair[1]
         local order=assert(app.profit.order(app.profitPlan(opts,{elixir},false,crafts),book,settings))
         local shop=app.profit.replenish(order,book,settings,stock)
         local a=app.personalEconomy(order,shop,elixir.ingredients,stock,320,book,settings,100)
-        assert(shop.cost==pair[2] and a.bags==4 and a.max==21 and a.why=="money")
+        assert(shop.cost==pair[2] and a.bags==4 and a.max==(latest and 26 or 21) and a.why=="money")
         for id,held in pairs(stock) do assert(shop.lines[id].need==math.max(0,crafts-held)) end
         if crafts==5 then assert(a.packs[3371].spare==4 and a.packs[3371].bought==5 and a.packs[3371].credit5==68) end
-        if not live and crafts==1 then assert(a.value5==322 and a.net5==-282 and a.roi==-282/322 and a.margin==-7.05) end
-        if crafts==100 then assert(order.fee==0 and order.gross==(live and 500 or 800)) end
+        if latest and crafts==1 then assert(a.value5==212 and a.net5==-187 and a.roi==-187/212 and math.abs(a.margin+7.48)<1e-12) end
+        if version=="59" and crafts==1 then assert(a.value5==322 and a.net5==-282 and a.roi==-282/322 and a.margin==-7.05) end
+        if crafts==100 then assert(order.fee==0 and order.gross==(version=="59" and 800 or 500)) end
         print("7183",crafts,shop.cost,a.value5,a.net5,a.max)
     end
     local complete=book.get;book.get=function(s,id)if id~=2447 then return complete(s,id) end end

@@ -259,7 +259,19 @@ local function fifth(n)
     if n%5~=0 then v=v:sub(1,-2)..L(",",".")..(math.abs(n)%5*2)..v:sub(-1) end
     return n<0 and "-"..v or v
 end
-local function pct(n)return n and ("%.1f%%"):format(100*n) or "?" end
+-- Round only the display. Preserve the sign of a loss below half a copper.
+local function rounded(n)
+    if n==nil then return "?" end
+    if n==0 or n%5==0 then return money(n/5) end
+    if math.abs(n)<3 then return fifth(n) end
+    return "~ "..money((n<0 and -1 or 1)*math.floor((math.abs(n)+2)/5))
+end
+local function pct(n)
+    if n==nil then return "?" end
+    local v=("%.1f%%"):format(100*n)
+    if english then return v end
+    return (v:gsub("%.",","))
+end
 local function crafts(n)
     return n..(n==1 and L(" Herstellung"," craft") or L(" Herstellungen"," crafts"))
 end
@@ -283,41 +295,47 @@ local function renderDetails(self,record,now)
         end
     end
     table.sort(ids)
+    local profit=a.net5
+    local label=profit and profit<0 and L("Geschätzter Verlust","Estimated loss") or L("Geschätzter Gewinn","Estimated profit")
     local lines={
-        gold..e.name.."|r  #"..e.id.."   ·   "..learned,
+        gold..e.name.."|r  ·  "..learned,
         crafts(self.count).." = "..sale.outputQuantity.." × "..name(e.output),
-        L("Preistiefe für Gesamtbedarf · ","Full demand depth · ")..
-            (depth and ("max. "..crafts(depth)) or L("Händler","Vendor"))..L(" (ohne Geldlimit)"," (before budget)"),
+        gold..L("Einkauf jetzt  ","To buy now  ")..money(shop.cost).."|r   ·   "..L("Geld ","Cash ")..money(cash),
+        budget and (budget<0 and red..L("Fehlbetrag ","Missing funds ")..money(-budget)
+            or green..L("Gedeckt · Restgeld ","Covered · cash left ")..money(budget)).."|r" or
+            gold..L("Geldvergleich offen","Budget unknown").."|r",
         L("Ohne Zukauf ","From bags ")..number(a.bags)..L(" · Plan bis "," · Plan up to ")..a.limit,
         gold..L("Max. bezahlbar ","Max affordable ")..(a.why=="depth" and L("mind. ","at least ") or "")..number(a.max).."|r "..
         (({cap=L("Eingabegrenze","input cap"),depth=L("weitere Preise offen","depth unknown"),money=L("Geldgrenze","cash limit"),
           bags=L("Bestand offen","bags unknown"),gold=L("Geld offen","cash unknown")})[a.why]),
+        " ",
+        gold..L("Wirtschaftlichkeit inkl. eigenem Material","Estimate including owned materials").."|r",
+        L("Wiederbeschaffung  ","Replacement cost  ")..money(order.cost),
+        L("Verbrauchswert  ","Materials consumed  ")..rounded(a.value5),
+        L("Erlös geschätzt  ","Est. revenue  ")..money(order.gross).."   ·   "..L("Gebühr ","Fee ")..money(order.fee),
+        (profit and (profit>0 and green or profit<0 and red) or gold)..label.."  "..rounded(profit).."|r",
+        L("Marge ","Margin ")..pct(a.margin).."   ·   ROI "..pct(a.roi)..L(" auf Verbrauch"," on consumption"),
+        L("Preistiefe für Gesamtbedarf · ","Full demand depth · ")..
+            (depth and ("max. "..crafts(depth)) or L("Händler","Vendor"))..L(" (ohne Geldlimit)"," (before budget)"),
     }
     for _,v in ipairs(short) do lines[#lines+1]=v end
     if record.product.reason or expired(record.product,now) then
         lines[#lines+1]=gold..priceReason(expired(record.product,now) and "stale" or record.product.reason).."|r"
     end
-    lines[#lines+1]=L("Wiederbeschaffung ","Replacement ")..money(order.cost)..L("    Gewinn daraus ","    Replacement profit ")..
-        (order.net and (order.net>0 and green or red) or gold)..money(order.net).."|r"..
-        (order.margin and ("  %.1f%%"):format(100*order.margin) or "")
-    lines[#lines+1]=L("Verbrauchswert ","Consumption cost ")..fifth(a.value5)..L(" · Netto "," · Net ")..
-        (a.net5 and (a.net5>0 and green or red) or gold)..fifth(a.net5).."|r"
-    lines[#lines+1]=L("Marge ","Margin ")..pct(a.margin).." · ROI "..pct(a.roi)..L(" (nach Verbrauch)"," (on consumption)")
-    lines[#lines+1]=L("Erlös ","Gross ")..money(order.gross)..L("    Gebühr ","    Fee ")..money(order.fee)
-    lines[#lines+1]=L("Zukauf ","Buy ")..gold..money(shop.cost).."|r"..L("    Geld ","    Cash ")..money(cash)
-    lines[#lines+1]=budget and (budget<0 and red..L("Fehlbetrag ","Missing funds ")..money(-budget)
-        or green..L("Gedeckt · Rest ","Covered · left ")..money(budget)).."|r" or
-        gold..L("Geldvergleich offen","Budget unknown").."|r"
+    lines[#lines+1]=dim..L("Bei voller Wiederbeschaffung netto  ","Net after full replacement  ")..money(order.net).."|r"
     lines[#lines+1]=dim..L("Taschen jetzt · Alter Preise ","Bags now · Price age ")..
         (record.at and (now-record.at).." s" or "?")..L(" · Absatz offen"," · Demand unknown").."|r"
     lines[#lines+1]=gold..L("Zutat   ·   Bedarf / Tasche / Zukauf   ·   Zahlung","Input   ·   Need / Bags / Buy   ·   Payment").."|r"
     for _,id in ipairs(ids) do
         local line=shop.lines[id]
-        lines[#lines+1]=name(id).."   "..line.quantity.." / "..number(line.held).." / "..number(line.need).."   "..money(line.cost)
+        lines[#lines+1]=name(id)
+        lines[#lines+1]="   "..line.quantity.." / "..number(line.held).." / "..number(line.need).."   "..money(line.cost)
         local pack=a.packs[id]
         if pack then
             lines[#lines+1]=L("Händlerannahme ","Vendor estimate ")..money(pack.price)..L(" für 5 · "," for 5 · ")..pack.packs..
-                L(" Gebinde · Kauf "," packs · Buy ")..pack.bought..L(" · Rest "," · Spare ")..pack.spare.." ("..fifth(pack.credit5)..")"
+                L(" Gebinde",pack.packs==1 and " pack" or " packs")
+            lines[#lines+1]=L("Einkaufsmenge ","Units bought ")..pack.bought..L(" · Überschuss "," · Surplus ")..pack.spare..
+                L(" · Restwert "," · Value ")..(self.expanded and fifth(pack.credit5) or rounded(pack.credit5))
         end
         if not line.held then
             lines[#lines+1]=dim..(s.settings.items[id].individual and L("Taschenvariante offen","Bag variant unknown")
@@ -335,6 +353,10 @@ local function renderDetails(self,record,now)
         or L("Herstellbarkeit offen · Werkzeug und Station prüfen","Crafting unknown · check tools and station")).."|r"
     if self.expanded then
         lines[#lines+1]=" "
+        lines[#lines+1]=gold..L("Exakte Rechnung","Exact calculation").."|r  #"..e.id
+        lines[#lines+1]=L("Verbrauchswert ","Consumption cost ")..fifth(a.value5)
+        lines[#lines+1]=L("Erlös − Gebühr − Verbrauch = ","Revenue − fee − consumption = ")..fifth(a.net5)
+        lines[#lines+1]=dim..L("Marge auf Erlös · ROI auf Verbrauch","Margin on revenue · ROI on consumption").."|r"
         lines[#lines+1]=gold..L("Preisgrundlagen · Wiederbeschaffung","Price basis · replacement").."|r"
         lines[#lines+1]=base(record.product,now)
         lines[#lines+1]=L("Stückannahme ","Unit estimate ")..money(sale.saleUnit)..
@@ -412,6 +434,15 @@ local function create(self)
         b:SetHighlightTexture("Interface/QuestFrame/UI-QuestTitleHighlight","ADD")
         b.caption=label(b,5,4,326)
         b.caption:SetWordWrap(false)
+        b:SetScript("OnEnter",function()
+            if b.entry and (b.caption:IsTruncated() or b.values:IsTruncated()) then
+                GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
+                GameTooltip:SetText(b.entry.entry.name)
+                GameTooltip:AddLine(b.values:GetText(),1,1,1,true)
+                GameTooltip:Show()
+            end
+        end)
+        b:SetScript("OnLeave",function()GameTooltip:Hide()end)
         b.values=label(b,5,25,326,"GameFontHighlightSmall")
         b.values:SetWordWrap(false)
         b:SetScript("OnClick",function()
@@ -466,6 +497,7 @@ local function create(self)
     child:SetSize(447,319)
     scroll:SetScrollChild(child)
     f.details=label(child,0,0,445)
+    f.details:SetWordWrap(true)
     f.details:SetSpacing(3)
     f.child,f.scroll=child,scroll
     f:SetScript("OnHide",function()
@@ -663,7 +695,7 @@ local function draw(self)
     for _,r in ipairs(s.rows) do if category(r,now)==4 then open=open+1 end end
     f.context:SetText(("AH %s · %s %s    /    %d %s · %d %s    /    %s"):format(app.reason(self.state),
         L("Rückbau","cleanup"),app.reason(self.cleanup),#s.rows-open,L("berechnet","calculated"),open,L("offen","open"),
-        L("Netto je Herstellung","Net per craft")).."   /   Filter  "..filters[self.filter])
+        L("Netto bei Neukauf","Net if repurchased")).."   /   Filter  "..filters[self.filter])
     if self.coverageText then f.header:SetText(self.coverageText.." · "..s.computed..L(" berechnet"," calculated")) end
     for i,b in ipairs(f.filters) do
         b:SetText(i==self.filter and gold..">"..filters[i].."|r" or filters[i])
@@ -687,7 +719,7 @@ local function draw(self)
             local kind=category(r,now)
             b.caption:SetText((r==selected and gold.."> " or "")..(r.entry.id==self.target and "[Z] " or "")..r.entry.name.."|r")
             local value=expired(r,now) and priceReason("stale") or (r.reason and priceReason(r.reason)) or
-                (L("Netto ","Net ")..money(r.row.net).."   ·   "..("%.1f%%"):format(100*r.row.margin))
+                (L("Netto ","Net ")..money(r.row.net).."   ·   "..pct(r.row.margin))
             b.values:SetText((kind==2 and green or kind==3 and red or gold)..value.."|r")
         end
     end
@@ -712,7 +744,7 @@ local function draw(self)
     f.plus:SetEnabled(self.count<self.maximum)
     f.details:SetText(renderDetails(self,selected,now))
     f.afford:SetEnabled(self.last.economy.max~=nil and self.last.economy.max>0)
-    f.child:SetHeight(math.max(319,f.details:GetStringHeight()+12))
+    f.child:SetHeight(math.max(319,math.ceil(f.details:GetStringHeight())+22))
     f.scroll:SetVerticalScroll(0)
 end
 

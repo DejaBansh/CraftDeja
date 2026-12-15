@@ -1,5 +1,11 @@
 # CraftDeja — aktueller Projektstand
 
+**4.x-Testlinie** · 5.11 live im beobachteten Umfang bestätigt, darunter 396.722 Lose, 6/6 Detailziele, 3/3 erlernte Rezepte und 6/6 übernommene Reihen. 5.12 konsolidiert den Berufskatalog. 5.13 verbindet die bestehende Routensuche mit eigener Preisstaffel, Tasche, Reserve und Händlergebinden im isolierten Testaddon. Der produktive Spieler bleibt unverändert. Kein Herkunfts-, Frische- oder Absatzversprechen.
+
+[Technischer Bericht 1.0.0-phase5.13](docs/AH_NATIVE_FOREVER_PHASE5_13.md) · [Bedienung und Rückkehr](docs/PHASE513_LIVE.md)
+
+## Stand bis Phase 5.11 · frühere Prioritäten und offene Prüfungen
+
 **4.x-Testlinie** · Phase 5.11 führt durch die manuellen Scans und erfasst eigene Berufe bei Datenereignissen. Markt, lokale Suche, Gruppen und Archiv bleiben unabhängig von der Berufsplanung. 5.10 lieferte 284.787 Lose und 6/6 Detailziele. Die Migration aller sechs Reihen ist auf zwei Kopien belegt. Native 5.11-Bedienung und echte Mehrtagesdaten sind offen. Produktives Spieleraddon unverändert.
 
 [1.0.0-phase5.11 · 15.12.2026 · Technischer Bericht](docs/AH_NATIVE_FOREVER_PHASE5_11.md) · [Bedienung und Rückkehr](docs/PHASE511_LIVE.md)
