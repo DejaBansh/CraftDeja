@@ -1,5 +1,22 @@
 # CraftDeja — aktueller Projektstand
 
+## Native Testlinie: Stand der Uebergabe am 15.12.2026
+
+Die folgende Angabe stammt aus Tims Phase-5.9-Übergabe; der lokale Quellstand und seine Installation wurden bei dieser Dokumentaktualisierung nicht eigenständig geprüft:
+
+- Gemeldeter installierter Teststand: `1.0.0-phase5.9`, Forever 1.60.1 / Build 71427 / Interface 16001.
+- Gemeldeter Buildcommit: `f55e58d`; Übergabecommit: `5d89ee7`.
+- Gemeldeter Funktionsumfang: charakterbezogener bestätigter/verneinter/unbekannter Lernstand, gezielte Auswahl eines erlernten Rezepts, gemeinsame Commodity-/Einzelauktionsplanung sowie Berücksichtigung von Taschenbestand, Geld und Preisqualität.
+- Nächste Live-Abnahme: Lernprofil aus dem geöffneten eigenen Berufsfenster. Danach ein geeignetes Rezept mit echter Zutat auswählen und die positive Bestandsanrechnung in der Planung belegen.
+- Aktueller Haltepunkt: `/cdj-ahphasefive profile` und Screenshot; vor Auswertung keinen neuen AH-Scan starten.
+- Historie und produktive Preisverwendung sind im gemeldeten Teststand weiterhin deaktiviert. Die neue Roadmap nimmt deren kontrollierten Ausbau auf, behauptet aber keine bereits erfolgte Umsetzung.
+
+Beim erneuten GitHub-Abruf vor dieser Dokumentänderung zeigte `DejaBansh/CraftDeja`, Branch `development`, auf `374d3b20d80903b3668db7a6499f7a26e2ef76a3` (3.9.3-Dokumentationsstand). Die native Phase-5.9-Linie war in diesem Quellbaum nicht enthalten. Daraus folgt ein offener Herkunfts- und Synchronisierungsnachweis, kein Auftrag zum Rücksetzen des lokalen 4.x-Stands.
+
+Tim hat die [Folgeplanung und Sicherung durch Astra](ROADMAP.md#native-forever-testlinie-beschlossene-folgeplanung-vom-15122026) bestätigt. Die offenen Prüfpunkte stehen unter NATIVE-59-PROFILE, NATIVE-59-STOCK und NATIVE-SOURCE-SYNC in [docs/OPEN_ITEMS.md](docs/OPEN_ITEMS.md).
+
+## Bisheriger dokumentierter Stand der 3.9-Linie
+
 **Priorität 1: Lehrerbestand und Zielwahl.** Der Arbeitsstand importiert 143 Berufs-NPCs und 2.825 Angebote aus 17 Forever-Builds. Der Guidesprung nach Orgrimmar entfällt beim passenden lokalen Angebot von Eunice Burch. Dasselbe Verfahren gilt für weitere Lehrer und Rangangebote über alle zwölf importierten Berufe. Der Abdeckungsbericht führt offene Lehrer- und Fraktionszuordnungen. Live-Abnahme und Lückenabgleich laufen unter DATA-TRAINER-P1. [Quellenprüfung](DATA_SOURCES.md#forever-trainer-database-source-audit-2026-12-01) · [Abdeckung](docs/evidence/forever-trainer-coverage.json)
 
 Der kompakte Guide nennt den Grund für die Abschnittsgrenze, etwa Rezeptwechsel, Lernstopp oder Berufsrang. Bei gelben und grünen Rezepten trennt er die geschätzte Einkaufsmenge von der vorbereiteten Herstellserie. Der Kochstellen-Hinweis blendet das gesamte Fenster mit einem einmaligen Sprite-Lauf ein. [Testnachweise](TEST_RESULTS.md)
