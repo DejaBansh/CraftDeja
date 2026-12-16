@@ -1,5 +1,9 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 16.12.2026 · 5.14
+
+Erststart und Übernahme nach Neustart in DE/EN prüfen. Automatische Berufserfassung nach Rangwechsel, tatsächliche Skillchancen, Lehrerpreise, Bezugsalternativen, Absatzbelege und Preisfrische offen. Rezept- und Verkaufsszenarien gemäß [Roadmap](../ROADMAP.md).
+
 Stand: 15.12.2026. Einträge erst mit konkretem Beleg schließen. Status „automatisiert geprüft“
 ist kein Live-Erfolg. Neue Meldungen mit Version, Kontext, Erwartung, Beobachtung und Beleg ergänzen.
 
