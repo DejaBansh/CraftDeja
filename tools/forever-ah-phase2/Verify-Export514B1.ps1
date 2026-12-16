@@ -22,6 +22,7 @@ if((& $reader -SavedVariables $test -OutputDirectory $out) -cne $path){throw 'Re
 $archive=& $reader -SavedVariables $test -OutputDirectory $out -Archive
 $all=[IO.File]::ReadAllText($archive)
 if(!$all.Contains('START legacy') -or !$all.Contains('START | old') -or !$all.Contains('START | incomplete')){throw 'Missing archive'}
+if((& $reader -SavedVariables $test -OutputDirectory $out) -cne $path){throw 'Duplicate after archive'}
 $old=Join-Path $out 'old.lua'
 [IO.File]::WriteAllText($old,('"CDJ5|START legacy",'+[char]10+'"CDJ5|ENDE legacy",'))
 if(![IO.File]::ReadAllText((& $reader -SavedVariables $old -OutputDirectory $out)).Contains('=== Rohdaten ===')){throw 'Legacy format'}

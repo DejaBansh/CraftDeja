@@ -44,6 +44,8 @@ end
 local generation=0
 local function summary(m)
     if not m.complete then
+        if m.reason=="limited" then return L("Suchgrenze · Ziel offen","Search limited · goal unresolved") end
+        if m.reason=="rank" then return L("Ausbildungsgrenze","Rank cap") end
         if m.best then return L("Teilweg","Partial") end
         return L("Offen","Open")
     end
@@ -78,7 +80,7 @@ local function compare(m,add)
         if q.estimated then state=state..L(" (Händler geschätzt)"," (vendor estimate)") end
         add(3,label.."   "..value(not q.unknown and q.ticks).." / "..money(q.capital).."   "..state)
         add(3,L("Material ","Materials ")..value(not q.unknown and q.material5)..L(" · einmalig "," · one-off ")..value(q.once5)..
-            L(" · Kauf "," · Purchase ")..money(q.acquisition)..L(" · Lernen "," · Training ")..money(q.learning))
+            L(" · Kauf geplant "," · Planned purchase ")..money(q.acquisition)..L(" · Lernen geplant "," · Training planned ")..money(q.learning))
         for _,entry in ipairs(q.events) do
             local a=entry.learn
             local label=({trainer=L("Lehrer","Trainer"),owned=L("Eigene Vorlage","Owned"),auction="AH",vendor=L("Händler","Vendor")})[a.kind]
@@ -117,7 +119,7 @@ local function compare(m,add)
     if m.noFixedPrice then add(3,L("Angebot nicht preisfest · Kaufgrenze offen","Variable supply · purchase limit open")) end
     if #m.limits>0 then add(3,L("Je Vorlage separat, andere Preise fest. Grenzen nicht addieren.","One template at a time, other prices fixed. Do not sum limits.")) end
     if m.limited then
-        local labels={depth=L("Zwischenstufen","Depth"),width=L("Suchbreite","Beam width"),expansions=L("Arbeitsbudget","Work budget")}
+        local labels={time=L("Zeitbudget","Time budget"),depth=L("Zwischenstufen","Depth"),width=L("Suchbreite","Beam width"),expansions=L("Arbeitsbudget","Work budget")}
         for _,k in ipairs(P.ids(m.cuts)) do add(3,L("Suche begrenzt · ","Limited search · ")..labels[k]) end
     end
     if m.hasGap then add(3,L("Kosten oder Bestandszuordnung teilweise offen.","Some costs or stock allocations are unknown.")) end
@@ -155,6 +157,10 @@ local function describe(m)
     compare(m,add)
     for _,r in ipairs(m.rankEvents) do if r.confirmed then add(1,r.at..L(" · Ausbildung bis "," · Training to ")..r.to.." · "..money(r.cost).." · "..r.location) end end
     if b then
+        if m.limited then add(1,m.complete and L("Ziel erreichbar. Beste gefundene Route. Alternativen nur teilweise geprüft.","Goal reached in model. Best route found. Alternatives partly checked.") or L("Suche begrenzt. Weiterer Weg offen.","Limited search. Further progress unresolved.")) end
+        if b.funds and b.funds>0 then
+            add(1,L("Planbudget reicht bis mind. ","Within budget to at least ")..(m.funded and m.funded.target or m.start)..L(" · Fehlbetrag für Plan "," · Plan shortfall ")..money(b.funds))
+        end
         if b.unknown then add(1,L("Kein gesichertes Kostenminimum. Zahlungsdeckung und Fehlmengen zuerst.","No proven minimum. Payment coverage and shortages first.")) end
         local first=m.recipes[b.segments[1].recipe]
         local ready=first.info.learned
@@ -165,7 +171,7 @@ local function describe(m)
         add(1,ready and L("Erster Schritt aus Taschen gedeckt. Herstellbarkeit prüfen.","Bags cover first step. Check craftability.") or
             L("Erster Schritt erfordert Material oder Lernen.","First step needs supplies or training."))
         for _,event in ipairs(b.events) do
-            add(1,L("Vor Einsatz bei ","Before use at ")..event.at..L(" lernen · "," learn · ")..m.rows[event.learn.id].name.." · "..event.learn.location)
+            add(1,L("Geplant vor Skill ","Planned before skill ")..event.at..L(" lernen · "," learn · ")..m.rows[event.learn.id].name.." · "..event.learn.location)
         end
         for i,s in ipairs(b.segments) do
             local r=m.recipes[s.recipe]
@@ -193,7 +199,7 @@ local function describe(m)
                 name(id),a.total,tostring(p.bags or "?"),a.owned,p.reserved,a.self))
             add(2,L("Zukauf ","Need ")..a.buy.."   "..(q and ("AH "..q.auctionQuantity.." / "..money(q.auctionCopper)..
                 L(" · Händler "," · vendor ")..q.vendorPacks.." x "..(p.vendor and p.vendor.packQuantity or 0).." / "..money(q.vendorCopper)..
-                L(" · Rest "," · spare ")..q.vendorRemainder) or reason(a.reason)))
+                L(" · Rest geplant "," · expected spare ")..q.vendorRemainder) or reason(a.reason)))
             if p.curve then
                 add(2,p.key.."   "..p.curve.quantity..L(" verfügbar · Alter "," available · age ")..(m.at-p.at).."s")
                 local n=q and q.auctionQuantity or a.buy
@@ -206,14 +212,14 @@ local function describe(m)
             end
             if p.vendor then
                 local label=p.vendorState=="visit" and L("Beim Händler gesehen","Observed at vendor") or L("Statische Annahme","Static estimate")
-                add(2,label.." · "..p.vendor.packQuantity.." x / "..money(p.vendor.packCopper)..L(" · gekauft "," · bought ")..(q and q.vendorQuantity or "?"))
+                add(2,label.." · "..p.vendor.packQuantity.." x / "..money(p.vendor.packCopper)..L(" · Geplanter Einkauf: "," · Planned purchase: ")..(q and q.vendorQuantity or "?")..L(" Stück"," units"))
             elseif p.vendorUnknown then add(2,L("Händler nicht bestätigt, hier ohne Händler.","Vendor unconfirmed, excluded.")) end
         end
         if b.unpriced then
             add(2,(b.estimated and L("Geschätzte Teilzahlung ","Estimated subtotal ") or L("Bekannte Teilzahlung ","Known subtotal "))..money(b.cash)..L(" + offen für "," + unknown for ")..b.missingUnits..L(" Stück"," units"))
         end
         for _,id in ipairs(P.ids(b.remaining)) do
-            if b.remaining[id]>0 then add(2,L("Übrig: ","Left: ")..b.remaining[id].." x "..name(id)) end
+            if b.remaining[id]>0 then add(2,L("Geplanter Rest: ","Expected surplus: ")..b.remaining[id].." x "..name(id)) end
         end
         for i,path in ipairs({b,m.alt}) do
             add(3,(i==1 and labels[mode] or L("Alternative","Alternative")).."   "..value(not path.unknown and path.ticks).." / "..money(not path.unpriced and path.cash))
@@ -370,6 +376,19 @@ local function record(m,t)
     end
     line(m.skill,m.start,m.cap,m.goal,m.mode,m.reason or "scenario",m.scope,m.at,m.money,m.compared,m.expansions,m.limited,m.trimmed,m.cycle)
     line("trigger",m.trigger,tab,page)
+    if m.stages then
+        local r=m.reference
+        line("reference",r~=nil,r and r.target,r and r.capital,r and not r.unknown and r.ticks,r and r.target==m.target,
+            r and b and r.target==b.target and r.capital and b.capital and b.cash-r.cash)
+        line("strategy",m.bounded and "adaptive" or "enumeration",#m.ordered,m.maxChoices,b and b.unlockCount,
+            m.seedWork,m.searchWork,m.first,m.firstTime and m.firstTime*1000,m.compared,m.merged,m.discarded,m.comparisons)
+        for i,s in ipairs(m.stages) do
+            if i<=12 or i==#m.stages then
+                line("stage",s.at,s.incoming,s.recipes,s.offers,s.generated,s.merged,s.kept,s.work,s.quota,s.trim or 0,s.attempts,s.unlocks)
+            end
+        end
+        if #m.stages>13 then line("stages omitted",#m.stages-13) end
+    end
     line("coverage",m.best and m.best.target or m.start,m.goal,m.complete,m.optimal,m.hasGap)
     for _,id in ipairs(P.ids(m.open or {})) do
         if m.sources[id] or m.gaps[id] then line("blocked",id,m.open[id]) end

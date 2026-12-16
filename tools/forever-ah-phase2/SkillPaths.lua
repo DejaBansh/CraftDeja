@@ -1,7 +1,5 @@
 -- SPDX-License-Identifier: MIT
--- 5.14A. One immutable projection and one search budget for both families.
--- A future evidence reader may supply verified offers. The packaged client
--- currently has no build-matched source for a complete negative + purchase.
+-- One projection and one cooperative budget for learned and optional routes.
 local _,app=...
 local X={}
 app.skillPaths=X
@@ -88,6 +86,7 @@ local function acquire(m,s,r,at,visit)
     if r.info.learned or s.learn[r.id] then visit(s);return end
     for _,a in ipairs(r.offers) do
         if m.stop then return end
+        if m.sliceEnd and m.expansions>=m.sliceEnd then cut(m,"expansions");return end
         pause(m)
         local ok=at>=a.required and at>=m.rankAt[a.rank]
         if ok and a.kind=="owned" then
@@ -95,6 +94,7 @@ local function acquire(m,s,r,at,visit)
             ok=p.bags-p.reserved>(s.templates[a.template] or 0)+(s.owned[a.template] or 0)
         elseif ok and a.stock then ok=(s.offers[a.offerID] or 0)<a.stock end
         if ok then
+            m.stage.unlocks=m.stage.unlocks+1
             local t=fork(s)
             t.learn[r.id]=a
             t.unlockCount=t.unlockCount+1
@@ -126,7 +126,7 @@ local function materials(m,s,r,at,batches,stack,depth,visit)
         local owned=min(n-fromShelf,max(0,(p.bags or 0)-p.reserved-(t.owned[id] or 0)-(t.templates[id] or 0)))
         count(t.owned,id,owned)
         local left=n-fromShelf-owned
-        local makers=m.providers[id]
+        local makers=not m.seeding and m.providers[id]
         local function produce(v,missing,k)
             if m.stop then return end
             -- In bounded mode always consider the direct purchase first.
@@ -198,6 +198,7 @@ local function evaluate(m,s,r,at)
     q.priority=m.mode=="reliable" and s.risk or m.mode=="few" and s.crafts or 0
     q.net=m.mode=="cash" and q.cash or m.mode=="reliable" and s.risk or m.mode=="few" and s.crafts or q.ticks
     q.remaining,q.learn=s.stock,s.learn
+    q.unlockCount=s.unlockCount
     q.target,q.start=at+1,m.start
     s.routeKey=s.routeKey.."/"..r.id
     q.routeKey=s.routeKey
@@ -238,21 +239,25 @@ local function describe(q,m)
 end
 
 local function record(m,s,q)
+    if q.funds==0 and (not m.funded or q.target>m.funded.target or q.target==m.funded.target and better(q,m.funded)) then m.funded=q end
     if q.target<m.target then
         local p=m.prefix
         if not p or q.target>p.target or q.target==p.target and better(q,p) then m.prefix=q end
         return
     end
+    if m.reference and m.reference.routeKey==q.routeKey then return end
+    m.first=m.first or m.expansions
+    m.firstTime=m.firstTime or m.timer()
     m.compared=m.compared+1
     if q.provisional then m.hasGap=true end
     if better(q,m.best) then m.alt=m.best;m.best=q
     elseif q.routeKey~=m.best.routeKey and better(q,m.alt) then m.alt=q end
-    if not q.provisional and q.funds==0 and better(q,m.affordable) then m.affordable=q end
+    if q.funds==0 and better(q,m.affordable) then m.affordable=q end
     local field=s.unlockCount==0 and "baseline" or "newRoute"
     if better(q,m[field]) then m[field]=q end
     if m.hasUnlocks then m.final[#m.final+1]={learn=q.learn,cash=q.cash,ticks=q.ticks,unpriced=q.unpriced,unknown=q.unknown} end
 end
-local function thresholds(m)
+local function thresholds(m,closing)
     m.limits={}
     if not m.newRoute then return end
     local cash=m.mode=="cash"
@@ -264,6 +269,10 @@ local function thresholds(m)
             local without,competitor,with,baseCash,matchedCash
             for _,q in ipairs(m.final) do
                 pause(m)
+                m.comparisons=m.comparisons+1
+                if m.comparisons%128==0 and closing and closing() then
+                    m.limits={};cut(m,"time");return
+                end
                 local doc=q.learn[id]
                 if not q.unpriced and (cash or not q.unknown) then
                     local cost=cash and q.cash*5 or q.ticks
@@ -440,14 +449,59 @@ local function project(m,page,src)
     m.read=nil
 end
 
-function X.search(m,page,src,account)
+-- Interval cover: direct procurement is always a structural branch (its
+-- price may be unknown). A learned step never removes another learned
+-- step. Cover each reachable interval before exploring optional unlocks.
+local function protect(m)
+    local s=initial()
+    m.seeding=true
+    local at=m.start
+    while at<m.target do
+        local chosen,finish,score
+        for _,r in ipairs(m.ordered) do
+            if r.info.learned and r.skill<=at and at<r.grey then
+                local untilAt=min(m.target,r.grey)
+                local cost=0
+                for _,id in ipairs(r.list) do
+                    local p=m.prices[id]
+                    local units=r.inputs[id]*(untilAt-at)
+                    local free=max(0,(p.bags or 0)-p.reserved-(s.owned[id] or 0))
+                    cost=cost+(app.skillEngine.routeCurveCost(p,max(0,units-free)) or 1e12)
+                end
+                if not chosen or untilAt>finish or untilAt==finish and cost<score then
+                    chosen,finish,score=r,untilAt,cost
+                end
+            end
+            pause(m)
+        end
+        if not chosen then break end
+        while at<finish do
+            if not spend(m) then break end
+            s=fork(s)
+            materials(m,s,chosen,at,1,{},0,function(t)
+                local q=evaluate(m,t,chosen,at)
+                record(m,t,q)
+                m.reference=q
+            end)
+            at=at+1
+        end
+        if m.stop then break end
+    end
+    m.seeding=nil
+    m.seedWork=m.expansions
+end
+
+function X.search(m,page,src,account,timer,closing)
+    m.timer=timer or function()return 0 end
+    m.stages,m.discarded,m.maxChoices,m.merged={},0,0,0
     m.schema,m.work,m.expansions,m.compared=2,0,0,0
     m.open,m.cuts,m.ordered,m.final,m.shared,m.templateUse={},{},{},{},{},{}
     m.choices={}
     m.context={level=src.level,faction=src.faction,build=src.build}
     m.account=account
     project(m,page,src)
-    local large=#m.ordered>6 or m.target-m.start>12
+    protect(m)
+    local bounded=false
     local front={initial()}
     for at=m.start,m.target-1 do
         if #front==0 or m.stop then break end
@@ -456,22 +510,41 @@ function X.search(m,page,src,account)
             if r.skill<=at and at<r.grey then candidates[#candidates+1]=r end
             pause(m)
         end
+        local before=m.expansions
+        local quota=max(1,floor((1600-before)/(m.target-at)))
+        local fan,unlock=0,0
+        for _,r in ipairs(candidates) do
+            local choices=0
+            for _,a in ipairs(r.offers) do
+                if at>=a.required and at>=m.rankAt[a.rank] then choices=choices+1 end
+            end
+            unlock=unlock+choices
+            fan=fan+max(1,choices)
+            for _,id in ipairs(r.list) do if m.providers[id] then fan=fan+#m.providers[id] end end
+        end
+        local prioritize=bounded or #front*fan>quota
+        local stage={attempts=0,unlocks=0,at=at,incoming=#front,recipes=#candidates,offers=unlock,generated=0,merged=0,quota=quota}
+        m.stage=stage
+        m.maxChoices=max(m.maxChoices,#candidates)
+        m.stages[#m.stages+1]=stage
         local byKey,nextList={},{}
         local function push(t,r)
             if not spend(m) then return end
+            stage.generated=stage.generated+1
             local q=evaluate(m,t,r,at)
             record(m,t,q)
             if at+1==m.target then return end
             local key=stateKey(m,t)
             if not byKey[key] then nextList[#nextList+1]=key;byKey[key]=t
-            elseif better(q,byKey[key].quote) then byKey[key]=t end
+            else
+                stage.merged=stage.merged+1
+                if better(q,byKey[key].quote) then byKey[key]=t end
+            end
         end
-        local before=m.expansions
-        local quota=large and max(1,floor((1600-before)/(m.target-at))) or 1600
+        m.sliceEnd=before+quota
         -- Round-robin across prefixes. Preserve a learned-only contender
         -- whenever narrowing is necessary. Never charge the budget per offer.
-        if large then
-            m.sliceEnd=before+quota
+        if prioritize then
             for i,s in ipairs(front) do
                 if s.unlockCount==0 then front[1],front[i]=front[i],front[1];break end
             end
@@ -490,6 +563,7 @@ function X.search(m,page,src,account)
         for _,r in ipairs(candidates) do
             for _,prev in ipairs(front) do
                 if m.expansions-before>=quota then cut(m,"expansions");break end
+                stage.attempts=stage.attempts+1
                 acquire(m,fork(prev),r,at,function(s)
                     materials(m,s,r,at,1,{},0,function(t)push(t,r)end)
                 end)
@@ -501,7 +575,12 @@ function X.search(m,page,src,account)
         end
         front={}
         for _,k in ipairs(nextList) do front[#front+1]=byKey[k] end
-        if large and #front>6 then
+        stage.work=m.expansions-before
+        m.merged=m.merged+stage.merged
+        if at+1<m.target and (#front*fan>floor((1600-m.expansions)/(m.target-at-1)) or stage.work>=quota) then bounded=true end
+        if bounded and #front>6 then
+            stage.trim=#front-6
+            m.discarded=m.discarded+stage.trim
             cut(m,"width")
             table.sort(front,function(a,b)return better(a.quote,b.quote) end)
             local learned,extra
@@ -544,13 +623,20 @@ function X.search(m,page,src,account)
             end
             retain(learned,6);retain(extra,5)
         end
+        stage.kept=#front
         coroutine.yield()
+        if closing and closing() and at+1<m.target then cut(m,"time");break end
     end
-    thresholds(m)
+    m.stage=nil
+    m.bounded=bounded or m.limited
+    m.searchWork=m.expansions-m.seedWork
+    m.timer=nil
+    m.comparisons=0
+    thresholds(m,closing)
     m.final,m.account=nil,nil
     if not m.best then m.best=m.prefix;m.reason=m.limited and "limited" or "gap"
     elseif m.goal>m.target then m.reason="rank" end
     m.complete=m.best~=nil and m.best.target==m.goal
     m.optimal=m.complete and not m.limited and not m.hasGap and not m.best.provisional
-    describe(m.best,m);describe(m.alt,m);describe(m.baseline,m);describe(m.newRoute,m);describe(m.affordable,m)
+    describe(m.best,m);describe(m.alt,m);describe(m.baseline,m);describe(m.newRoute,m);describe(m.affordable,m);describe(m.funded,m)
 end

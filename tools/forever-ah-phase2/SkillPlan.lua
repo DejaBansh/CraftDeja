@@ -32,12 +32,14 @@ function E.routeBetter(a,b)
         if a.missingUnits~=b.missingUnits then return a.missingUnits<b.missingUnits end
         if a.priority~=b.priority then return a.priority<b.priority end
         if a.cash~=b.cash then return a.cash<b.cash end
+        if a.unlockCount~=b.unlockCount then return (a.unlockCount or 0)<(b.unlockCount or 0) end
         -- Do not order uncertain paths by a sum that omits unknown prices.
         return a.routeKey<b.routeKey
     end
     if a.net~=b.net then return a.net<b.net end
     if a.cash~=b.cash then return a.cash<b.cash end
     if a.ticks~=b.ticks then return a.ticks<b.ticks end
+    if a.unlockCount~=b.unlockCount then return (a.unlockCount or 0)<(b.unlockCount or 0) end
     return (a.routeKey or "")<(b.routeKey or "")
 end
 
@@ -153,7 +155,7 @@ local function account(m,s)
     end
     return {cash=cash,estimated=estimated,missingUnits=missingUnits,ticks=ticks,vendor=vendor,ah=ah,lines=lines,unpriced=incomplete,unknown=unknown}
 end
-local function solve(page,goal,mode,src)
+local function solve(page,goal,mode,src,timer,closing)
     local m={start=page.level,cap=page.maximum,target=min(goal,page.maximum),goal=goal,mode=mode,skill=page.skill,
         page=page,valid=src.valid,stamp=src.stamp,at=src.at,scope=src.scope,money=src.money,prices={},providers={},recipes={},rows={},rejected={},
         missing={},scan={},cuts={},limits={},schema=1,rankEvents={}}
@@ -162,7 +164,7 @@ local function solve(page,goal,mode,src)
     if goal>m.target and #m.rankEvents==0 then m.rankEvents[1]={at=m.cap,confirmed=false,hint=page.nextRank} end
     if m.start>=m.cap and m.target<=m.cap then m.reason="rank";return m end
     if goal<=m.start or goal%1~=0 or goal>450 then m.reason="target";return m end
-    app.skillPaths.search(m,page,src,account)
+    app.skillPaths.search(m,page,src,account,timer,closing)
     local seen={}
     local function collect(lines)
         for _,id in ipairs(sorted(lines)) do
@@ -210,11 +212,16 @@ local function solve(page,goal,mode,src)
 end
 function P.job(page,goal,mode,src)
     local t={blocks=0,elapsed=0,peak=0,durations={}}
-    t.thread=coroutine.create(function() t.result=solve(page,goal,mode,src) end)
+    local activeClock,blockStart
+    local function timer() return t.elapsed+activeClock()-blockStart end
+    t.thread=coroutine.create(function() t.result=solve(page,goal,mode,src,timer,function()
+        return t.blocks>=490 or t.elapsed>=.55
+    end) end)
     function t.cancel(why) t.thread=nil;t.result=nil;t.error=why or "cancelled" end
     function t.step(clock)
         if not t.thread then return true end
         local start=clock()
+        activeClock,blockStart=clock,start
         if src.valid and not src.valid() then t.cancel("changed");return true end
         if not t.thread then return true end
         for i=1,128 do

@@ -1,10 +1,21 @@
 param(
     [string]$SavedVariables,
     [string]$OutputDirectory,
-    [switch]$Archive
+    [switch]$Archive,
+    [switch]$Reveal
 )
 $ErrorActionPreference='Stop'
-if (!$OutputDirectory) { $OutputDirectory=Join-Path $PSScriptRoot '../..' }
+if (!$OutputDirectory) {
+    $docs=[Environment]::GetFolderPath('MyDocuments')
+    if (!$docs) { throw 'Windows-Dokumenteordner nicht gefunden. Bitte OutputDirectory angeben.' }
+    $OutputDirectory=Join-Path $docs 'CraftDeja-Testberichte'
+}
+function Show-ReportFile([string]$Path) {
+    $Path
+    if ($Reveal -and !$env:CDJ_EXPORT_NOPAUSE) {
+        Start-Process -FilePath "$env:SystemRoot\explorer.exe" -ArgumentList ('/select,"'+$Path+'"')
+    }
+}
 if (!$SavedVariables) {
     $root=Join-Path ${env:ProgramFiles(x86)} 'World of Warcraft\_forever_\WTF\Account'
     $files=@(Get-ChildItem -Path "$root\*\SavedVariables\CraftDejaForeverAHPhaseFive.lua" -File)
@@ -106,19 +117,19 @@ $lines=$summary+@('=== Rohdaten ===')+$lines
 if($visits.Count){$lines+=@('=== skillVisits | separater letzter Speicherstand, keine Sitzungszuordnung ===')+$visits.ToArray()}
 foreach($s in $ordered){$lines+=@(Format-Session $s)}
 }
+[void][IO.Directory]::CreateDirectory($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory))
 $folder=(Resolve-Path -LiteralPath $OutputDirectory).Path
 # Repeated double-click on an unchanged export returns the existing file.
-$priorFile=Get-ChildItem -LiteralPath $folder -Filter 'CraftDeja-Testbericht-*.txt' -File | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
-if($priorFile){
+foreach ($priorFile in (Get-ChildItem -LiteralPath $folder -Filter 'CraftDeja-Testbericht-*.txt' -File | Sort-Object LastWriteTimeUtc -Descending)){
     $reader=[IO.File]::OpenText($priorFile.FullName)
     $same=$true
     try {
         foreach($line in $lines){
             if(![string]::Equals($reader.ReadLine(),$line,[StringComparison]::Ordinal)){$same=$false;break}
         }
-        if($same -and $reader.EndOfStream){$priorFile.FullName;return}
+        if($same -and $reader.EndOfStream){Show-ReportFile $priorFile.FullName;return}
     } finally {$reader.Dispose()}
 }
 $target=Join-Path $folder ("CraftDeja-Testbericht-"+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')+".txt")
 [IO.File]::WriteAllLines($target,[string[]]$lines,[Text.UTF8Encoding]::new($true))
-$target
+Show-ReportFile $target
