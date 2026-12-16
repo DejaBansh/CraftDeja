@@ -1,5 +1,9 @@
 # CraftDeja — aktueller Projektstand
 
+## 16.12.2026 · Aktueller Stand
+
+5.13 live auf Forever 71427 im Fall Alchimie 75 bis 85 geprüft. 371.980 Lose, drei Detailabfragen abgeschlossen. Vier Planungsmodi, 484/34 Kupfer Verbrauch/Zahlung für zehn Elixiere und 904/574 für zehn Manatränke. Keine Garantie für zehn Skillpunkte. [Erste 5.14-Implementierung](https://github.com/DejaBansh/CraftDeja/tree/465fcd16b63b6147d39aff851b6d3359c5fbd256) separat, noch kein installierter Build. Lua-Syntax und isolierte Auswahl geprüft. Windows und Live-Test offen. Ältere Angaben unten sind historisch.
+
 ## Native Testlinie: Stand der Uebergabe am 15.12.2026
 
 **Phase 5.10 ist die funktionale Live-Referenz für den getesteten Ablauf auf Forever 1.60.1, Build 71427, Interface 16001.** Der [4.x-Quellstand](https://github.com/DejaBansh/CraftDeja/tree/09d5ccb55cfaceed93923b22f834fafa47538310) liegt getrennt von development. Build bf93451, lokale Übergabe 9f6edc2, GitHub-Sicherung 09d5ccb. Die 21 Eingaben stimmen mit dem [Manifest](https://github.com/DejaBansh/CraftDeja/blob/09d5ccb55cfaceed93923b22f834fafa47538310/docs/evidence/forever-phase5-10.json) überein. Die Historien bleiben getrennt.
