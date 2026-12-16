@@ -133,6 +133,39 @@ function app.enableGuide(view,command,status,save)
         if s.used or not s.ready or view.running then paint();return end
         open(sub)
     end
+    local welcome,seen
+    local function preference()
+        local db=CraftDejaForeverAHPhaseFiveTests
+        return type(db)=="table" and db.levelPreference
+    end
+    local function setup()
+        if view.running then return end
+        hide()
+        if not welcome then
+            welcome=panel(560,394,L("CraftDeja   /   Meine Spielweise","CraftDeja   /   My preferences"))
+            text(welcome,22,44,515,36,L("Was ist dir beim Skillen wichtig?","What matters most when leveling?"),"GameFontNormalLarge")
+            local function choice(y,key,label,help)
+                button(welcome,22,y,516,label,function()
+                    if view.running then return end
+                    CraftDejaForeverAHPhaseFiveTests=CraftDejaForeverAHPhaseFiveTests or {}
+                    CraftDejaForeverAHPhaseFiveTests.levelPreference=key
+                    app.skillView.setDefault(key)
+                    welcome:Hide()
+                    app.home()
+                end)
+                if help then text(welcome,26,y+29,508,38,help) end
+            end
+            choice(80,"value",L("Günstig skillen (empfohlen)","Keep costs low (recommended)"),
+                L("Auch Kräuter aus deiner Tasche zählen mit. Du könntest sie verkaufen.","Herbs in your bags count too. You could sell them."))
+            choice(148,"cash",L("So wenig wie möglich dazukaufen","Spend less gold now"),
+                L("Nutze zuerst, was du schon hast. So bleibt mehr Gold übrig.","Use what you already have to keep more gold in your pocket."))
+            choice(216,"reliable",L("Lieber sicherer vorankommen","Prefer steady progress"),
+                L("Rezepte mit besseren Chancen haben Vorrang. Das kann mehr kosten.","Favor recipes more likely to raise your skill. This can cost more."))
+            choice(284,"value",L("Überspringen und Empfehlung nutzen","Skip and use recommended settings"))
+            text(welcome,24,326,510,52,L("Später ändern? In der Übersicht auf „Meine Spielweise“ klicken. Öffne deinen Beruf und wähle „Beruf skillen“.","Change this later under My preferences in Overview. Open your profession and choose Level profession."))
+        end
+        welcome:Show()
+    end
     local function build()
         f=panel(710,490,"CraftDeja   /   "..L("Übersicht","Overview").."    "..view.version)
         f:SetScript("OnHide",function()visible=false;cancel();listen(false)end)
@@ -151,7 +184,8 @@ function app.enableGuide(view,command,status,save)
         button(f,270,344,206,L("Ergebnisse anzeigen","Results"),function()open("view")end)
         button(f,483,344,100,L("Status","Refresh"),function()retry=0;paint()end)
         button(f,588,344,103,L("Diagnose","Diagnostics"),function()diagnose=not diagnose;paint()end)
-        f.level=button(f,18,379,673,L("BERUF SKILLEN","LEVEL PROFESSION"),function()
+        button(f,477,379,214,L("Meine Spielweise","My preferences"),setup)
+        f.level=button(f,18,379,450,L("BERUF SKILLEN","LEVEL PROFESSION"),function()
             if not view.running then hide();app.skillView.show() end
         end)
         f.foot=text(f,20,417,666,60,nil,"GameFontHighlightSmall")
@@ -225,6 +259,13 @@ function app.enableGuide(view,command,status,save)
         if view.frame then view.frame:Hide() end
         if W.hide then W.hide() end
         if not f then build() end
+        if welcome then welcome:Hide() end
+        if not seen and not view.running then
+            seen=true
+            local key=preference()
+            if not key then setup();return end
+            app.skillView.setDefault(key)
+        end
         retry=0;visible=true;f:Show();paint()
     end
     local function update()
