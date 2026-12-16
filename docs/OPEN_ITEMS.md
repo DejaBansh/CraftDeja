@@ -1,6 +1,10 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
-## 16.12.2026 · 5.14
+## 16.12.2026 · Aktive Abnahmen gemäß [Roadmap](../ROADMAP.md)
+
+Alle offen. CDJ-514A · [Rezeptvergleich und Kostenkonto](PHASE514A.md). CDJ-514B · Forever-Quellen und Ränge. CDJ-514C · Versuche, Chancen und Reserve. CDJ-514D · Gesamtweg und Leistung. CDJ-514E · Wiederverkauf und Profit. CDJ-514F · Ablauf und Live-Abnahme. Erststarttests zurückgestellt, keine Voraussetzung für A.
+
+### Zurückgestellter Erststart und weitere offene Datenfragen
 
 Erststart und Übernahme nach Neustart in DE/EN prüfen. Automatische Berufserfassung nach Rangwechsel, tatsächliche Skillchancen, Lehrerpreise, Bezugsalternativen, Absatzbelege und Preisfrische offen. Rezept- und Verkaufsszenarien gemäß [Roadmap](../ROADMAP.md).
 
