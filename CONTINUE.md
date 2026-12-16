@@ -1,5 +1,11 @@
 # CraftDeja — hier beginnen
 
+## 17.12.2026 · Phase 5.14B.2 · Robuste Gesamtwegsuche
+
+Hoch · B.2 lokal geprüft. Build 71484e85. Installiert bleibt B.1. Nach Freigabe ein Lesetest mit Alchimie 75/150, Ziel 85, Yelmak und Kor'geld. Kein Lernen, Kaufen, Herstellen oder AH-Scan.
+
+[Belege und gebündelter Live-Test](docs/PHASE514B2_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14B.1 · Lokales Korrekturpaket
 
 Hoch · 1.0.0-phase5.14B.1 auf Basis 93831593, Build e94d95b0, nur lokal geprüft. Die installierte Version bleibt 5.14B. Die Desktop-Verknüpfung nutzt die CMD des technischen Worktrees. Nächster Schritt nach Freigabe ist ein gemeinsamer Lesetest mit Alchimie 75/150, Ziel 85, Yelmak, Kor'geld und anschließendem Sitzungsexport. Keine Käufe, kein Lernen, kein Herstellen, kein AH-Scan.

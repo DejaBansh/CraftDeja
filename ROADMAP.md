@@ -1,5 +1,11 @@
 # CraftDeja — nächste Schritte
 
+## 17.12.2026 · Phase 5.14B.2 · Robuste Gesamtwegsuche
+
+Vor weiterer Arbeit den vollständigen Zielweg bei wechselnden NPC-Angeboten live prüfen. Phase 5.14C nicht begonnen. Ersteinrichtung eingefroren.
+
+[Belege und gebündelter Live-Test](docs/PHASE514B2_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14B.1 · Lokales Korrekturpaket
 
 Vor weiterer Entwicklung B1-01 bis B1-10 zusammen im Client prüfen. Entscheidend sind die wirklichen Gebühren und Gebinde, ein stabiler Lesefluss sowie ein nachvollziehbarer Abschlussbericht ohne zusätzliche Sendung. Persönliche Ersteinrichtung eingefroren. Phase 5.14C nicht begonnen.

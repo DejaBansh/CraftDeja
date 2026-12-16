@@ -1,5 +1,11 @@
 # CraftDeja — Testnachweise
 
+## 17.12.2026 · Phase 5.14B.2 · Robuste Gesamtwegsuche
+
+Basis 65f26e879c517942196d2f2424b467a632e5d76c, Build 71484e8564553a82d41cf9f0a956d9e7ee2ee385, [Eingaben und Dateihashes](docs/evidence/forever-phase5-14b2.json). 805 Windows-Tests, 545 Queue, 165 Adapter, 400 exakte und 100 breitere Referenzvergleiche bestanden. Keine verlorenen Ziele im generierten Satz. Ältere zwölf Modelle weiterhin 11 kostengleich. Live ausstehend.
+
+[Belege und gebündelter Live-Test](docs/PHASE514B2_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14B.1 · Lokales Korrekturpaket
 
 Basis 93831593ab85ad13a42c4e5b379e4ab6f4798797, Build e94d95b0597b8e59adc94485c7d8f3a8f6126dbd. 1.0.0-phase5.14B.1 zweimal identisch gebaut. ZIP-SHA256 3811B3BD98A22E7480B08879D491683222AD16158D44B1C551512022CDA0B9C9. [36 Eingabeblobs und 24 Paketprüfsummen](docs/evidence/forever-phase5-14b1.json). Windows-WoWLua 805/805, neun Warnungen. Queue 545, Adapter 165, recent 43. Weitere überlappende Profile separat im Bericht. DE/EN-Modell 17/17 Lehrer, 6/6 Händler, 40 Kupfer, Seitenerhalt, 116 Starts je Lastlauf, Export unter Windows PowerShell 5.1 bestanden. Keine neue Live-Messung.

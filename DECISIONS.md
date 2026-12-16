@@ -1,5 +1,11 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 17.12.2026 · Phase 5.14B.2 · Robuste Gesamtwegsuche
+
+Erlernte Intervalle mit identischer Kostenrechnung vor optionaler Suche sichern. Budget über die Restdistanz verteilen. Breitenkürzung kennzeichnen. Keine Wertuntergrenze aus Preislücken. Bei Gleichstand weniger Freischaltungen. Privater Standardexport unter Dokumente/CraftDeja-Testberichte.
+
+[Belege und gebündelter Live-Test](docs/PHASE514B2_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14B.1 · Lokales Korrekturpaket
 
 Lehrer-Produktlinks über den Ausgabeindex und unabhängige Kontextmerkmale auflösen. Keine Freischaltung aus Produkt, fehlendem Listeneintrag oder historischem Angebot allein. Aktueller Gebindepreis vor statischer Annahme. Bei lückenhafter Bewertung werden Zahlungsdeckung, Fehlmengen und wirtschaftlicher Wert getrennt behandelt. Bedienzustand überlebt eine fachliche Neuberechnung. Kompakte Sitzungssummen bleiben unabhängig von Detailrotation erhalten. Standardexport der letzten abgeschlossenen Sitzung, Archiv bei Bedarf mit --archive.

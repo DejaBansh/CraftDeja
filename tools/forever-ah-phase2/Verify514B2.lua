@@ -1,6 +1,5 @@
 -- SPDX-License-Identifier: MIT
 -- Use the same real catalog and passive API fixture as the B.1 tests.
-local dir=assert(arg[1])
 local base=arg[0]:gsub("Verify514B2.lua","Verify514B1.lua")
 local f=assert(io.open(base));local setup=f:read("*a"):match('^(.-)bench%("trainer17') or nil;f:close()
 arg[3]="deDE"
@@ -17,8 +16,9 @@ C_TradeSkillUI.GetRecipeInfo=function(id)
 end
 if arg[2]=="trace" then
     local h=assert(io.open(dir.."/SkillPaths.lua"));local code=h:read("*a");h:close()
-    code=code:gsub("local before=m.expansions","local incoming=#front;local before=m.expansions")
-        :gsub("front={}%s+for _,k","print('TRACE',at,incoming,#candidates,m.expansions-before,#nextList,m.expansions);front={} for _,k")
+    code=code:gsub("local before=m.expansions","local incoming=#front;local before=m.expansions;m.acquisitions=0")
+        :gsub("t.learn%[r.id%]=a","m.acquisitions=m.acquisitions+1;t.learn[r.id]=a")
+        :gsub("front={}%s+for _,k","print('TRACE',at,incoming,#candidates,m.expansions-before,#nextList,m.expansions,m.acquisitions);front={} for _,k")
     assert(loadstring(code))("Trace",app)
 end
 GetTrainerServiceSkillReq=function(i)return prof,skills[pos(i)],i<=7 end
@@ -51,7 +51,14 @@ if arg[2]=="bench" or arg[2]=="legacy" then
     for i=1,15 do run("trainer") end
     return
 end
-run();run("trainer");run();run("vendor");run()
+run();run();run("trainer");run();run("vendor")
+CraftDejaForeverAHPhaseFiveTests={skillVisits={vendor={rows=A.visit.rows}}}
+A.visit=nil
+local closed=solve()
+assert(closed.complete and closed.best.target==85 and closed.best.unpriced and not closed.best.capital
+    and closed.best.missingUnits==6 and closed.prices[3371].vendorState=="historical")
+print("PASS closed vendor, 6 missing, payment unknown")
+CraftDejaForeverAHPhaseFiveTests=nil
 if not arg[2] then
     conflicts=false
     run("trainer")

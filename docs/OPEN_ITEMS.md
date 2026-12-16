@@ -1,5 +1,11 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 17.12.2026 · Phase 5.14B.2 · Robuste Gesamtwegsuche
+
+B2-01 · Zielerhalt im Lehrerfenster offline korrigiert, echte Kandidaten und Kürzungen live prüfen. B2-02 · Preisstatus nach Händlerwechsel und geplante Mengen prüfen. B2-03 · Explorer-Markierung im manuellen Export offen.
+
+[Belege und gebündelter Live-Test](PHASE514B2_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14B.1 · Lokales Korrekturpaket
 
 Alle zehn Korrekturen sind offline geprüft. Offene Abnahme im selben lesenden Clientlauf.

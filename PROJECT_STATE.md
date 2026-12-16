@@ -1,5 +1,11 @@
 # CraftDeja — aktueller Projektstand
 
+## 17.12.2026 · Phase 5.14B.2 · Robuste Gesamtwegsuche
+
+B.1 live mit 17 Lehrer- und sechs Händlerangeboten, aber Suchabbruch bei 83. B.2 erreicht im rekonstruierten Modell 85 mit 610 Expansionen und 24 Endkandidaten. Keine neue Live-Abnahme.
+
+[Belege und gebündelter Live-Test](docs/PHASE514B2_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14B.1 · Lokales Korrekturpaket
 
 5.14B live mit fünf erhaltenen Berechnungen und einem Händlerprotokoll. Lehrer in separaten Besuchsdaten. B.1 löst Produktlinks und Gebinde auf, erhält die Ansicht und trennt Sitzungszähler von begrenzten Details. Modell mit offenem Händler und abgelaufenen Marktpreisen ergibt für 7183 eine Zahlung von 40 Kupfer bei unbekanntem Verbrauchswert. Live-Abnahme offen.
