@@ -1,5 +1,11 @@
 # CraftDeja — aktueller Projektstand
 
+## 16.12.2026 · Phase 5.14B.1 · Lokales Korrekturpaket
+
+5.14B live mit fünf erhaltenen Berechnungen und einem Händlerprotokoll. Lehrer in separaten Besuchsdaten. B.1 löst Produktlinks und Gebinde auf, erhält die Ansicht und trennt Sitzungszähler von begrenzten Details. Modell mit offenem Händler und abgelaufenen Marktpreisen ergibt für 7183 eine Zahlung von 40 Kupfer bei unbekanntem Verbrauchswert. Live-Abnahme offen.
+
+[Prüfergebnisse, Grenzen und Live-Test](docs/PHASE514B1_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14B · Erwerb und Ausbildung
 
 Build 1.0.0-phase5.14B auf dem isolierten technischen Zweig. Sichtbare, verlinkte Lehrerangebote und bestätigte Ränge können in die Planung eingehen. Bei Vorlagen fehlen im echten Client noch durchgängige Nutzungs- und Lernkostennachweise. Die umfassende Anbieterauswertung ist im Modell geprüft. Keine Installation oder Live-Abnahme.

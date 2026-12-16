@@ -1,5 +1,11 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 16.12.2026 · Phase 5.14B.1 · Lokales Korrekturpaket
+
+Lehrer-Produktlinks über den Ausgabeindex und unabhängige Kontextmerkmale auflösen. Keine Freischaltung aus Produkt, fehlendem Listeneintrag oder historischem Angebot allein. Aktueller Gebindepreis vor statischer Annahme. Bei lückenhafter Bewertung werden Zahlungsdeckung, Fehlmengen und wirtschaftlicher Wert getrennt behandelt. Bedienzustand überlebt eine fachliche Neuberechnung. Kompakte Sitzungssummen bleiben unabhängig von Detailrotation erhalten. Standardexport der letzten abgeschlossenen Sitzung, Archiv bei Bedarf mit --archive.
+
+[Prüfergebnisse, Grenzen und Live-Test](docs/PHASE514B1_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14B · Erwerb und Ausbildung
 
 Aktive Besuchsbelege von statischen und historischen Hinweisen trennen. Keine Namenszuordnung oder ungeprüfte Übernahme früherer Rabatte. Verzicht auf das Rezept, Ersatz des konkreten Angebots und Finanzierbarkeit getrennt über vollständige Wege bewerten. Trainingskosten einmal pro neuem Rang. Keine Erhöhung des Laufzeitbudgets.

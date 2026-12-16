@@ -1,5 +1,11 @@
 # CraftDeja — nächste Schritte
 
+## 16.12.2026 · Phase 5.14B.1 · Lokales Korrekturpaket
+
+Vor weiterer Entwicklung B1-01 bis B1-10 zusammen im Client prüfen. Entscheidend sind die wirklichen Gebühren und Gebinde, ein stabiler Lesefluss sowie ein nachvollziehbarer Abschlussbericht ohne zusätzliche Sendung. Persönliche Ersteinrichtung eingefroren. Phase 5.14C nicht begonnen.
+
+[Prüfergebnisse, Grenzen und Live-Test](docs/PHASE514B1_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14B · Erwerb und Ausbildung
 
 B ist lokal implementiert und offline geprüft. Live-Beleg der Links und Gebühren sowie vollständig bestätigte Vorlagen und Folgeränge bleiben offen. Danach C mit belegten Versuchen und ohne erfundene Chancen. Die bisherige Reihenfolge gilt weiter.

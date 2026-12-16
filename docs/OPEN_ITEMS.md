@@ -1,5 +1,22 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 16.12.2026 · Phase 5.14B.1 · Lokales Korrekturpaket
+
+Alle zehn Korrekturen sind offline geprüft. Offene Abnahme im selben lesenden Clientlauf.
+
+| Punkte | Noch zu bestätigen |
+|---|---|
+| B1-01, B1-02 | Yelmak, 17 Produktlinks, Status, Skill 15 und einmalige Gebühr 50 bei 2329 |
+| B1-03 | Kor'geld, vier Materialgebinde und zwei Vorlagen, 40 Kupfer im Referenzfall. Endliche Bestände nur bei Gelegenheit prüfen. |
+| B1-04, B1-05 | Reiter, Unterseiten, Fokus und sichtbare Kennzeichnung veralteter Ergebnisse |
+| B1-06 | Relevante Änderungen, echte Ereignisbündel und NPC-Wechsel ohne unnötige Berechnungen |
+| B1-07 | Vollständige Summen, getrennte Besuchsdaten und ausgewiesene Auslassungen nach Logout |
+| B1-08 | Lesbarer Skillbereich ohne fehlendes Zeichen |
+| B1-09 | Bei gleicher Preislücke keine scheinbar kostenlose Beschaffung und kein unbelegter Optimalitätsanspruch |
+| B1-10 | Desktop-Export der abgeschlossenen realen Sitzung ohne Doppelzählung |
+
+[Prüfergebnisse, Grenzen und Live-Test](PHASE514B1_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14B · Erwerb und Ausbildung
 
 **CDJ-514B** · Lokal geprüft. Offen sind die realen Link- und Gebührenformate, nicht verlinkte Angebote, sichere Vorlagenverwendbarkeit und tatsächliche Rangwechsel. Bücher und Quests nur mit vollständigen Nachweisen. **CDJ-514D** · Größte beobachtete Differenz zur breiteren Suche 16 Kupfer. Keine Optimalitätsgarantie. **CDJ-514F** · Lesender Kontrollgang nach Freigabe. Übrige Punkte bleiben bestehen.

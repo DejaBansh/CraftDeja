@@ -1,5 +1,11 @@
 # CraftDeja — hier beginnen
 
+## 16.12.2026 · Phase 5.14B.1 · Lokales Korrekturpaket
+
+Hoch · 1.0.0-phase5.14B.1 auf Basis 93831593, Build e94d95b0, nur lokal geprüft. Die installierte Version bleibt 5.14B. Die Desktop-Verknüpfung nutzt die CMD des technischen Worktrees. Nächster Schritt nach Freigabe ist ein gemeinsamer Lesetest mit Alchimie 75/150, Ziel 85, Yelmak, Kor'geld und anschließendem Sitzungsexport. Keine Käufe, kein Lernen, kein Herstellen, kein AH-Scan.
+
+[Prüfergebnisse, Grenzen und Live-Test](docs/PHASE514B1_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14B · Erwerb und Ausbildung
 
 Hoch · Technischer Stand 05875c67 auf 602bf09d. Lokale Prüfung abgeschlossen. Die nächste Kontrolle ist ein einziger lesender Besuch beim Lehrer und Händler nach Freigabe. Alchimie 75 beibehalten, kein Lernen, Kauf, Herstellen oder Scan. A bleibt im bisherigen Umfang erhalten. Keine Änderung der Ersteinrichtung.

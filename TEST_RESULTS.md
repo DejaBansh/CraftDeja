@@ -1,5 +1,11 @@
 # CraftDeja — Testnachweise
 
+## 16.12.2026 · Phase 5.14B.1 · Lokales Korrekturpaket
+
+Basis 93831593ab85ad13a42c4e5b379e4ab6f4798797, Build e94d95b0597b8e59adc94485c7d8f3a8f6126dbd. 1.0.0-phase5.14B.1 zweimal identisch gebaut. ZIP-SHA256 3811B3BD98A22E7480B08879D491683222AD16158D44B1C551512022CDA0B9C9. [36 Eingabeblobs und 24 Paketprüfsummen](docs/evidence/forever-phase5-14b1.json). Windows-WoWLua 805/805, neun Warnungen. Queue 545, Adapter 165, recent 43. Weitere überlappende Profile separat im Bericht. DE/EN-Modell 17/17 Lehrer, 6/6 Händler, 40 Kupfer, Seitenerhalt, 116 Starts je Lastlauf, Export unter Windows PowerShell 5.1 bestanden. Keine neue Live-Messung.
+
+[Prüfergebnisse, Grenzen und Live-Test](docs/PHASE514B1_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14B · Erwerb und Ausbildung
 
 Build 05875c67b2da2fd2ce5e5986e139521732bab520, Basis 602bf09dfee92f9c780961e8b85dce0d74fd3002. 805 Spielertests, 545 Queue, 165 Adapter, 43 im Hauptprofil, alle grün. Getrennte Erwerbs- und Rangmodelle, 32 zusätzliche Anbietergrenzen, 11/12 kostenidentisch zur größeren Offline-Suche. [Manifest und Quellidentitäten](docs/evidence/forever-phase5-14b.json). Kein Release.
