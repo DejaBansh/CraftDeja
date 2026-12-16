@@ -1,6 +1,12 @@
 # CraftDeja — hier beginnen
 
-## 16.12.2026 · Phase 5.14 starten · Astra Hoch
+## 16.12.2026 · Jetzt 5.14A · Hoch
+
+[Auftrag für lokalen Codex](docs/PHASE514A.md) vollständig ausführen. [Reihenfolge A bis F](ROADMAP.md) hat Vorrang. Arbeitsbranch codex/craftdeja-4x-phase514-start, geprüft bei 465fcd16. Ersteinrichtung erhalten und zurückstellen. Zunächst offline testen, Skill 75 erhalten. Kein Merge.
+
+### Historische Übergabe · durch 5.14A abgelöst
+
+#### Frühere Planung zum Erststart
 
 [Roadmap 5.14](ROADMAP.md) und [Arbeitszweig codex/craftdeja-4x-phase514-start](https://github.com/DejaBansh/CraftDeja/tree/465fcd16b63b6147d39aff851b6d3359c5fbd256) gemeinsam lesen. Dokumentation auf development, isolierter Testcode auf Basis von 58dd3eda. Kein automatischer Merge. Frühere Anweisungen zu 5.11 sind historisch.
 
