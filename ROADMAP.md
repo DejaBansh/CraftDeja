@@ -1,5 +1,26 @@
 # CraftDeja — nächste Schritte
 
+## 16.12.2026 · Verbindliche Priorität 5.14 · Berufs- und Wirtschaftsberechnung
+
+Die folgende Reihenfolge ersetzt ältere Angaben zur Ersteinrichtung und zum Umfang von 5.13. Die erste Einstiegsfrage bleibt erhalten und pausiert. Technische Tests müssen unabhängig davon laufen. [Lokaler Arbeitsauftrag 5.14A](docs/PHASE514A.md).
+
+| Paket | Ergebnis | Abnahme |
+|---|---|---|
+| A | Bekannte und nachweisbar beschaffbare Rezepte im aktuellen Rang vergleichen. Einmalige Kosten, Bestände, Zwischenprodukte, Budget und Kaufpreisgrenze | Kleine Fälle gegen erschöpfenden Vergleich, große Fälle begrenzt und gekennzeichnet, DE/EN |
+| B | Forever-Quellen vervollständigen. Lehrer, Rangketten, Standorte, Voraussetzungen, Händlerbestand, Drop, Handelbarkeit und vorhandene AH-Angebote | Rangübergang samt Gebühr genau einmal, fehlende Nachweise und aktuell erreichbare Teilstrecke sichtbar |
+| C | Tatsächliche Versuche mit und ohne Skillanstieg nach Build, Rezept, Skill und Farbe zuordnen. Beleglage für Orange, Gelb, Grün und Grau prüfen | Erwartungswert und Reserve für ausgewiesenes Sicherheitsniveau nur bei tragfähiger Verteilung, sonst Szenarien. Keine Fremdwerte |
+| D | Gesamtweg über Ränge mit Chancen, mehreren Zwischenproduktquellen, Gebinden und Preisstaffeln optimieren. Ziele Gesamtkosten, Startkapital, Sicherheit und Aktionen trennen | Referenzfälle mit langfristigem Vorteil, keine Doppelzählung, Neuberechnung nach Ereignissen unter gemeinsamem Zeit- und Speicherbudget |
+| E | Freie Überschüsse nach Eigenbedarf bewerten. Händler gegen AH nach Gebühren, verlorenen Anzahlungen, Absatzchance, Volumen und Trend vergleichen | Verlust minimieren und profitabel skillen getrennt ausweisen. Angebot ist kein Absatzbeleg. Erwartete Erlöse finanzieren keinen Einkauf |
+| F | Geführte Schritte, Unterbrechung, Wiederaufnahme und tatsächliche Kosten über Einkauf, Post, Händler, Lehrer und Herstellung prüfen | DE/EN, Ereignisflut, Leerlauf, Abbruch, Rückbau und gebündelte Live-Abnahme. Keine automatischen Transaktionen |
+
+Später folgen Marktcharts, Handelsberater mit Verkaufsjournal, Rezeptsammlung und Beschaffungsberater, Produktions- und Verkaufsintegration, persönliche Einrichtung und eigenständige Oberfläche. Bestehende Detailanforderungen bleiben erhalten.
+
+**Lokaler Stand A** · Modell, isolierte Integration und Regressionen geprüft. Reale Quellenlücken bleiben sichtbar. B folgt vor weiteren Arbeiten an der Einrichtung.
+
+[Entwicklungsbericht und Testanleitung](docs/PHASE514A_RESULTS.md) · [Auftrag](docs/PHASE514A.md)
+
+## Historischer Stand vor 5.14A
+
 **Vier Fragen für die Produktentwicklung** · Wie steigere ich meinen Beruf möglichst günstig? Was lohnt es sich jetzt herzustellen? Was lohnt es sich jetzt günstig einzukaufen? Wie entwickelt sich der Markt und wann könnte ein günstiger Zeitpunkt zum Kaufen oder Verkaufen sein?
 
 Der erste persönliche Skillweg und die dafür nötige Datenprojektion aus 5.12/5.13 gehen in die Live-Prüfung. Anschließend haben belegte Lern- und Rangkosten, echte Charaktervoraussetzungen und gemessene Skillverläufe Vorrang. Die Berufslevelung bleibt ohne Charts bedienbar.

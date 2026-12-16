@@ -1,5 +1,15 @@
 # CraftDeja — hier beginnen
 
+## 16.12.2026 · Phase 5.14A lokal geprüft · Hoch
+
+Auf `codex/craftdeja-4x-phase514-start` weiterarbeiten. Prüfcommit `2df1a2c2941762fde21b2f311e1da29d9792cfa9`, Ausgangspunkt `465fcd16b63b6147d39aff851b6d3359c5fbd256`. Die Priorisierung auf development `9bfc9c065871e1b4e552eb19753d5e51c8198175` ist maßgeblich. Technische Linie separat halten. Keine Integration mit 3.9.3.
+
+**Nächster Schritt 5.14B.** Vollständige aktuelle Erwerbs- und Rangbelege an den vorhandenen Datenvertrag anschließen. Der Vergleich läuft, neue Freischaltungen sind aktuell nur mit Modellbelegen nachgewiesen. UI-Einrichtung pausiert. Alchimie bleibt auf 75. Weder installiert noch live getestet. Ein optionaler späterer lesender Kontrollgang steht im Bericht.
+
+[Entwicklungsbericht und Testanleitung](docs/PHASE514A_RESULTS.md) · [Auftrag](docs/PHASE514A.md)
+
+## Historischer Stand vor 5.14A
+
 **Nächster Schritt für Tim** · [Gemeinsamer Ingame-Test](docs/PHASE513_LIVE.md). Im eigenen Beruf über BERUF SKILLEN bei 75/75 den Ranghinweis prüfen. Für einen echten Weg einen Beruf mit freiem Skill wählen. Der Skillplan benötigt keine AH-Sendung. Fehlende Preise nur bewusst in der Detailsitzung abfragen. Nach regulärem Beenden den Desktop-Export verwenden. Die 5.11-Kernfälle sind im [Live-Bericht](docs/PHASE511_ACCEPTANCE.md) abgegrenzt. 5.12 und 5.13 stehen gemeinsam zur Live-Prüfung bereit.
 
 [Technischer Bericht 1.0.0-phase5.13](docs/AH_NATIVE_FOREVER_PHASE5_13.md) · [Bedienung und Rückkehr](docs/PHASE513_LIVE.md)

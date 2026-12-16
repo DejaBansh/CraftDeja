@@ -1,5 +1,15 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 16.12.2026 · CDJ-514A · Vorrang des Berechnungskerns
+
+Einrichtung einfrieren. A bis F aus der aktuellen Roadmap hat Vorrang. Die produktive Routensuche bleibt getrennt. Das isolierte Testaddon verwendet ein gemeinsames Rechenbudget für Baseline, Freischaltungen und Kaufgrenzen. Nur gleiche zukünftige Bestände, Verpflichtungen und Kosten dürfen zusammengeführt werden. Jede Kürzung kennzeichnen. Eine Modelllösung belegt keine tatsächliche Skillchance.
+
+Fünftelkupfer für Verbrauch, ganze Kupfer für Zahlungen. Anfangskapital ohne Erlöse. Je Vorlage die strikte Preisgrenze unabhängig vom Geldbeutel berechnen. Unsichere Quellen liefern Hinweise. Nur positive Eigenbestands- und Zugangsbelege erlauben die jeweilige Nutzung. Keine neuen Scans durch Planung.
+
+[Entwicklungsbericht und Testanleitung](docs/PHASE514A_RESULTS.md) · [Auftrag](docs/PHASE514A.md)
+
+## Historischer Stand vor 5.14A
+
 **16.12.2026 · Skillplanung im Testaddon** · Der unveränderte Routensucher wird isoliert an den persönlichen Materialbedarf gebunden. Die Gesamtrechnung konsumiert Bestände und Preisstaffeln nur einmal. Nur bestätigte Ausgaben liefern Zwischenprodukte. Keine erfundenen Skillchancen, Rangkosten oder Einkaufsreichweiten. Ein Auftrag für offene Schlüssel verwendet denselben manuellen AH-Zugang und dessen Limits. Die Historie bleibt getrennt. Das Spielerpaket bezieht daraus keine Preise.
 
 [Technischer Bericht 1.0.0-phase5.13](docs/AH_NATIVE_FOREVER_PHASE5_13.md) · [Bedienung und Rückkehr](docs/PHASE513_LIVE.md)

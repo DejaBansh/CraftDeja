@@ -1,5 +1,15 @@
 # CraftDeja — Testnachweise
 
+## 16.12.2026 · 1.0.0-phase5.14A · isoliert
+
+Basis `465fcd16b63b6147d39aff851b6d3359c5fbd256`. Prüfcommit `2df1a2c2941762fde21b2f311e1da29d9792cfa9`. Kein Release. ZIP-SHA256 `80846FA1C8DD4AF4C2D2BF6BDECDAD7CF1BF2B9F7514239ED05F631931E663F3`. [Manifest mit 33 Input-Blobs und 23 SHA256-Dateihashes](docs/evidence/forever-phase5-14a.json).
+
+Windows-Spieler 805/805 auf unveränderter Spielerbasis. Queue 545, Adapter 165, Scanplan 6, Profit 14, Aufträge 15 bestanden. VerifySkillData, VerifySkillPlan, Verify514, Watch/Guide und View grün. Hauptprofil recent 43 Fälle, überlappende Aufrufe separat. 32 deterministische Kleinmodelle je Modus gegen vollständige Referenzfolgen, vier 5.13-Vergleiche mit dokumentierten Eingaben. Zwei identische Paketbauten. [Messwerte und Befehle](docs/evidence/forever-phase5-14a-tests.md). Kein Live-Test.
+
+[Entwicklungsbericht und Testanleitung](docs/PHASE514A_RESULTS.md) · [Auftrag](docs/PHASE514A.md)
+
+## Historischer Stand vor 5.14A
+
 **5.12 und 5.13** · Lokale Basis 12223ebd5a6d7c66fa4074e9c4f92d22a1fc7b7a, Build b84b9fe116e6369e926d0b56a7725b55c4b6bc19. [Manifest und Quellblobs](docs/evidence/forever-phase5-13.json) · [Prüfprotokoll](docs/evidence/forever-phase5-13-tests.txt). Windows 805/805 inkl. NativeAHSuite, Queue 545, Adapter 165. Live-Referenz 5.11 für die belegten Fälle bestätigt. 5.13 noch ohne Live-Lauf.
 
 [Technischer Bericht 1.0.0-phase5.13](docs/AH_NATIVE_FOREVER_PHASE5_13.md) · [Bedienung und Rückkehr](docs/PHASE513_LIVE.md)

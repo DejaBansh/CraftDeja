@@ -1,5 +1,18 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 16.12.2026 · Aktive Reihenfolge
+
+- **CDJ-514A** · Implementierung und Modellprüfung abgeschlossen. Lesender UI-Nachweis bei späterer Freigabe offen. Reale Erwerbswege benötigen B.
+- **CDJ-514B** · Buildpassende Trainer, Vorlagen, Standorte, Voraussetzungen, Rangketten, Gebühren und Bestand belegen. Spell 1251750 offen. Kein Rangwechsel im aktuellen Test.
+- **CDJ-514C** · Versuche mit und ohne Anstieg erfassen, Chancen und Reserven erst bei tragfähigen Daten.
+- **CDJ-514D** · Gesamtweg über Ränge. Begrenzte Suche, seltene Blockspitzen und größerer Restheap einzelner Berufe weiter prüfen.
+- **CDJ-514E** · Freie Überschüsse, Gebühren und nachweisbare Absatzdaten getrennt behandeln.
+- **CDJ-514F** · Geführte Schritte, Wiederaufnahme und gemeinsame Live-Abnahme. Ersteinrichtung eingefroren.
+
+[Entwicklungsbericht und Testanleitung](PHASE514A_RESULTS.md) · [Auftrag](PHASE514A.md)
+
+## Historischer Stand vor 5.14A
+
 **Stand 16.12.2026** · NATIVE-511-GUIDE und NATIVE-510-UI teilweise live bestätigt. NATIVE-513-READY braucht den sichtbaren Wechsel zur Bereitschaft, NATIVE-513-ROUTE einen Skillweg mit freiem Rang, Neuberechnung und gezieltem Preisauftrag. NATIVE-512-DATA bleibt für unbekannte Lernkosten, Werkzeuge, Voraussetzungen, Farbwechsel und Mehrfachsteigerungen offen. NATIVE-510-LEARN bleibt für Spell 1251750 offen. NATIVE-510-HISTORY Migration 6/6 live bestätigt, erneuter Login und NATIVE-511-DAYS offen. NATIVE-510-COST bleibt für Händler und Gebühren offen. NATIVE-511-SESSION behält zwei Sitzungen bei. NATIVE-SOURCE-SYNC bleibt für die spätere Linienintegration offen.
 
 [Technischer Bericht 1.0.0-phase5.13](AH_NATIVE_FOREVER_PHASE5_13.md) · [Bedienung und Rückkehr](PHASE513_LIVE.md)

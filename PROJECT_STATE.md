@@ -1,5 +1,15 @@
 # CraftDeja — aktueller Projektstand
 
+## 16.12.2026 · Berufsberechnung 5.14A
+
+Die Live-Referenz bleibt 5.13 auf Forever 71427 für Alchimie 75 bis 85, 371.980 Lose und drei Detailabfragen laut Projektleitung. Der lokale Nachbau der beiden dokumentierten Wege bestätigt für vier Modi 484/34 bzw. 904/574 Kupfer Verbrauch/Zahlung. Kein Live-Nachweis für 5.14A.
+
+Im isolierten Build 1.0.0-phase5.14A arbeitet die Suche mit getrennten Konten für gelernte und belegbar zugängliche Rezepte. Suchgrenzen und offene Informationen sind sichtbar. Das reale Angebot für neue Lernwege bleibt bis zu vollständigen Nachweisen offen. Scanner, Spielerlinie und persönliche Einstiegsfrage bleiben erhalten. Lokal geprüft, kein Push oder Release.
+
+[Entwicklungsbericht und Testanleitung](docs/PHASE514A_RESULTS.md) · [Auftrag](docs/PHASE514A.md)
+
+## Historischer Stand vor 5.14A
+
 **4.x-Testlinie** · 5.11 live im beobachteten Umfang bestätigt, darunter 396.722 Lose, 6/6 Detailziele, 3/3 erlernte Rezepte und 6/6 übernommene Reihen. 5.12 konsolidiert den Berufskatalog. 5.13 verbindet die bestehende Routensuche mit eigener Preisstaffel, Tasche, Reserve und Händlergebinden im isolierten Testaddon. Der produktive Spieler bleibt unverändert. Kein Herkunfts-, Frische- oder Absatzversprechen.
 
 [Technischer Bericht 1.0.0-phase5.13](docs/AH_NATIVE_FOREVER_PHASE5_13.md) · [Bedienung und Rückkehr](docs/PHASE513_LIVE.md)
