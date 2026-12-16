@@ -258,6 +258,12 @@ local function build()
     end)
 end
 function V.bind(w,cmd,busy,logger) view,command,used,log=w,cmd,busy,logger end
+function V.setDefault(key)
+    for i,k in ipairs(modes) do
+        if key==k then mode=i;return end
+    end
+    mode=1
+end
 function V.show()
     if not f then build() end
     local profile=app.learningProfile()
