@@ -1,9 +1,9 @@
 # CraftDeja — nächste Schritte
 
-Stand: 15.12.2026. Funktionsstand und Quellenzuordnung: [PROJECT_STATE.md](PROJECT_STATE.md).
+Stand: 16.12.2026. Funktionsstand und Quellenzuordnung: [PROJECT_STATE.md](PROJECT_STATE.md).
 Priorisierte Planung; Abnahmekriterien und Belege: [docs/OPEN_ITEMS.md](docs/OPEN_ITEMS.md).
 
-## Native Forever-Testlinie: beschlossene Folgeplanung vom 15.12.2026
+## Native Forever-Testlinie: beschlossene Folgeplanung vom 16.12.2026
 
 **Oberstes Ziel von CraftDeja 4.x ist die möglichst günstige, komfortable Berufslevelung bis zur gewünschten Fertigkeitsstufe.** Der Einstieg bleibt der Beruf. Die drei ergänzenden Bereiche beantworten, was sich herzustellen lohnt, welche Einkäufe interessant sind und wie sich Preise und Angebot entwickeln. Alle vier nutzen vergleichbare Marktdaten, Rezeptwissen und Inventar. Berufsleveling muss ohne Handelsanalyse bedienbar sein.
 
@@ -17,12 +17,23 @@ CraftDeja erhält ein eigenständiges, professionelles Erscheinungsbild und spä
 | **5.11** | Geführte Bedienung, verlässliche Aktualisierung, Historienausbau und Trendgrundlagen. [Arbeitsauftrag](CONTINUE.md). |
 | **5.12** | Berufs- und Rezeptdaten prüfen, native Preise zunächst diagnostisch mit dem bestehenden Skillplaner verbinden. Fertigkeitsgrenzen, Quellen, Lehrer, Händler, Spezialisierungen, Varianten und Lernlücken ausweisen. |
 | **5.13** | Gesamten Weg zur Zielstufe optimieren. Erwartete Kosten je Skillpunkt, Lerngebühren, Zwischenprodukte, Bestandsreserven, Gebinde, Preisstaffeln und Alternativen berücksichtigen. Nach Skillfortschritt und Bestandsänderungen neu planen. |
-| **5.14** | Beruf wählen, Bedarf planen, AH, Post, Händler, Lehrer und Herstellung durchgängig führen. Unnötige Wege überspringen, nach Unterbrechung fortsetzen, tatsächliche Kosten bilanzieren. Bank, optionale Bestände, Zielmengen, Gifte und „Nächster Schritt“ erhalten. |
+| **5.14** | Ersteinrichtung, Rezeptbeschaffung und Wiederverkauf gemäß Abschnitt unten. Beruf wählen, Bedarf planen, AH, Post, Händler, Lehrer und Herstellung durchgängig führen. Unnötige Wege überspringen, nach Unterbrechung fortsetzen, tatsächliche Kosten bilanzieren. Bank, optionale Bestände, Zielmengen, Gifte und „Nächster Schritt“ erhalten. |
 | 5.15 | Interaktive Marktcharts mit Linien, OHLC-Kerzen, Angebotsbalken, Zoom, Verschieben, Fadenkreuz, Vergleichslinien, Preisalarmen und kleinen Verläufen in Listen. TradingView als Funktionsreferenz. Zeiträume von 24 Stunden bis Gesamt nur bei ausreichender Auflösung. |
-| 5.16 | Handelsberater mit begründeten Kandidaten, Preisalarmen, Gebühren, Ausreißern, Angebotsrisiko und Vergleichsbereichen. |
+| 5.16 | Verkaufsjournal mit bestätigten Rückflüssen, Verkaufsdauer und erfolglosen Auktionen. Handelsberater mit begründeten Kandidaten, Preisalarmen, Gebühren, Ausreißern, Angebotsrisiko und Vergleichsbereichen. |
 | 5.17 | Produktionsplanung für mehrere Rezepte, historische Materialkosten, Gewinnentwicklung, Direktverkauf versus Verarbeitung und Kostenchart für Skillpfade. Festen Referenzweg und täglich optimierten Weg unterscheiden. |
 | 5.18 | Gesamtintegration, Ressourcenmessungen, Langzeit- und Praxistests, Rückbau und vollständige Funktionsabdeckung. |
 | 6.0 | Eigene Markenidentität, neues Logo und finale professionelle Gesamtoberfläche. Veröffentlichung erfordert eigene Freigabe. |
+
+### Phase 5.14 – erster Start und günstiges Skillen
+
+Phase 5.13 hat im Live-Fall Alchimie 75 bis 85 vier Modi und drei Detailpreise verarbeitet. Die Kosten gelten für zehn Versuche. Tatsächliche Skillchancen bleiben offen. [Quellbasis](https://github.com/DejaBansh/CraftDeja/tree/58dd3eda9f4cef34ccd83c636e09530f8ba43222).
+
+1. Beim ersten bewussten Öffnen einmal eine kurze Frage stellen. „Was ist dir beim Skillen wichtig?“ Mit einem Klick starten oder überspringen. Empfohlen ist günstiger Materialverbrauch. Als Alternative vorhandene Sachen zuerst nutzen oder zuverlässigere Rezepte bevorzugen. Beispiel in Alltagssprache erklären. Auswahl lokal behalten, jederzeit ändern, bei Rückkehr den nächsten Schritt zeigen. Kein Fragebogen beim Login, kein automatischer Scan. DE/EN, große lesbare Schrift, lange Spielpausen und bestehende Profile testen.
+2. Erweiterte Einstellungen freiwillig. Zielskill, Goldgrenze, erlaubte Bezugsquellen, Reiseaufwand und Verkauf getrennt wählen. Standard ohne erwartete Verkäufe. Einfache Ansicht zeigt nächsten Schritt, benötigtes Geld und was fehlt. Kostenaufschlüsselung und Annahmen auf Wunsch.
+3. Bekannte Rezepte, vorhandene Vorlagen, Lehrer, Händler inklusive begrenztem Vorrat, handelbare Beute im AH, gebundene Beute, Ruf, Quests und Spezialisierungen prüfen. Vorlagen-ID, Lernzauber, Voraussetzungen und Verfügbarkeit belegen. Unbestätigte Wege separat anzeigen. Kauf und Lernen über den ganzen Weg nur einmal berechnen. Mit und ohne neue Rezepte optimieren, auch Kombinationen. Höchsten sinnvollen Kaufpreis und Ersparnis zeigen, Beobachtung freiwillig anbieten.
+4. Über Ausbildungsgrenzen vorausplanen. Aktuell machbaren Teil und Budgetreichweite ausweisen. Reale Skillversuche erfassen, bei unbekannten Chancen Mindestbedarf und Szenarien zeigen. Nach Änderungen neu planen. Bestand, gemeinsame Preisstaffeln, Gebinde und Zwischenprodukte einmal nutzen.
+5. Überschüsse nach Eigenbedarf und Folgeaufträgen bewerten. Händlerverkauf und geschätzten AH-Nettoerlös mit Gebühren, verlorenen Anzahlungen und Absatzrisiko getrennt vergleichen. Keine Verkäufe aus verschwundenen Angeboten ableiten. Geldbedarf vor Verkauf und Nettokosten separat. Nur bestätigte Einnahmen finanzieren weitere Käufe.
+6. Abnahme mit neuem und bestehendem Profil, Neustart, Überspringen und Änderung, teurem und günstigem AH-Rezept, fehlender Bindungsinformation, ausverkauftem Händler, unverkaufter Ware und unterbrochenem Skillweg. Kein automatischer Handel. Marktcharts folgen in 5.15, Verkaufsjournal und Rezeptübersicht in 5.16.
 
 ### Wirtschaftlichkeit und Skillplanung
 
