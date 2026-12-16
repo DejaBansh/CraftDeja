@@ -128,7 +128,7 @@ P.inputs=inputs
 -- of two cumulative quotes, never a new purchase of the same low tier.
 local function account(m,s)
     local cash,ticks,ah,vendor=0,0,0,0
-    local incomplete,unknown=false,false
+    local incomplete,unknown,estimated=false,false,false
     local lines={}
     local work,missingUnits=0,0
     for id,n in pairs(s.buy) do
@@ -147,10 +147,11 @@ local function account(m,s)
             cash=cash+q.cost
             ah=ah+q.auctionCopper
             vendor=vendor+q.vendorCopper
+            if q.vendorPacks>0 and p.vendorState=="reference" then estimated=true end
         end
         lines[id]={total=s.need[id],owned=s.owned[id],self=s.used[id],buy=n,quote=q,value=economic,reason=reason}
     end
-    return {cash=cash,missingUnits=missingUnits,ticks=ticks,vendor=vendor,ah=ah,lines=lines,unpriced=incomplete,unknown=unknown}
+    return {cash=cash,estimated=estimated,missingUnits=missingUnits,ticks=ticks,vendor=vendor,ah=ah,lines=lines,unpriced=incomplete,unknown=unknown}
 end
 local function solve(page,goal,mode,src)
     local m={start=page.level,cap=page.maximum,target=min(goal,page.maximum),goal=goal,mode=mode,skill=page.skill,

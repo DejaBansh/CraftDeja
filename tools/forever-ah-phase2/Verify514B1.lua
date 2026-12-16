@@ -119,6 +119,7 @@ local function only()
 end
 local trained=only()
 assert(trained.best and trained.best.learning==50 and #trained.best.events==1 and trained.best.crafts==10)
+assert(trained.best.events[1].learn.required==15)
 assert(trained.best.unpriced and not trained.best.capital and trained.sources[2329].row.fee==50)
 state="unavailable";assert(not only().best);state=nil
 met=false;assert(not only().best);met=true
@@ -205,6 +206,7 @@ assert(counts.started==2)
 visit("TRAINER_SHOW");drain();tab(2,2)
 local started=counts.started
 visit("TRAINER_UPDATE");drain();assert(counts.started==started)
+visit("TRAINER_SHOW");drain();assert(counts.started==started)
 click(394,161)
 for i=2,4 do
     click(151,435);tab(3,i)

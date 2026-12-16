@@ -47,12 +47,8 @@ local function summary(m)
         if m.best then return L("Teilweg","Partial") end
         return L("Offen","Open")
     end
+    if m.best.estimated then return L("Händlerpreis geschätzt","Estimated vendor price") end
     if m.best.provisional then return L("Kosten offen","Cost unknown") end
-    for id,line in pairs(m.best.lines) do
-        if line.quote and line.quote.vendorPacks>0 and m.prices[id].vendorState=="reference" then
-            return L("Händlerpreis geschätzt","Estimated vendor price")
-        end
-    end
     if m.optimal then return L("Günstigster Modellweg im Modus","Best in modeled set") end
     return L("Bester gefundener Weg","Best found")
 end
@@ -79,6 +75,7 @@ local function compare(m,add)
         if not q then add(3,label..L(" · kein vollständiger Weg belegt"," · no full route verified"));return end
         local state=q.unpriced and L("Preis offen","Unpriced") or not q.funds and L("Geld offen","Funds unknown")
             or q.funds>0 and (L("Fehlt ","Short ")..money(q.funds)) or L("Finanzierbar","Affordable")
+        if q.estimated then state=state..L(" (Händler geschätzt)"," (vendor estimate)") end
         add(3,label.."   "..value(not q.unknown and q.ticks).." / "..money(q.capital).."   "..state)
         add(3,L("Material ","Materials ")..value(not q.unknown and q.material5)..L(" · einmalig "," · one-off ")..value(q.once5)..
             L(" · Kauf "," · Purchase ")..money(q.acquisition)..L(" · Lernen "," · Training ")..money(q.learning))
@@ -213,7 +210,7 @@ local function describe(m)
             elseif p.vendorUnknown then add(2,L("Händler nicht bestätigt, hier ohne Händler.","Vendor unconfirmed, excluded.")) end
         end
         if b.unpriced then
-            add(2,L("Bekannte Teilzahlung ","Known subtotal ")..money(b.cash)..L(" + offen für "," + unknown for ")..b.missingUnits..L(" Stück"," units"))
+            add(2,(b.estimated and L("Geschätzte Teilzahlung ","Estimated subtotal ") or L("Bekannte Teilzahlung ","Known subtotal "))..money(b.cash)..L(" + offen für "," + unknown for ")..b.missingUnits..L(" Stück"," units"))
         end
         for _,id in ipairs(P.ids(b.remaining)) do
             if b.remaining[id]>0 then add(2,L("Übrig: ","Left: ")..b.remaining[id].." x "..name(id)) end
@@ -320,6 +317,7 @@ local function schedule(reason)
                 sheet=profile and profile.pages[skills[index]]
             end
         end
+        if changes and changes.events.PLAYER_LEVEL_UP and inputs and UnitLevel("player")~=inputs.level then changes.force=true end
         local changed=not changes or changes.force or not inputs or not inputs.valid()
             or changes.bags and inputs.bagsChanged() or not sameProfile(stamp,sheet)
         if changed then
@@ -351,7 +349,7 @@ function V.invalidate(event)
     if event=="BAG_UPDATE_DELAYED" then change.bags=true
     elseif event=="UNIT_SPELLCAST_SUCCEEDED" then change.bags=true;change.capture=true;change.profile=true
     elseif event=="SKILL_LINES_CHANGED" then change.profile=true;change.capture=true
-    elseif event=="PLAYER_LEVEL_UP" and inputs and UnitLevel("player")~=inputs.level or event=="access" then change.force=true
+    elseif event=="access" then change.force=true
     elseif event~="PLAYER_MONEY" then change.profile=true end
     if not checkQueued then redraw() end
     schedule()
@@ -395,7 +393,7 @@ local function record(m,t)
     end
     for _,lim in ipairs(m.limits) do line("threshold",lim.id,lim.source,lim.price,lim.total5,lim.delta5,"fifths",lim.strict,lim.competitor5,lim.bid,lim.budget,lim.samePath,lim.estimated,lim.other and lim.other.location) end
     if b then
-        line("payment",b.cash,b.unpriced,b.missingUnits,b.unknown)
+        line("payment",b.cash,b.unpriced,b.missingUnits,b.unknown,b.estimated and "estimate" or "observed_or_bags")
         line("cost",not b.unknown and b.ticks or "?", "fifths",not b.unpriced and b.cash or "?",b.funds,b.crafts)
         for _,s in ipairs(b.segments) do line("step",s.from,s.to,s.recipe,s.crafts) end
         for _,s in ipairs(b.extras) do line("make",s.id,s.crafts,s.at) end

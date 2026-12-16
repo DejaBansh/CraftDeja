@@ -256,7 +256,7 @@ function A.options(m,r,src,options)
                 -- Available is evidence for this character now, never for a future level.
                 out[#out+1]={kind="trainer",skill=m.skill,spell=r.id,npc=v.npc,at=v.at,build=v.build,
                     rank=m.cap,location=place(v),proof="Trainer / available",fee=o.fee,cost=0,
-                    required=m.start,level=v.level,faction=v.faction,quantity=1,available=true,
+                    required=math.max(r.required,o.required or 0),level=v.level,faction=v.faction,quantity=1,available=true,
                     requirementsMet=true,reputationMet=true,specializationMet=true}
             end
         else gap(o.state=="listed" and "binding" or o.state) end
@@ -422,10 +422,12 @@ local function equal(a,b)
     return true
 end
 A.equal=equal
-local function publish(v,log)
-    local old=A.visit
-    if old and v.at and old.at and v.at-old.at>=0 and v.at-old.at<600 and old.kind==v.kind and old.owner==v.owner and
-        old.npc==v.npc and old.build==v.build and old.level==v.level and old.faction==v.faction and old.error==v.error and equal(old.rows,v.rows) then
+local function sameVisit(old,v)
+    return old and v.at and old.at and v.at-old.at>=0 and v.at-old.at<600 and old.kind==v.kind and old.owner==v.owner and
+        old.npc==v.npc and old.build==v.build and old.level==v.level and old.faction==v.faction and old.error==v.error
+end
+local function publish(v,log,unchanged)
+    if unchanged and sameVisit(A.visit,v) and #A.visit.rows==#v.rows then
         J.count("irrelevant");return
     end
     A.revision=A.revision+1
@@ -458,6 +460,7 @@ function A.install(log,version)
         local stamp=epoch
         local v=begin(kind)
         local pos=1
+        local unchanged=sameVisit(A.visit,v)
         v.blocks,v.peak=0,0
         local function step()
             if stamp~=epoch then J.count("staleNPC");return end
@@ -470,6 +473,10 @@ function A.install(log,version)
                 for i=pos,math.min(pos+23,v.count) do
                     local ok=pcall(row,v,i)
                     if not ok then v.error="row";break end
+                    if unchanged then
+                        local n=#v.rows
+                        if n>0 and not equal(v.rows[n],A.visit.rows[n]) then unchanged=false end
+                    end
                     pos=i+1
                     if start and clock()-start>=.001 then break end
                 end
@@ -480,7 +487,7 @@ function A.install(log,version)
             if not v.error and pos<=v.count then C_Timer.After(0,step);return end
             local npc,owner=identity(),read(UnitGUID,"player")
             if stamp~=epoch or npc~=v.npc or owner~=v.owner then return end
-            publish(v,log)
+            publish(v,log,unchanged)
         end
         step()
     end
@@ -494,7 +501,8 @@ function A.install(log,version)
             return
         end
         if ev:find("_SHOW") then
-            clear();kind=incoming;J.count(kind..".visits")
+            if kind~=incoming or A.visit and A.visit.npc~=identity() then clear() end
+            kind=incoming;J.count(kind..".visits")
             J.write("actions","open "..kind.." | npc="..field(identity()))
         end
         if kind~=incoming then J.count("irrelevant");return end
