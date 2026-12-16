@@ -27,6 +27,14 @@ end
 function E.routeFinite(x) return type(x)=="number" and x==x and math.abs(x)<math.huge end
 function E.routeBetter(a,b)
     if a.provisional~=b.provisional then return not a.provisional end
+    if a.unpriced~=b.unpriced then return not a.unpriced end
+    if a.provisional then
+        if a.missingUnits~=b.missingUnits then return a.missingUnits<b.missingUnits end
+        if a.priority~=b.priority then return a.priority<b.priority end
+        if a.cash~=b.cash then return a.cash<b.cash end
+        -- Do not order uncertain paths by a sum that omits unknown prices.
+        return a.routeKey<b.routeKey
+    end
     if a.net~=b.net then return a.net<b.net end
     if a.cash~=b.cash then return a.cash<b.cash end
     if a.ticks~=b.ticks then return a.ticks<b.ticks end
@@ -67,11 +75,23 @@ local function inputs(skill,reserved)
         return fresh() and current>=now and current<=expires and root==CraftDejaForeverAHPhaseFivePrices and (not root or (root.overview==o and root.lastRun==run)) and GetMoney()==wallet
     end
     local faction=UnitFactionGroup("player")
+    local src={access=access,scope=scope,at=now,stamp=active and o.at,money=wallet,skill=skill,valid=valid,
+        level=UnitLevel and UnitLevel("player"),faction=faction,build=select(2,GetBuildInfo())}
+    local observed={}
+    function src.bagsChanged()
+        for id,prior in pairs(observed) do if (app.bagCount(id) or false)~=prior then return true end end
+        return false
+    end
     local function read(id)
         if not keys then keys=active and index(o,coroutine.running()) or {} end
         local k=keys[id]
         local value={bags=app.bagCount(id),reserved=reserved[id] or 0,scope=scope,cache={}}
-        if id==3371 and app.vendorReagents[id][faction] then
+        observed[id]=value.bags or false
+        if access then value.vendor,value.vendorState=app.skillAccess.material(src,id) end
+        if value.vendorState then
+            value.vendorUnknown=not value.vendor
+        elseif id==3371 and app.vendorReagents[id][faction] then
+            value.vendorState="reference"
             value.vendor={packCopper=floor(app.vendorReagents[id][faction]*5+.5),packQuantity=5,unlimited=true,updatedAt=now}
         elseif app.vendorReagents[id] then value.vendorUnknown=true end
         if not active then value.reason="overview_missing_or_stale"
@@ -99,8 +119,8 @@ local function inputs(skill,reserved)
         end
         return value
     end
-    return {read=read,access=access,scope=scope,at=now,stamp=active and o.at,money=wallet,skill=skill,valid=valid,
-        level=UnitLevel and UnitLevel("player"),faction=faction,build=select(2,GetBuildInfo())}
+    src.read=read
+    return src
 end
 P.inputs=inputs
 
@@ -110,7 +130,7 @@ local function account(m,s)
     local cash,ticks,ah,vendor=0,0,0,0
     local incomplete,unknown=false,false
     local lines={}
-    local work=0
+    local work,missingUnits=0,0
     for id,n in pairs(s.buy) do
         work=work+1
         if work%12==0 then coroutine.yield() end
@@ -120,7 +140,7 @@ local function account(m,s)
         local economic=price(p,need)
         local reason
         if not q or not economic then reason=p.reason or "depth" end
-        if not q or p.bags==nil then incomplete=true end
+        if not q or p.bags==nil then incomplete=true;missingUnits=missingUnits+n end
         if p.bags==nil then reason="bags" end
         if not economic then unknown=true else ticks=ticks+floor(economic.consumedCopper*5+.5) end
         if q then
@@ -130,7 +150,7 @@ local function account(m,s)
         end
         lines[id]={total=s.need[id],owned=s.owned[id],self=s.used[id],buy=n,quote=q,value=economic,reason=reason}
     end
-    return {cash=cash,ticks=ticks,vendor=vendor,ah=ah,lines=lines,unpriced=incomplete,unknown=unknown}
+    return {cash=cash,missingUnits=missingUnits,ticks=ticks,vendor=vendor,ah=ah,lines=lines,unpriced=incomplete,unknown=unknown}
 end
 local function solve(page,goal,mode,src)
     local m={start=page.level,cap=page.maximum,target=min(goal,page.maximum),goal=goal,mode=mode,skill=page.skill,

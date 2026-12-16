@@ -286,6 +286,7 @@ function app.enableGuide(view,command,status,save)
     frame:SetScript("OnEvent",function(_,event,arg)
         if event=="ADDON_LOADED" and arg~="Blizzard_AuctionHouseUI" then return end
         if event:find("TRADE_SKILL",1,true) or event=="NEW_RECIPE_LEARNED" then
+            if app.skillSession then app.skillSession.event(event) end
             if app.skillView and app.skillView.invalidate then app.skillView.invalidate(event) end
             if event=="TRADE_SKILL_CLOSE" or event=="TRADE_SKILL_DATA_SOURCE_CHANGING" then
                 epoch=epoch+1;active=false;dirty=false

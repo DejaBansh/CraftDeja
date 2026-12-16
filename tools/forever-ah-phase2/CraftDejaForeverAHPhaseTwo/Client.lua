@@ -72,6 +72,7 @@ local started,totalSeconds
 local diagnostic,panel,plan,hybrid,targetCount
 local saveCompletion,workshop
 local journal
+local session=addon.skillSession
 local function fps()
     if type(GetFramerate)=="function" then return GetFramerate() end
 end
@@ -81,6 +82,10 @@ local function saveLines(text)
         -- One printable record per SavedVariables string, independent of Lua escaping.
         local safe=line:gsub("%%","%%25"):gsub('"',"%%22"):gsub("\\","%%5C"):gsub("\t","%%09")
         journal[#journal+1]="CDJ5|"..safe
+        if session and not journal.skill and (line:find("^ENDE ") or line:find("cleanup=") or
+            line:find("^Abfragebilanz") or line:find("^Detailgrenze") or line:find("^Berichtsfehler")) then
+            session.write("scan",line)
+        end
     end
 end
 local function memory(label)
@@ -554,6 +559,10 @@ end
 
 saveCompletion=function()
     local report=diagnostic.read()
+    if session then
+        session.count("nativeSends",report.nativeSends or 0)
+        session.write("scan","nativeSends="..tostring(report.nativeSends).." | cleanup="..tostring(report.cleanupStatus or report.cleanup))
+    end
     if replica then saveLines(formatReport(report));replica.finish(report);return end
     if benchmark then
         benchmark.finish(report,totalSeconds)
@@ -983,15 +992,12 @@ SlashCmdList[commandKey]=function(input)
         or phase3 and "start | stop | report [itemID]" or "start | stop | report") end
 end
 if approved and workshop and addon.skillView then
-    addon.skillView.bind(workshop,SlashCmdList[commandKey],function()return started~=nil end,function(lines)
-        if workshop.running then return end
-        local prior=journal
-        beginJournal(true)
-        saveLines(lines)
-        saveLines("ENDE skill | nativeSends=0 | cleanup=complete")
-        journal=prior
+    addon.skillView.bind(workshop,SlashCmdList[commandKey],function()return started~=nil end,function(lines,area)
+        if not session then return end
+        session.start(VERSION)
+        session.write(area or (lines:find("^Skill | %d") and "plans" or "errors"),lines)
     end)
-    if addon.skillAccess then addon.skillAccess.install(addon.skillView.log) end
+    if addon.skillAccess then addon.skillAccess.install(addon.skillView.log,VERSION) end
 end
 if approved and workshop and addon.enableGuide then
     -- Read-only status. The transport still performs its independent final guards.

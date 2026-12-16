@@ -18,6 +18,7 @@ local professions={
     [197]=L("Schneiderei","Tailoring"), [202]=L("Ingenieurskunst","Engineering"),
     [333]=L("Verzauberkunst","Enchanting"), [356]=L("Angeln","Fishing")
 }
+S.professions=professions
 local labels={
     trainer=L("Lehrer","Trainer"),auto=L("Automatisch","Automatic"),vendor=L("Händler","Vendor"),
     quest="Quest",drop=L("Beute","Drop"),crafted=L("Herstellung","Crafting"),

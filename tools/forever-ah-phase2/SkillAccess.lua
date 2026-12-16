@@ -10,18 +10,34 @@ local function read(fn,...)
 end
 local function num(x) return type(x)=="number" and x>=0 and x%1==0 and x<1e12 end
 local function idOf(s,tag)
-    if type(s)=="string" then return tonumber(s:match("|H"..tag..":(%d+)[:|]") or s:match("^"..tag..":(%d+)$")) end
+    if type(s)=="string" then
+        return tonumber(s:match("|H"..tag..":(%d+)[:|]") or s:match("^"..tag..":(%d+):") or s:match("^"..tag..":(%d+)$"))
+    end
 end
 local spells,items,ambiguous={},{},{}
+local products,materials={},{}
+local function index(map,key,value)
+    if not map[key] then map[key]={} end
+    map[key][value]=true
+end
 for skill,book in pairs(app.testCatalog) do
     for id,r in pairs(book) do
         if spells[id] then ambiguous[id]=true end
         spells[id]=skill
+        local output=(app.referenceOutputs or {})[id]
+        if output then index(products,output[1],id) end
+        for item in pairs(r.ingredients or {}) do index(materials,item,skill) end
         if r.scroll then
             if items[r.scroll] then ambiguous[id]=true;ambiguous[items[r.scroll]]=true end
             items[r.scroll]=id
         end
     end
+end
+for item,set in pairs(materials) do
+    local ids={}
+    for skill in pairs(set) do ids[#ids+1]=skill end
+    table.sort(ids)
+    materials[item]=table.concat(ids,",")
 end
 local ranks={}
 for skill,list in pairs(app.routeRankSpells or {}) do
@@ -36,8 +52,25 @@ local function binding(item)
     if ok then return code end
 end
 local statuses={available=true,unavailable=true,used=true,header=true}
+local function productSpell(item,profession,name)
+    local candidates=products[item]
+    if not candidates then return nil,"unknown_output" end
+    local selected
+    for id in pairs(candidates) do
+        local skill=spells[id]
+        if profession and app.skillData.professions[skill]==profession then
+            if selected or ambiguous[id] or ranks[id] then return nil,"ambiguous_output" end
+            selected=id
+        end
+    end
+    if not selected then return nil,"profession_mismatch" end
+    -- A localized label can veto a mapping, never select one from several.
+    local expected=app.recipeNames[selected]
+    if not expected or not name or expected~=name then return nil,"recipe_name" end
+    return selected
+end
 local function trainer(i)
-    local name,b,c=read(GetTrainerServiceInfo,i)
+    local name,b,c,d,e=read(GetTrainerServiceInfo,i)
     local state
     if statuses[b] and (c==nil or num(c)) then state=b
     elseif statuses[c] and (b==nil or type(b)=="string" and not statuses[b]) then state=c end
@@ -45,9 +78,19 @@ local function trainer(i)
     local link=read(GetTrainerServiceItemLink,i)
     local id=idOf(link,"spell") or idOf(link,"enchant")
     local fee=read(GetTrainerServiceCost,i)
-    local profession,required=read(GetTrainerServiceSkillReq,i)
+    local profession,required,met=read(GetTrainerServiceSkillReq,i)
+    local product=idOf(link,"item")
+    local reason
+    if type(link)=="string" and link:find("|H.-|H") then id=nil;reason="link_conflict"
+    elseif product then
+        if id then id=nil;reason="link_conflict"
+        else id,reason=productSpell(product,profession,name) end
+    elseif not id then reason=link and "unsupported_link" or "missing_link"
+    elseif not spells[id] and not ranks[id] then reason="unknown_spell" end
     local rank=ranks[id]
     return {spell=id,skill=rank and rank.skill or spells[id],from=rank and rank.from,
+        linkType=product and "item" or idOf(link,"spell") and "spell" or idOf(link,"enchant") and "enchant" or "?",
+        product=product,mapping=reason,met=met,shape=table.concat({type(b),type(c),type(d),type(e),type(met)},","),
         name=name,state=state or "unknown",fee=num(fee) and fee or nil,
         profession=type(profession)=="string" and profession or nil,required=num(required) and required or nil}
 end
@@ -55,7 +98,8 @@ local function merchant(i)
     local link=read(GetMerchantItemLink,i)
     local item=idOf(link,"item")
     local id=items[item]
-    if not id then return end
+    if not item then return {state="missing_link",mapping="missing_link"} end
+    if not id and not materials[item] then return end
     local t=read(C_MerchantFrame and C_MerchantFrame.GetItemInfo,i)
     local price,n,left,extra,ok
     if type(t)=="table" then
@@ -67,33 +111,50 @@ local function merchant(i)
     end
     local stock=left==-1 and "unlimited" or left==0 and "sold" or num(left) and "limited" or "unknown"
     local state=extra~=false and "currency" or stock=="sold" and "sold" or stock=="unknown" and "stock"
-        or ok~=true and "access" or not num(price) and "price" or n~=1 and "bundle" or "listed"
-    return {item=item,skill=spells[id],spell=id,cost=num(price) and price or nil,pack=num(n) and n or nil,
+        or ok~=true and "access" or not num(price) and "price" or not num(n) or n<1 or id and n~=1 and "bundle" or "listed"
+    return {item=item,linkType="item",material=materials[item],shape=type(t)=="table" and "table" or "tuple",
+        purchasable=ok,skill=spells[id],spell=id,cost=num(price) and price or nil,pack=num(n) and n or nil,
         stock=stock,bind=binding(item),left=num(left) and left or nil,state=state,extended=extra~=false}
 end
 local function identity()
     local guid=read(UnitGUID,"npc")
     return type(guid)=="string" and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")) or nil
 end
-function A.scan(kind)
+local function begin(kind)
     local npc=identity()
     local count=read(kind=="trainer" and GetNumTrainerServices or kind=="vendor" and GetMerchantNumItems)
     local _,build=read(GetBuildInfo)
-    local v={kind=kind,npc=npc,at=read(GetServerTime),build=build,rows={},location=read(UnitName,"npc") or "?",
+    local v={kind=kind,npc=npc,owner=read(UnitGUID,"player"),count=count,at=read(GetServerTime),build=build,rows={},location=read(UnitName,"npc") or "?",
         zone=read(GetRealZoneText) or "?",level=read(UnitLevel,"player"),faction=read(UnitFactionGroup,"player")}
     if not num(count) or count>512 then v.error="list";return v end
-    local getter=kind=="trainer" and trainer or merchant
-    for i=1,count do
-        local o=getter(i)
-        if o then o.slot=i;v.rows[#v.rows+1]=o end
+    if not npc then v.error="identity" end
+    return v
+end
+local function row(v,i)
+    local getter=v.kind=="trainer" and trainer or merchant
+    local o=getter(i)
+    if o then
+        o.slot=i;v.rows[#v.rows+1]=o
+        if o.material then
+            v.byMaterial=v.byMaterial or {}
+            if v.byMaterial[o.item]~=nil then v.byMaterial[o.item]=false else v.byMaterial[o.item]=o end
+        end
+        if o.spell then
+            v.bySpell=v.bySpell or {}
+            if v.bySpell[o.spell]~=nil then v.bySpell[o.spell]=false else v.bySpell[o.spell]=o end
+        end
     end
-    if not npc or identity()~=npc then v.error="identity" end
+end
+function A.scan(kind)
+    local v=begin(kind)
+    if not v.error then for i=1,v.count do row(v,i) end end
+    if identity()~=v.npc then v.error="identity" end
     return v
 end
 function A.snapshot()
     local store=CraftDejaForeverAHPhaseFiveTests
     local v=A.visit
-    if v and (not num(v.at) or GetServerTime()-v.at>600 or v.npc~=identity()) then v=nil end
+    if v and (not num(v.at) or GetServerTime()-v.at>600 or v.npc~=identity() or v.owner~=read(UnitGUID,"player")) then v=nil end
     return {revision=A.revision,visit=v,owner=read(UnitGUID,"player"),
         prior=type(store)=="table" and store.skillVisits or nil}
 end
@@ -102,11 +163,15 @@ function A.current(s)
         (not s.visit or s.visit.error or s.visit.npc==identity() and GetServerTime()<=s.visit.at+600)
 end
 local function valid(v,src)
-    return v and not v.error and v.npc and src.access.owner and v.build=="71427" and v.build==src.build and
+    return v and not v.error and v.npc and src.access.owner and v.owner==src.access.owner and v.build=="71427" and v.build==src.build and
         num(v.at) and v.at<=src.at and src.at-v.at<=600 and num(src.level) and v.level==src.level
         and v.faction==src.faction and (v.faction=="Horde" or v.faction=="Alliance")
 end
 local function find(v,id)
+    if v.bySpell then
+        if v.bySpell[id]==false then return nil,"conflict" end
+        return v.bySpell[id]
+    end
     local result
     for _,o in ipairs(v.rows) do
         if type(o)=="table" and o.spell==id then
@@ -117,6 +182,40 @@ local function find(v,id)
     return result
 end
 local function place(v)return v.location.." #"..v.npc.." · "..v.zone end
+-- A prior visit may suppress a stale reference but never provide current stock.
+function A.material(src,id)
+    local s=src.access
+    local v=s.visit
+    local function match(visit)
+        if visit.byMaterial then
+            if visit.byMaterial[id]==false then return nil,"conflict" end
+            return visit.byMaterial[id]
+        end
+        local found
+        for _,o in ipairs(visit.rows or {}) do
+            if o.item==id and o.material then
+                if found then return nil,"conflict" end
+                found=o
+            end
+        end
+        return found
+    end
+    if v and v.kind=="vendor" then
+        local o,err=match(v)
+        if err or v.error then return nil,err or v.error end
+        if o then
+            if not valid(v,src) then return nil,"context" end
+            if o.state~="listed" then return nil,o.state end
+            -- Be conservative when the stock count could refer to individual units.
+            local packs
+            if o.left then packs=math.floor(o.left/o.pack) end
+            return {packCopper=o.cost,packQuantity=o.pack,stockPacks=packs,unlimited=o.stock=="unlimited",
+                updatedAt=v.at,npc=v.npc,source="visit"},"visit"
+        end
+    end
+    local prior=s.prior and s.prior.vendor
+    if type(prior)=="table" and prior.rows and match(prior) then return nil,"historical" end
+end
 function A.options(m,r,src,options)
     local s=src.access
     local v=s.visit
@@ -148,6 +247,8 @@ function A.options(m,r,src,options)
         m.sources[r.id]={location=place(v),kind=v.kind,row=o,at=v.at}
         if v.kind=="trainer" then
             if o.state~="available" then gap(o.state)
+            elseif o.mapping or (o.met~=nil and o.met~=true) or o.product and
+                (o.product~=r.referenceOutput or o.name~=r.name or not o.required or o.profession~=m.page.name) then gap("conflict")
             elseif not num(o.fee) then gap("fee")
             elseif o.from or r.specialization or o.required and (o.required>m.start or o.profession~=m.page.name)
                 or r.required>m.start then gap("requirements")
@@ -179,6 +280,7 @@ local function liveRank(m,page,src,cap)
     local o,problem=find(v,spell)
     if not o then return nil,problem end
     if o.state~="available" then return nil,o.state end
+    if o.met~=nil and o.met~=true then return nil,"requirements" end
     for _,r in ipairs(app.trainerLocations) do
         if r.profession==page.skill and r.fromCap==cap and r.npc==v.npc and not r.book
             and (r.side=="Both" or r.side==v.faction) and o.from==cap then
@@ -220,39 +322,185 @@ function A.ranks(m,page,src)
     end
     m.target=math.min(m.goal,cap)
 end
-function A.install(log)
-    if A.frame or not CreateFrame or not (GetNumTrainerServices or GetMerchantNumItems) then return end
+-- Per-UI-session counters survive detail rotation. String records can be read
+-- without executing a SavedVariables file. Do not copy player GUIDs into TXT.
+local J={counts={started=0,completed=0,cancelled=0,failed=0,coalesced=0,irrelevant=0,nativeSends=0,events=0},serial=0}
+app.skillSession=J
+local limits={header=1,trainer=5,vendor=5,plans=16,actions=64,errors=32,history=2,scan=16}
+function J.count(key,n)
+    J.counts[key]=(J.counts[key] or 0)+(n or 1)
+end
+function J.event(key)
+    J.count("event."..key);J.count("events")
+    J.serial=J.serial+1
+end
+local function encode(line)
+    return (line:gsub("%%","%%25"):gsub('"',"%%22"):gsub("\\","%%5C"):gsub("\t","%%09"))
+end
+function J.write(area,text)
+    local s=J.active
+    if not s or s.closed then return end
+    if area=="errors" then J.count("alerts") end
+    J.serial=J.serial+1
+    local prefix="CDJS|"..s.id.."|"..area.."|"..J.serial.."|"
+    local bucket=s[area] or {}
+    s[area]=bucket
+    if #bucket>=limits[area] then
+        local old=table.remove(bucket,1)
+        J.count("omitted."..area,#old)
+    end
+    local block={}
+    bucket[#bucket+1]=block
+    for line in text:gmatch("[^\r\n]+") do
+        if #block<520 and #line<=1024 then block[#block+1]=prefix..encode(line)
+        else J.count("omitted."..area) end
+    end
+end
+local function field(x) if x==nil then return "?" end return tostring(x) end
+local function visitText(v,label)
+    local lines={table.concat({"Skill","visit",v.kind,field(v.npc),v.location or "?",v.zone or "?",field(v.build),
+        field(v.level),field(v.faction),v.error or "visible",#v.rows,field(v.at),label,field(v.blocks),field(v.peak)}," | ")}
+    -- Bound login and export work for unusually large lists. Raw latest
+    -- skillVisits still holds the full snapshot, independently of these rows.
+    local limit=64
+    if #v.rows>limit then
+        J.count("omitted."..label,#v.rows-limit)
+        lines[#lines+1]="Skill | omitted | "..(#v.rows-limit)
+    end
+    for i=1,math.min(limit,#v.rows) do
+        local r=v.rows[i]
+        lines[#lines+1]=table.concat({"Skill","offer",field(r.slot),field(r.spell),field(r.item),r.state or "?",
+            field(r.cost or r.fee),field(r.pack),field(r.stock),field(r.left),field(r.skill),field(r.from),
+            field(r.required),field(r.profession),field(r.name),field(r.bind),field(r.extended),
+            field(r.linkType),field(r.product),field(r.met),field(r.shape),r.mapping or "-",field(r.material),field(r.purchasable)}," | ")
+    end
+    return table.concat(lines,"\n")
+end
+function J.start(version)
+    if J.active then return end
+    local db=CraftDejaForeverAHPhaseFiveTests or {}
+    CraftDejaForeverAHPhaseFiveTests=db
+    db.skillSessions=db.skillSessions or {}
+    if #db.skillSessions>=4 then table.remove(db.skillSessions,1) end
+    db.sessionSerial=(db.sessionSerial or 0)+1
+    local now=GetServerTime()
+    local s={id=now.."-"..db.sessionSerial,start=now,version=version,build=select(2,GetBuildInfo()),counts=J.counts}
+    J.active=s
+    db.skillSessions[#db.skillSessions+1]=s
+    J.write("header",table.concat({"START",version,s.build,now}," | "))
+    for _,kind in ipairs({"trainer","vendor"}) do
+        local old=db.skillVisits and db.skillVisits[kind]
+        if old and old.kind==kind and type(old.rows)=="table" then J.write("history",visitText(old,"historical")) end
+    end
+end
+function J.finish()
+    local s=J.active
+    if not s or s.closed then return end
+    local outstanding=J.counts.started-J.counts.completed-J.counts.cancelled-J.counts.failed
+    if outstanding>0 then
+        J.count("cancelled",outstanding)
+        J.write("errors","Skill | cancelled | logout | "..outstanding)
+    end
+    local n=0
+    local stats={}
+    for k,v in pairs(J.counts) do
+        stats[#stats+1]=k.."="..v
+        if k:match("^omitted%.") then n=n+v end
+    end
+    table.sort(stats)
+    s.closed=GetServerTime()
+    s.summary="CDJS|"..s.id.."|summary|"..(J.serial+1).."|END "..s.closed.." | omitted="..n.." | "..table.concat(stats," ")
+end
+
+-- Compare facts, not timestamps. A changed page, NPC or owner invalidates the
+-- previous snapshot even if every displayed price happens to be the same.
+local function equal(a,b)
+    if a==b then return true end
+    if type(a)~="table" or type(b)~="table" then return false end
+    for k,v in pairs(a) do if not equal(v,b[k]) then return false end end
+    for k in pairs(b) do if a[k]==nil then return false end end
+    return true
+end
+A.equal=equal
+local function publish(v,log)
+    local old=A.visit
+    if old and v.at and old.at and v.at-old.at>=0 and v.at-old.at<600 and old.kind==v.kind and old.owner==v.owner and
+        old.npc==v.npc and old.build==v.build and old.level==v.level and old.faction==v.faction and old.error==v.error and equal(old.rows,v.rows) then
+        J.count("irrelevant");return
+    end
+    A.revision=A.revision+1
+    A.visit=v
+    local store=CraftDejaForeverAHPhaseFiveTests or {}
+    CraftDejaForeverAHPhaseFiveTests=store
+    if type(store.skillVisits)~="table" then store.skillVisits={} end
+    -- Do not serialize duplicate indexes or the owner token.
+    local saved={}
+    for k,value in pairs(v) do if k~="bySpell" and k~="byMaterial" and k~="owner" then saved[k]=value end end
+    store.skillVisits[v.kind]=saved
+    J.count(v.kind..".snapshots")
+    for _,r in ipairs(v.rows) do if r.mapping then J.count("mapping."..r.mapping) end end
+    log(visitText(v,"observed"),v.kind)
+    app.skillView.invalidate("access")
+end
+function A.install(log,version)
+    if A.frame or not CreateFrame then return end
     local f=CreateFrame("Frame")
     A.frame=f
-    local pending,kind
+    local pending,kind,epoch=false,nil,0
     for _,ev in ipairs({"TRAINER_SHOW","TRAINER_UPDATE","TRAINER_SERVICE_INFO_NAME_UPDATE","TRAINER_CLOSED",
-        "MERCHANT_SHOW","MERCHANT_UPDATE","MERCHANT_CLOSED","PLAYER_LEAVING_WORLD"}) do pcall(f.RegisterEvent,f,ev) end
-    f:SetScript("OnEvent",function(_,ev)
-        A.revision=A.revision+1;A.visit=nil
-        if ev:find("CLOSED") or ev=="PLAYER_LEAVING_WORLD" then kind=nil;app.skillView.invalidate("access");return end
-        local incoming=ev:find("TRAINER") and "trainer" or "vendor"
-        if ev:find("_SHOW") then kind=incoming end
-        if pending or kind~=incoming then return end
-        pending=true
-        C_Timer.After(.08,function()
-            pending=false
-            if not kind then return end
-            local revision=A.revision
-            local ok,v=pcall(A.scan,kind)
-            if revision~=A.revision then return end
-            if not ok then log("Skill | access_error | "..kind);app.skillView.invalidate("access");return end
-            A.visit=v
-            local store=CraftDejaForeverAHPhaseFiveTests or {}
-            CraftDejaForeverAHPhaseFiveTests=store
-            if type(store.skillVisits)~="table" then store.skillVisits={} end
-            store.skillVisits[kind]=v
-            local lines={table.concat({"Skill","visit",kind,v.npc or "?",v.location,v.zone,v.build or "?",v.level or "?",v.faction or "?",v.error or "visible",#v.rows}," | ")}
-            for _,r in ipairs(v.rows) do
-                lines[#lines+1]=table.concat({"Skill","offer",r.slot,r.spell or "?",r.item or "-",r.state,r.cost or r.fee or "?",
-                    r.pack or "-",r.stock or "-",r.left or "-",r.skill or "-",r.from or "-",r.required or "-",r.profession or "-",r.name or "-",r.bind or "-",tostring(r.extended)}," | ")
+        "MERCHANT_SHOW","MERCHANT_UPDATE","MERCHANT_CLOSED","PLAYER_LEAVING_WORLD","PLAYER_LOGIN","PLAYER_LOGOUT"}) do pcall(f.RegisterEvent,f,ev) end
+    local function clear()
+        if A.visit then A.visit=nil;A.revision=A.revision+1;app.skillView.invalidate("access") end
+    end
+    local function scan()
+        pending=false
+        if not kind then return end
+        local stamp=epoch
+        local v=begin(kind)
+        local pos=1
+        v.blocks,v.peak=0,0
+        local function step()
+            if stamp~=epoch then J.count("staleNPC");return end
+            if identity()~=v.npc or read(UnitGUID,"player")~=v.owner then
+                clear();log("Skill | access_error | changed");return
             end
-            log(table.concat(lines,"\n"))
-            app.skillView.invalidate("access")
-        end)
+            local clock=GetTimePreciseSec
+            local start=clock and clock()
+            if not v.error then
+                for i=pos,math.min(pos+23,v.count) do
+                    local ok=pcall(row,v,i)
+                    if not ok then v.error="row";break end
+                    pos=i+1
+                    if start and clock()-start>=.001 then break end
+                end
+            end
+            if stamp~=epoch then J.count("staleNPC");return end
+            v.blocks=v.blocks+1
+            if start then v.peak=math.max(v.peak,(clock()-start)*1000) end
+            if not v.error and pos<=v.count then C_Timer.After(0,step);return end
+            local npc,owner=identity(),read(UnitGUID,"player")
+            if stamp~=epoch or npc~=v.npc or owner~=v.owner then return end
+            publish(v,log)
+        end
+        step()
+    end
+    f:SetScript("OnEvent",function(_,ev)
+        if ev=="PLAYER_LOGIN" then J.start(version or "model");return end
+        if ev=="PLAYER_LOGOUT" then epoch=epoch+1;kind=nil;J.start(version or "model");J.finish();return end
+        J.event(ev)
+        local incoming=ev:find("TRAINER") and "trainer" or "vendor"
+        if ev=="PLAYER_LEAVING_WORLD" or ev:find("CLOSED") then
+            if ev=="PLAYER_LEAVING_WORLD" or kind==incoming then epoch=epoch+1;kind=nil;clear() end
+            return
+        end
+        if ev:find("_SHOW") then
+            clear();kind=incoming;J.count(kind..".visits")
+            J.write("actions","open "..kind.." | npc="..field(identity()))
+        end
+        if kind~=incoming then J.count("irrelevant");return end
+        epoch=epoch+1
+        if pending then J.count("coalesced");return end
+        pending=true
+        C_Timer.After(.08,scan)
     end)
 end

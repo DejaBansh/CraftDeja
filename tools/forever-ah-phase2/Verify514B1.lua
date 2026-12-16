@@ -1,0 +1,263 @@
+-- SPDX-License-Identifier: MIT
+-- Lua 5.1. Only public IDs, observed NPC facts and an artificial player.
+local dir,output,locale=assert(arg[1]),arg[2],arg[3] or "deDE"
+local de=locale=="deDE"
+local app={}
+local function load(k)assert(loadfile(dir.."/"..k..".lua"))("Simulation",app) end
+GetLocale=function()return locale end
+local now,money,npc,level=5000,99720,3347,75
+GetServerTime=function()return now end
+GetBuildInfo=function()return "1.60.1","71427",0,16001 end
+UnitName=function()return npc==3347 and "Yelmak" or "Kor'geld" end
+GetRealZoneText=function()return "Orgrimmar" end
+UnitGUID=function(kind)return kind=="npc" and "Creature-0-0-0-0-"..npc.."-0" or "model" end
+UnitLevel=function()return 10 end
+UnitFactionGroup=function()return "Horde" end
+GetMoney=function()return money end
+local bags={[765]=26,[2447]=16,[3371]=4}
+C_Item={GetItemCount=function(id)return bags[id] or 0 end}
+for _,k in ipairs({"Economy","ProfitTest","VendorReagents","PriceStore","SkillSearch","SkillData","SkillPaths","SkillPlan","Guide"}) do load(k) end
+local function bench(label,n,fn)
+    collectgarbage("collect")
+    local h=gcinfo()
+    local t=os.clock()
+    for i=1,n do fn() end
+    local dt=(os.clock()-t)*1000/n
+    local busy=gcinfo()
+    collectgarbage("collect")
+    print(("MODEL %s n=%d avg_ms=%.4f heap_KiB=%d before_GC=%d after_GC=%d"):format(label,n,dt,h,busy,gcinfo()))
+end
+bench("access-index",10,function()load("SkillAccess")end)
+local A,P,J=app.skillAccess,app.skillPlan,app.skillSession
+local prof=de and "Alchimie" or "Alchemy"
+local ids={2329,3170,1230564,1249630,2332,1249633,2334,7836,7179,3171,7841,3173,1249631,3176,7837,3177,7845}
+local products={2454,3382,279956,249409,2456,249410,2458,6370,5996,3383,6372,3385,249430,3388,6371,3389,6373}
+local skills={15,15,20,40,40,40,50,80,90,90,100,120,120,125,130,130,140}
+local fees={50,50,100,150,150,150,250,250,450,500,1000,1500,1500,1500,1000,2000,3000}
+local learned={[7183]=true,[2331]=true}
+local list={7183,2331}
+for _,id in ipairs(ids) do list[#list+1]=id end
+ProfessionsFrame={IsShown=function()return true end}
+C_TradeSkillUI={
+    GetBaseProfessionInfo=function()return {professionID=171,professionName=prof,skillLevel=level,maxSkillLevel=150,sourceCounter=1}end,
+    GetAllRecipeIDs=function()return list end,
+    GetRecipeInfo=function(id)return {recipeID=id,learned=not not learned[id],name=app.recipeNames[id]}end}
+local function pos(i)return (i-1)%17+1 end
+local n,state,bad,other,wrong,met=17,nil,false,nil,nil,true
+GetNumTrainerServices=function()return n end
+GetTrainerServiceInfo=function(i)
+    i=pos(i)
+    return wrong or app.recipeNames[ids[i]],state or (i<=7 and "available" or "unavailable"),134836,0,"Elixiere"
+end
+GetTrainerServiceCost=function(i)return fees[pos(i)] end
+GetTrainerServiceSkillReq=function(i)return other or prof,skills[pos(i)],met end
+GetTrainerServiceItemLink=function(i)if not bad then return "item:"..products[pos(i)] end end
+local shop={{3371,20,5},{3372,200,5},{8925,2500,5},{18256,30000,5},{5642,1800,1},{13478,13000,1}}
+local goods,stock,extra=6,-1,false
+GetMerchantNumItems=function()return goods end
+local function product(i)return shop[(i-1)%6+1] end
+GetMerchantItemLink=function(i)return "|Hitem:"..product(i)[1]..":0|h[Model]|h"end
+C_MerchantFrame={GetItemInfo=function(i)
+    local r=product(i)
+    return {itemID=r[1],price=r[2],stackCount=r[3],hasExtendedCost=extra,isPurchasable=true,numAvailable=stock}
+end}
+local function solve(single)
+    app.captureLearning("skill")
+    local page=app.skillData.page(171)
+    if single then
+        local chosen
+        for _,r in ipairs(page.rows)do if r.id==single then chosen=r end end
+        page.rows={assert(chosen)}
+    end
+    local t=P.job(page,85,"value",P.inputs(171,{}))
+    while not t.step(os.clock) do end
+    return assert(t.result,t.error),t
+end
+bench("trainer17",100,function()A.scan("trainer")end)
+n=510;bench("trainer510",10,function()A.scan("trainer")end);n=17
+npc=3348;bench("vendor6",100,function()A.scan("vendor")end)
+goods=504;bench("vendor504",10,function()A.scan("vendor")end);goods=6
+local v=A.scan("vendor")
+A.visit=v
+local m=solve()
+print("MODEL vendor",#v.rows,"payment",m.best.cash,"unknown",m.best.unpriced,"step",m.best.segments[1].recipe)
+npc=3347;A.visit=A.scan("trainer")
+print("MODEL trainer",#A.visit.rows,"resolved first",A.visit.rows[1].spell)
+A.visit=nil
+bench("same-input-two-recipes",60,function()solve()end)
+if not J then return end
+assert(m.best.capital==40 and not m.optimal)
+assert(m.best.lines[3371].value.consumedCopper==40)
+for i,r in ipairs(v.rows)do
+    assert(r.item==shop[i][1] and r.cost==shop[i][2] and r.pack==shop[i][3] and r.state=="listed")
+    if i<=4 then assert(r.material and not r.spell) end
+end
+assert(#v.rows==6 and v.rows[5].spell==6624 and v.rows[6].spell==17554)
+assert(m.best.segments[1].recipe==7183 and m.best.unknown and not m.best.unpriced and m.best.cash==40)
+local a=m.best.lines[3371]
+assert(a.total==10 and a.owned==4 and a.buy==6 and a.quote.vendorPacks==2 and a.quote.vendorQuantity==10 and a.quote.vendorRemainder==4)
+for _,n in ipairs({0,1,4,5,6,9,10,11,100}) do
+    local q=app.profit.skillQuote(nil,m.prices[3371].vendor,n)
+    assert(q.cost==math.ceil(n/5)*20 and q.vendorRemainder==q.vendorQuantity-n)
+end
+npc=3348;stock=5;A.visit=A.scan("vendor")
+local offer=P.inputs(171,{}).read(3371).vendor
+local q=app.profit.skillQuote(app.profit.skillCurve({rows={{unitCopper=3,quantity=1}}}),offer,6)
+assert(q.cost==23 and q.vendorPacks==1 and q.auctionQuantity==1)
+stock=0;A.visit=A.scan("vendor");assert(not P.inputs(171,{}).read(3371).vendor)
+stock=-1;extra=true;A.visit=A.scan("vendor");assert(not P.inputs(171,{}).read(3371).vendor)
+extra=false
+print("PASS six vendor offers, depth, bundles 0..100, mixed sources, unknown value and 40 cash")
+npc=3347;A.visit=A.scan("trainer")
+for i,id in ipairs(ids) do
+    local r=A.visit.rows[i]
+    assert(r.spell==id and r.product==products[i] and not r.item and r.fee==fees[i] and r.required==skills[i],id)
+end
+local function only()
+    A.visit=A.scan("trainer")
+    return solve(2329)
+end
+local trained=only()
+assert(trained.best and trained.best.learning==50 and #trained.best.events==1 and trained.best.crafts==10)
+assert(trained.best.unpriced and not trained.best.capital and trained.sources[2329].row.fee==50)
+state="unavailable";assert(not only().best);state=nil
+met=false;assert(not only().best);met=true
+other="Cooking";assert(not only().best);other=nil
+bad=true;assert(not only().best);bad=false
+wrong="unrelated";assert(not only().best);wrong=nil
+learned[2329]=true;assert(only().best.learning==0);learned[2329]=nil
+local getter=GetTrainerServiceItemLink
+GetTrainerServiceItemLink=function(i)return i==1 and "|Henchant:2329|h[name]|h" or getter(i) end
+assert(only().best.learning==50)
+GetTrainerServiceItemLink=getter
+fees[1]=nil;assert(not only().best);fees[1]=50
+table.remove(list,3);assert(not only().best);table.insert(list,3,2329)
+local old=app.referenceOutputs[3170]
+app.referenceOutputs[3170]={2454,1};load("SkillAccess")
+assert(app.skillAccess.scan("trainer").rows[1].mapping=="ambiguous_output")
+app.referenceOutputs[3170]=old;app.skillAccess=A;app.skillSession=J
+print("PASS 17 item links, acquisition 50 once, conflict, unavailable, unknown, ambiguous, missing link, "..locale)
+
+local frames,buttons,queue={}, {}, {}
+local function noop()end
+local function widget()
+    local b={scripts={}}
+    frames[#frames+1]=b
+    function b:SetScript(k,fn)assert(k~="OnUpdate");self.scripts[k]=fn end
+    function b:SetText(s)self.text=tostring(s)end
+    function b:GetText()return self.text end
+    function b:IsShown()return self.shown end
+    function b:Show()self.shown=true;self.scripts.OnShow() end
+    function b:Hide()self.shown=false;self.scripts.OnHide() end
+    return setmetatable(b,{__index=function(_,k)if k:match("^Set") or k:match("Event$") then return noop end end})
+end
+local panel
+CreateFrame=widget
+app.widgets={button=function(_,x,y,_,_,click)local b=widget();buttons[x.."/"..y]=click;return b end,
+    panel=function()panel=widget();return panel end,text=widget}
+local function later(_,fn)
+    local t={fn=fn,Cancel=function(self)self.stopped=true end}
+    queue[#queue+1]=t
+    return t
+end
+C_Timer={After=later,NewTimer=later}
+local clock=0
+GetTimePreciseSec=function()clock=clock+.0002;return clock end
+local function drain()
+    local steps=0
+    while #queue>0 do
+        steps=steps+1;assert(steps<1000)
+        local t=table.remove(queue,1)
+        if not t.stopped then t.fn() end
+    end
+end
+local function click(x,y)assert(buttons[x.."/"..y])()end
+local function emit(...)panel.scripts.OnEvent(panel,...)end
+local function visit(event)A.frame.scripts.OnEvent(A.frame,event)end
+local function tab(i,p)
+    assert(panel.tabs[i].text:sub(1,1)==">" and tonumber(panel.num.text:match("^%d+"))==p,panel.num.text)
+end
+local function log(s,area)
+    J.write(area or (s:find("^Skill | %d") and "plans" or "errors"),s)
+end
+local view={}
+local function forbidden()error("unexpected AH transport")end
+load("SkillView")
+app.skillView.bind(view,forbidden,function()return false end,log)
+A.visit=nil
+A.install(log,"1.0.0-phase5.14B.1")
+visit("PLAYER_LOGIN")
+app.captureLearning("skill")
+app.skillView.show()
+click(575,37);drain()
+local counts=J.counts
+assert(counts.completed==1 and counts.started==1)
+click(206,161);click(151,435);tab(2,2)
+for i=1,100 do emit("BAG_UPDATE_DELAYED");emit("UNIT_SPELLCAST_SUCCEEDED","player","cast",999999) end
+assert(#queue==1);drain();tab(2,2)
+bags[999999]=1;emit("BAG_UPDATE_DELAYED");drain()
+assert(counts.started==1 and counts["event.BAG_UPDATE_DELAYED"]==101 and counts.irrelevant>=201)
+bags[765]=25;money=money-1
+emit("BAG_UPDATE_DELAYED");emit("PLAYER_MONEY");emit("UNIT_SPELLCAST_SUCCEEDED","player","cast",7183)
+drain();tab(2,2);assert(counts.started==2)
+emit("UNIT_SPELLCAST_SUCCEEDED","player","cast",7183);drain()
+assert(counts.started==2)
+visit("TRAINER_SHOW");drain();tab(2,2)
+local started=counts.started
+visit("TRAINER_UPDATE");drain();assert(counts.started==started)
+click(394,161)
+for i=2,4 do
+    click(151,435);tab(3,i)
+    money=money+1;emit("PLAYER_MONEY");drain();tab(3,i)
+end
+click(206,161);tab(2,2)
+click(394,161);tab(3,4)
+click(575,37);drain();tab(3,4)
+click(582,161);tab(4,1)
+visit("TRAINER_CLOSED");drain();tab(4,1)
+npc=3348;visit("MERCHANT_SHOW");drain();tab(4,1)
+started=counts.started;visit("MERCHANT_UPDATE");drain();assert(counts.started==started)
+click(394,161);assert(tonumber(panel.num.text:match("^%d+"))<=tonumber(panel.num.text:match("%d+$")))
+visit("MERCHANT_CLOSED");drain()
+assert(not P.inputs(171,{}).read(3371).vendor)
+level=76;started=counts.started;emit("SKILL_LINES_CHANGED");drain();assert(counts.started==started+1)
+click(575,37);click(575,37);drain();assert(counts.cancelled==1)
+click(575,37);panel.target:SetText("86");panel.target.scripts.OnTextChanged(panel.target,true)
+drain();assert(panel.target.text=="86" and counts.cancelled==2)
+click(575,37);money=money-3;emit("PLAYER_MONEY");drain()
+assert(counts.cancelled==3 and counts.started==counts.completed+counts.cancelled)
+view.running=true;click(575,37);drain();view.running=false
+goods=504;visit("MERCHANT_SHOW")
+table.remove(queue,1).fn()
+assert(#queue>0);visit("MERCHANT_CLOSED");drain();assert(not A.visit)
+visit("MERCHANT_SHOW");drain()
+assert(A.visit.blocks>1 and #A.visit.rows==504)
+print("MODEL large vendor blocks",A.visit.blocks)
+visit("MERCHANT_CLOSED");npc=3347;n=510;visit("TRAINER_SHOW");drain()
+assert(A.visit.blocks>1 and #A.visit.rows==510)
+print("MODEL large trainer blocks",A.visit.blocks)
+visit("TRAINER_CLOSED")
+assert(#queue==0)
+print("PASS event burst, irrelevant bags, casts, purchase, skill, NPC, stable tabs/pages, cancel, edit, stale, idle")
+local t=counts.started
+bench("UI-session100",100,function()click(575,37);drain()end)
+assert(counts.started==t+100 and counts.started==counts.completed+counts.cancelled)
+t=counts.started
+bench("events100",100,function() for i=1,100 do emit("BAG_UPDATE_DELAYED")end;drain() end)
+assert(counts.started==t)
+bench("journal1000",1000,function()J.write("actions","model action")end)
+visit("PLAYER_LOGOUT")
+local s=J.active
+assert(#s.header==1 and #s.vendor==2 and #s.trainer==2 and #s.plans==16 and counts["omitted.plans"]>0 and s.summary)
+print("PASS session",counts.started,counts.completed,counts.cancelled,counts.events,counts.coalesced,s.summary)
+if output then
+    local f=assert(io.open(output,"wb"))
+    f:write('CraftDejaForeverAHPhaseFiveTests = {\n"CDJ5|START legacy",\n"CDJ5|ENDE old",\n')
+    for _,k in ipairs({"header","plans","trainer","vendor","errors","actions","history"})do
+        for _,block in ipairs(s[k] or {}) do
+            for _,line in ipairs(block) do f:write(string.format("%q,\n",line)) end
+        end
+    end
+    f:write('["summary"] = "'..s.summary..'",\n}\n')
+    f:close()
+end

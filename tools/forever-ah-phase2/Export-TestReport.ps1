@@ -1,6 +1,7 @@
 param(
     [string]$SavedVariables,
-    [string]$OutputDirectory
+    [string]$OutputDirectory,
+    [switch]$Archive
 )
 $ErrorActionPreference='Stop'
 if (!$OutputDirectory) { $OutputDirectory=Join-Path $PSScriptRoot '../..' }
@@ -11,15 +12,67 @@ if (!$SavedVariables) {
     $SavedVariables=$files[0].FullName
 }
 $source=(Resolve-Path -LiteralPath $SavedVariables).Path
+# SavedVariables are data. Never load them as a script. Lua may serialize
+# named fields in any order, so group by session id and sort by sequence.
+function Convert-Record([string]$Text){
+    $Text.Replace('%09',"`t").Replace('%5C','\').Replace('%22','"').Replace('%25','%')
+}
+$groups=@{}
+$visits=[Collections.Generic.List[string]]::new()
+$depth=0
+foreach($line in [IO.File]::ReadLines($source)){
+    if($line.Contains('CDJS|') -and $line -cmatch '^\s*(?:\[\d+\]\s*=\s*|\["summary"\]\s*=\s*)?"CDJS\|(\d+-\d+)\|([a-z]+)\|(\d+)\|([^"]*)"'){
+        $id=$Matches[1];$area=$Matches[2];$seq=[int]$Matches[3];$body=Convert-Record $Matches[4]
+        if(!$groups.ContainsKey($id)){$groups[$id]=[Collections.Generic.List[object]]::new()}
+        $list=$groups[$id]
+        $list.Add([pscustomobject]@{area=$area;seq=$seq;pos=$list.Count;body=$body})
+    }
+    # Pre-session 5.14B has one separate, undated-by-session NPC snapshot.
+    if($line -cmatch '^\s*\["skillVisits"\]\s*=\s*\{'){$depth=1;continue}
+    if($depth -gt 0){
+        if($line -cmatch '^\s*(?:\[[^\]]+\]\s*=\s*)?\{'){$depth++}
+        if($line -cmatch '^\s*\}'){$depth--}
+        if($line -cmatch '^\s*\["(npc|trainer|vendor|kind|name|slot|location|zone|build|at|profession|state|fee|cost|required|item|spell|pack|stock|material|met|shape|linkType|product|mapping|left|bind|extended)"\]'){
+            $visits.Add($line.Trim())
+        }
+    }
+}
+$sessions=@(foreach($id in $groups.Keys){
+    $rows=$groups[$id]
+    $end=@($rows | Where-Object {$_.area -ceq 'summary' -and $_.body -cmatch '^END \d+ \| omitted=\d+'})
+    $start=@($rows | Where-Object {$_.area -ceq 'header' -and $_.body.StartsWith('START | ',[StringComparison]::Ordinal)})
+    $completed=$start.Count -eq 1 -and $end.Count -eq 1
+    [pscustomobject]@{id=$id;serial=[long]($id.Split('-')[1]);complete=$completed;rows=$rows}
+})
+$ordered=@($sessions|Sort-Object serial)
+$lastClosed=$ordered|Where-Object complete|Select-Object -Last 1
+function Format-Session($s){
+    "=== Sitzung $($s.id) | Abschluss=$($s.complete) ==="
+    if(!$s.complete){'UNVOLLSTAENDIG - kein eindeutiger Start/Abschluss'}
+    'Skill offer: Slot | Spell | Vorlage/Material | Status | Preis/Gebuehr | Gebinde | Bestand | Rest | Beruf | Rang | Skill | Berufstext | Name | Bindung | Zusatzkosten | Linktyp | Produkt | Bedingung | API-Form | Zuordnung | Materialberufe | kaufbar'
+    foreach($row in ($s.rows|Sort-Object seq,pos)){
+        "$($row.seq) [$($row.area)] $($row.body)"
+    }
+}
+if($ordered.Count -and !$Archive){
+    $lines=@(
+        if(!$lastClosed){Format-Session $ordered[-1]}
+        else{
+            if($lastClosed.id -cne $ordered[-1].id){'Neuere Sitzung ohne Abschluss. Export der letzten abgeschlossenen Sitzung.'}
+            Format-Session $lastClosed
+        }
+    )
+}else{
 $lines=@(foreach($line in [IO.File]::ReadLines($source)) {
     if($line -cmatch '^\s*(?:\[\d+\]\s*=\s*)?"CDJ5\|([^"]*)"') {
         $Matches[1].Replace('%09',"`t").Replace('%5C','\').Replace('%22','"').Replace('%25','%')
     }
 })
-if(!($lines -cmatch '^START ')){throw 'Keine CraftDeja-Testberichte gefunden.'}
+if(!($lines -cmatch '^START ') -and !$ordered.Count){throw 'Keine CraftDeja-Testberichte gefunden.'}
 # Preserve every raw line. Select the most recent attempt, plus its preceding
 # full scan only when the persisted overview timestamp and market match.
 $starts=@(for($i=0;$i -lt $lines.Count;$i++){if($lines[$i].StartsWith('START ')){$i}})
+if($starts.Count){
 $last=$starts[-1]
 $latest=@($lines[$last..($lines.Count-1)])
 $first=$last
@@ -45,6 +98,10 @@ foreach($idx in $starts){
     if($profit){$summary+='  '+@($profit)[0]}
 }
 $lines=$summary+@('=== Rohdaten ===')+$lines
+ }
+if($visits.Count){$lines+=@('=== skillVisits | separater letzter Speicherstand, keine Sitzungszuordnung ===')+$visits.ToArray()}
+foreach($s in $ordered){$lines+=@(Format-Session $s)}
+}
 $folder=(Resolve-Path -LiteralPath $OutputDirectory).Path
 # Repeated double-click on an unchanged export returns the existing file.
 $priorFile=Get-ChildItem -LiteralPath $folder -Filter 'CraftDeja-Testbericht-*.txt' -File | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1

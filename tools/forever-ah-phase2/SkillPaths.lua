@@ -195,6 +195,7 @@ local function evaluate(m,s,r,at)
     q.capital=not q.unpriced and q.cash or nil
     q.funds=q.capital and m.money and max(0,q.capital-m.money) or nil
     q.provisional=q.unpriced or (q.unknown and m.mode~="cash")
+    q.priority=m.mode=="reliable" and s.risk or m.mode=="few" and s.crafts or 0
     q.net=m.mode=="cash" and q.cash or m.mode=="reliable" and s.risk or m.mode=="few" and s.crafts or q.ticks
     q.remaining,q.learn=s.stock,s.learn
     q.target,q.start=at+1,m.start
@@ -349,6 +350,10 @@ local function project(m,page,src)
         pause(m,3)
         m.rows[info.id]=info
         local why=info.restriction or info.blocked
+        if src.access and src.access.visit and src.access.visit.kind=="trainer" then
+            local o=src.access.visit.bySpell and src.access.visit.bySpell[info.id]
+            if o then m.sources[info.id]={row=o,location=src.access.visit.location,kind="trainer"} end
+        end
         if type(info.learned)~="boolean" then why="unknown"
         elseif info.learned==false and not why then why="status" end
         if (not why or why=="unlearned") and info.required and info.gray and info.yellow and info.green and
