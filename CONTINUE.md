@@ -1,5 +1,13 @@
 # CraftDeja — hier beginnen
 
+## 16.12.2026 · Phase 5.14 starten · Astra Hoch
+
+[Roadmap 5.14](ROADMAP.md) und [Arbeitszweig codex/craftdeja-4x-phase514-start](https://github.com/DejaBansh/CraftDeja/tree/465fcd16b63b6147d39aff851b6d3359c5fbd256) gemeinsam lesen. Dokumentation auf development, isolierter Testcode auf Basis von 58dd3eda. Kein automatischer Merge. Frühere Anweisungen zu 5.11 sind historisch.
+
+Erste Frage in Guide.lua und Modusübernahme in SkillView.lua implementiert. Vor Installation den Stand gegen lokale Arbeiten abgleichen, Pakettests für Erststart, bestehenden Datenbestand, Schließen, Überspringen, Neustart, Sprachwechsel, Moduswechsel und laufenden Scan ergänzen. Windows-WoWLua, Build, Sicherung und Live-Abnahme stehen aus. Danach vollständige Beschaffungsalternativen mit einmaligen Rezeptkosten, Budget und optionalem Wiederverkauf nach Roadmap umsetzen. Private Rohdaten lokal belassen.
+
+## Frühere Übergabe
+
 **15.12.2026 · Als Nächstes Phase 5.11, Astra High.** [Roadmap](ROADMAP.md), [Entscheidungen](DECISIONS.md) und [offene Punkte](docs/OPEN_ITEMS.md) auf dem aktuellen development-HEAD lesen. Berufslevelung hat Vorrang. Die bisherige Stilvorgabe ist aufgehoben.
 
 1. Remote-HEAD, lokale Änderungen, Branch und Buildbasis prüfen. Die 4.x-Quellen liegen separat im [5.10-Sicherungsstand](https://github.com/DejaBansh/CraftDeja/tree/09d5ccb55cfaceed93923b22f834fafa47538310). Lokale Übergabe 9f6edc2 und Manifest vergleichen. Entwicklung der Testlinie dort bzw. auf dem verifizierten lokalen Nachfolger fortsetzen. Keine ältere Laufzeit über 4.x kopieren.
