@@ -1,5 +1,9 @@
 # CraftDeja — aktueller Projektstand
 
+## 16.12.2026 · Abgleich vor 5.14A
+
+5.13 bei 58dd3eda ist die Live-Referenz. 465fcd16 liegt zwei Commits voraus. Gegenüber development b5959dc8 war der technische Branch sechs Commits voraus und sieben zurück. Die Einstiegsfrage ist implementiert und pausiert. SkillPlan.prepare beschränkt auf gelernte Rezepte und aktuellen Rang. Die Suche kürzt Kandidaten und bewertet Farben heuristisch. [5.14A](docs/PHASE514A.md) ist beauftragt, Implementierung und Nachweis stehen aus.
+
 ## 16.12.2026 · Aktueller Stand
 
 5.13 live auf Forever 71427 im Fall Alchimie 75 bis 85 geprüft. 371.980 Lose, drei Detailabfragen abgeschlossen. Vier Planungsmodi, 484/34 Kupfer Verbrauch/Zahlung für zehn Elixiere und 904/574 für zehn Manatränke. Keine Garantie für zehn Skillpunkte. [Erste 5.14-Implementierung](https://github.com/DejaBansh/CraftDeja/tree/465fcd16b63b6147d39aff851b6d3359c5fbd256) separat, noch kein installierter Build. Lua-Syntax und isolierte Auswahl geprüft. Windows und Live-Test offen. Ältere Angaben unten sind historisch.
