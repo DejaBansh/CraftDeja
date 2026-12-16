@@ -1,5 +1,20 @@
 # CraftDeja — nächste Schritte
 
+## 16.12.2026 · Verbindliche Priorität 5.14 · Berufs- und Wirtschaftsberechnung
+
+Die folgende Reihenfolge ersetzt ältere Angaben zur Ersteinrichtung und zum Umfang von 5.13. Die erste Einstiegsfrage bleibt erhalten und pausiert. Technische Tests müssen unabhängig davon laufen. [Lokaler Arbeitsauftrag 5.14A](docs/PHASE514A.md).
+
+| Paket | Ergebnis | Abnahme |
+|---|---|---|
+| A | Bekannte und nachweisbar beschaffbare Rezepte im aktuellen Rang vergleichen. Einmalige Kosten, Bestände, Zwischenprodukte, Budget und Kaufpreisgrenze | Kleine Fälle gegen erschöpfenden Vergleich, große Fälle begrenzt und gekennzeichnet, DE/EN |
+| B | Forever-Quellen vervollständigen. Lehrer, Rangketten, Standorte, Voraussetzungen, Händlerbestand, Drop, Handelbarkeit und vorhandene AH-Angebote | Rangübergang samt Gebühr genau einmal, fehlende Nachweise und aktuell erreichbare Teilstrecke sichtbar |
+| C | Tatsächliche Versuche mit und ohne Skillanstieg nach Build, Rezept, Skill und Farbe zuordnen. Beleglage für Orange, Gelb, Grün und Grau prüfen | Erwartungswert und Reserve für ausgewiesenes Sicherheitsniveau nur bei tragfähiger Verteilung, sonst Szenarien. Keine Fremdwerte |
+| D | Gesamtweg über Ränge mit Chancen, mehreren Zwischenproduktquellen, Gebinden und Preisstaffeln optimieren. Ziele Gesamtkosten, Startkapital, Sicherheit und Aktionen trennen | Referenzfälle mit langfristigem Vorteil, keine Doppelzählung, Neuberechnung nach Ereignissen unter gemeinsamem Zeit- und Speicherbudget |
+| E | Freie Überschüsse nach Eigenbedarf bewerten. Händler gegen AH nach Gebühren, verlorenen Anzahlungen, Absatzchance, Volumen und Trend vergleichen | Verlust minimieren und profitabel skillen getrennt ausweisen. Angebot ist kein Absatzbeleg. Erwartete Erlöse finanzieren keinen Einkauf |
+| F | Geführte Schritte, Unterbrechung, Wiederaufnahme und tatsächliche Kosten über Einkauf, Post, Händler, Lehrer und Herstellung prüfen | DE/EN, Ereignisflut, Leerlauf, Abbruch, Rückbau und gebündelte Live-Abnahme. Keine automatischen Transaktionen |
+
+Später folgen Marktcharts, Handelsberater mit Verkaufsjournal, Rezeptsammlung und Beschaffungsberater, Produktions- und Verkaufsintegration, persönliche Einrichtung und eigenständige Oberfläche. Bestehende Detailanforderungen bleiben erhalten.
+
 Stand: 16.12.2026. Funktionsstand und Quellenzuordnung: [PROJECT_STATE.md](PROJECT_STATE.md).
 Priorisierte Planung; Abnahmekriterien und Belege: [docs/OPEN_ITEMS.md](docs/OPEN_ITEMS.md).
 
@@ -17,14 +32,14 @@ CraftDeja erhält ein eigenständiges, professionelles Erscheinungsbild und spä
 | **5.11** | Geführte Bedienung, verlässliche Aktualisierung, Historienausbau und Trendgrundlagen. [Arbeitsauftrag](CONTINUE.md). |
 | **5.12** | Berufs- und Rezeptdaten prüfen, native Preise zunächst diagnostisch mit dem bestehenden Skillplaner verbinden. Fertigkeitsgrenzen, Quellen, Lehrer, Händler, Spezialisierungen, Varianten und Lernlücken ausweisen. |
 | **5.13** | Gesamten Weg zur Zielstufe optimieren. Erwartete Kosten je Skillpunkt, Lerngebühren, Zwischenprodukte, Bestandsreserven, Gebinde, Preisstaffeln und Alternativen berücksichtigen. Nach Skillfortschritt und Bestandsänderungen neu planen. |
-| **5.14** | Ersteinrichtung, Rezeptbeschaffung und Wiederverkauf gemäß Abschnitt unten. Beruf wählen, Bedarf planen, AH, Post, Händler, Lehrer und Herstellung durchgängig führen. Unnötige Wege überspringen, nach Unterbrechung fortsetzen, tatsächliche Kosten bilanzieren. Bank, optionale Bestände, Zielmengen, Gifte und „Nächster Schritt“ erhalten. |
+| **5.14** | Berufs- und Wirtschaftsberechnung A bis F, Rezeptbeschaffung und Wiederverkauf gemäß Abschnitt unten. Beruf wählen, Bedarf planen, AH, Post, Händler, Lehrer und Herstellung durchgängig führen. Unnötige Wege überspringen, nach Unterbrechung fortsetzen, tatsächliche Kosten bilanzieren. Bank, optionale Bestände, Zielmengen, Gifte und „Nächster Schritt“ erhalten. |
 | 5.15 | Interaktive Marktcharts mit Linien, OHLC-Kerzen, Angebotsbalken, Zoom, Verschieben, Fadenkreuz, Vergleichslinien, Preisalarmen und kleinen Verläufen in Listen. TradingView als Funktionsreferenz. Zeiträume von 24 Stunden bis Gesamt nur bei ausreichender Auflösung. |
 | 5.16 | Verkaufsjournal mit bestätigten Rückflüssen, Verkaufsdauer und erfolglosen Auktionen. Handelsberater mit begründeten Kandidaten, Preisalarmen, Gebühren, Ausreißern, Angebotsrisiko und Vergleichsbereichen. |
 | 5.17 | Produktionsplanung für mehrere Rezepte, historische Materialkosten, Gewinnentwicklung, Direktverkauf versus Verarbeitung und Kostenchart für Skillpfade. Festen Referenzweg und täglich optimierten Weg unterscheiden. |
 | 5.18 | Gesamtintegration, Ressourcenmessungen, Langzeit- und Praxistests, Rückbau und vollständige Funktionsabdeckung. |
 | 6.0 | Eigene Markenidentität, neues Logo und finale professionelle Gesamtoberfläche. Veröffentlichung erfordert eigene Freigabe. |
 
-### Phase 5.14 – erster Start und günstiges Skillen
+### Ergänzende Anforderungen · Einrichtung in Punkt 1 und Erststarttests in Punkt 6 zurückgestellt
 
 Phase 5.13 hat im Live-Fall Alchimie 75 bis 85 vier Modi und drei Detailpreise verarbeitet. Die Kosten gelten für zehn Versuche. Tatsächliche Skillchancen bleiben offen. [Quellbasis](https://github.com/DejaBansh/CraftDeja/tree/58dd3eda9f4cef34ccd83c636e09530f8ba43222).
 
