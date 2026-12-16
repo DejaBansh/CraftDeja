@@ -236,8 +236,11 @@ check("event-driven profile, stale source, login metadata, category lifecycle an
         click("Preisbedarf");assert(find("Nur fehlende"))
         for i=1,40 do emit("BAG_UPDATE_DELAYED") end
         assert(find("Daten geändert") and not alarm)
+        assert(#after==1);flush()
+        for i=1,50 do if alarm then tick() end end
+        assert(not alarm and find("Neu berechnen") and #after==0)
         view.running=true
-        click("Berechnen");assert(find("Scan zuerst") and not alarm)
+        click("Neu berechnen");assert(find("Scan zuerst") and not alarm)
         view.running=false
         click("Zur Übersicht")
         local restore=app.L

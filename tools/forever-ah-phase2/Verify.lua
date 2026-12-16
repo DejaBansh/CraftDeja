@@ -36,6 +36,7 @@ if phase5Package then
     if loadfile(dir.."/SkillSearch.lua") then
         local modules={"SkillSearch","SkillData","SkillPlan","SkillView"}
         if loadfile(dir.."/SkillPaths.lua") then table.insert(modules,3,"SkillPaths") end
+        if loadfile(dir.."/SkillAccess.lua") then table.insert(modules,3,"SkillAccess") end
         for _,name in ipairs(modules) do
             assert(loadfile(dir.."/"..name..".lua"))("PhaseTwo",app)
         end

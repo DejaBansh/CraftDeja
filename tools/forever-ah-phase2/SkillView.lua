@@ -42,8 +42,24 @@ local function summary(m)
     if m.optimal then return L("Günstigster Modellweg im Modus","Best in modeled set") end
     return L("Bester gefundener Weg","Best found")
 end
+local function explanation(k)
+    local reasons={fee=L("Gebühr offen","Unknown fee"),unavailable=L("Gesperrt","Blocked"),
+        requirements=L("Voraussetzungen prüfen","Check requirements"),sold=L("Ausverkauft","Sold out"),
+        stock=L("Bestand offen","Stock unknown"),binding=L("Bindung / Lernkosten offen","Binding / training cost unknown"),
+        reserved=L("Vorlage reserviert","Template reserved"),currency=L("Zusatzkosten offen","Check extra costs"),
+        conflict=L("Widerspruch","Conflict"),mapping=L("Zuordnung offen","Identity uncertain"),faction=L("Falsche Fraktion","Faction mismatch"),
+        market=L("Handel prüfen · Detailpreis fehlt","Verify trade · detail price missing"),template=L("Vorlagenpreis / Handel offen","Template price / trade unknown"),
+        owned=L("Im Beutel · Nutzung / Wert offen","In bags · eligibility / value unknown"),
+        shared=L("Zugleich Material","Also a material"),bundle=L("Gebinde prüfen","Check bundle")}
+    return reasons[k] or L("Preis oder Zugang offen","Check price or access")
+end
 local function compare(m,add)
     add(3,L("Gleicher Zielskill · Verbrauch / Zahlung inkl. Lernen","Same target · value / cash including learning"))
+    for _,rank in ipairs(m.rankEvents) do
+        if rank.confirmed then
+            add(3,L("Rang bis ","Rank to ")..rank.to.." · "..rank.location.." · "..money(rank.cost))
+        else add(3,L("Ausbildung offen · ","Training pending · ")..explanation(rank.reason)) end
+    end
     if m.target<m.goal then add(3,L("Vergleich nur bis Ranggrenze ","Compare to rank cap only ")..m.target) end
     local function route(label,q)
         if not q then add(3,label..L(" · kein vollständiger Weg belegt"," · no full route verified"));return end
@@ -79,11 +95,13 @@ local function compare(m,add)
         for _,step in ipairs(m.newRoute.segments) do add(3,step.crafts.." x "..m.rows[step.recipe].name) end
     end
     for _,lim in ipairs(m.limits) do
-        add(3,m.rows[lim.id].name..(lim.cash and L(" · Zahlung"," · Cash") or L(" · Verbrauch"," · Value"))..
+        add(3,m.rows[lim.id].name.." · "..lim.source.." · "..value(lim.total5)..(lim.cash and L(" · Zahlung"," · Cash") or L(" · Verbrauch"," · Value"))..
             (lim.estimated and L(" · Schätzung"," · Estimate") or ""))
-        add(3,L("Gleichstand ","Break-even ")..value(lim.delta5)..L(" · günstiger bis "," · saves through ")..
-            (lim.open and "?" or lim.strict and money(lim.strict) or L("nie","never"))..L(" · Budget "," · Budget ")..
-            (lim.budget and lim.budget<0 and L("reicht nicht","too low") or money(lim.budget)))
+        add(3,L("A · Ohne Rezept · Gleichstand ","A · Without recipe · Break-even ")..value(lim.delta5)..L(" · günstiger bis "," · saves through ")..
+            (lim.open and "?" or lim.strict and money(lim.strict) or L("nie","never")))
+        add(3,L("B · Alternative ","B · Alternative ")..(lim.other and lim.other.location or L("ohne Rezept","no recipe")).." · "..
+            value(lim.competitor5)..L(" · günstiger bis "," · saves through ")..(not lim.competitor5 and "?" or lim.bid and money(lim.bid) or L("nie","never")))
+        add(3,L("C · Budget beliebiger Weg ","C · Budget any path ")..money(lim.budget)..L(" · gleicher Weg "," · same path ")..money(lim.samePath))
     end
     if m.noFixedPrice then add(3,L("Angebot nicht preisfest · Kaufgrenze offen","Variable supply · purchase limit open")) end
     if #m.limits>0 then add(3,L("Je Vorlage separat, andere Preise fest. Grenzen nicht addieren.","One template at a time, other prices fixed. Do not sum limits.")) end
@@ -95,11 +113,16 @@ local function compare(m,add)
     local gaps=P.ids(m.open or {})
     if #gaps>0 then
         add(3,#gaps..L(" nicht freigegeben · aktuelle Quelle, Bedingungen oder Preis offen."," excluded · current source, requirements or price unverified."))
-        for i=1,math.min(8,#gaps) do
-            local r=m.rows[gaps[i]]
-            local shared=m.open[r.id]=="shared"
-            add(3,r.name.." · "..(r.sourceHint or "?")..(shared and L(" · zugleich Material"," · also a material") or
-                L(" · Preis / Zugang nicht belegt"," · price / access unverified")))
+        for _,id in ipairs(gaps) do
+            local r=m.rows[id]
+            local h=m.sources[id]
+            add(3,r.name.." · "..(r.sourceHint or "?").." · "..explanation(m.open[id]))
+            local paper=m.paper and m.paper[id]
+            if paper and ((paper.bags or 0)>0 or paper.price) then
+                add(3,name(r.scroll)..L(" · Tasche "," · Bags ")..(paper.bags or "?")..L(" · reserviert "," · held ")..paper.held..
+                    L(" · AH-Hinweis "," · AH hint ")..money(paper.price))
+            end
+            if h then add(3,(h.historical and L("Früher · ","Previous · ") or L("Sichtbar · ","Visible · "))..h.location.." · "..money(h.row.cost or h.row.fee)) end
         end
     end
 end
@@ -110,6 +133,7 @@ local function describe(m)
     local b=m.best
     local options=P.ids(m.recipes)
     compare(m,add)
+    for _,r in ipairs(m.rankEvents) do if r.confirmed then add(1,r.at..L(" · Ausbildung bis "," · Training to ")..r.to.." · "..money(r.cost).." · "..r.location) end end
     if b then
         for _,event in ipairs(b.events) do
             add(1,L("Vor Einsatz bei ","Before use at ")..event.at..L(" lernen · "," learn · ")..m.rows[event.learn.id].name.." · "..event.learn.location)
@@ -168,8 +192,8 @@ local function describe(m)
         else add(3,L("Wiederverkauf offen. Kein Verkaufserlös im Startkapital.","Resale unknown. Proceeds never fund purchases.")) end
         if m.cycle then add(3,L("Zyklische oder zu tiefe Kette ausgeschlossen.","Cyclic or excessively deep branch excluded.")) end
     end
-    if m.reason=="rank" then add(1,m.page.nextRank) end
-    if m.goal>m.cap and b then add(1,L("Über dem aktuellen Rang neu planen, sobald er erlernt ist.","Recalculate beyond this cap after training.")) end
+    if m.reason=="rank" then add(1,(m.rankEvents[#m.rankEvents] or {}).hint or L("Nächsten Rang prüfen","Check next rank")) end
+    if m.goal>m.target and b then add(1,L("Über dem aktuellen Rang neu planen, sobald er erlernt ist.","Recalculate beyond this cap after training.")) end
     if m.reason=="gap" then
         add(1,L("Kein durchgehender Weg. Trainer und unbekannte Rezepte prüfen.","Route interrupted. Check trainer and unknown recipes."))
         local level=b and b.target or m.start
@@ -207,7 +231,7 @@ local function redraw()
             f.info:SetText((L("Verbrauch %s   ·   pro Punkt %s   ·   Zukauf %s   ·   Geld %s   ·   fehlt %s","Value %s   ·   per point %s   ·   cash %s   ·   wallet %s   ·   short %s")):format(
                 value(not b.unknown and b.ticks),value(not b.unknown and b.ticks/(b.target-m.start)),money(not b.unpriced and b.cash),money(m.money),money(b.funds)).."\n"..
                 ("%d → %d   ·   %d x   ·   AH %s   ·   %s %s   ·   %s   ·   %s"):format(m.start,b.target,b.crafts,money(not b.unpriced and b.ah),
-                L("Händler","Vendor"),money(not b.unpriced and b.vendor),L("Kauf + Lernen ","Purchase + fee ")..money(b.learning+b.acquisition),m.scope or "?"))
+                L("Händler","Vendor"),money(not b.unpriced and b.vendor),L("Kauf + Lernen + Rang ","Purchase + fee + rank ")..money(b.learning+b.acquisition+b.tuition),m.scope or "?"))
         elseif m.reason=="limited" then f.next:SetText(L("Suchgrenze erreicht. Kürzeres Ziel probieren.","Search limit reached. Try a nearer goal."))
         elseif m.reason=="gap" then f.next:SetText(L("Kein vollständiger Weg belegt.","No complete route verified.")) end
     end
@@ -229,10 +253,18 @@ local function reset()
     generation=generation+1
     stop();clear();f.message=nil
 end
+local calculate
+local function defer()
+    local key=generation
+    C_Timer.After(.24,function()
+        if key==generation and f:IsShown() and not job and not view.running then calculate() end
+    end)
+end
 function V.invalidate(event)
     if not f or not f:IsShown() or not (job or report) then return end
     -- First notification retires this generation. Later events have no work.
     reset()
+    if event~="scan" and event~="expired" and event~="PLAYER_ENTERING_WORLD" then defer() end
     f.message=L("Daten geändert. Beruf prüfen und neu berechnen.","Data changed. Verify profession and recalculate.")
     redraw()
 end
@@ -253,15 +285,22 @@ local function record(m,t)
     line(m.skill,m.start,m.cap,m.goal,m.mode,m.reason or "scenario",m.scope,m.at,m.money,m.compared,m.expansions,m.limited,m.trimmed,m.cycle)
     line("blocks",t.blocks,t.elapsed*1000,t.peak*1000,"ms",#m.scan,#m.missing)
     line("search",m.schema,m.generation,m.complete,m.optimal,m.hasGap,t.p95 and t.p95*1000,"ms p95")
+    line("distribution",t.p50*1000,t.p95*1000,t.peak*1000,"ms",m.expansions,1600)
+    for _,r in ipairs(m.rankEvents) do line("rank",r.at,r.to,r.spell,r.cost,r.reason,r.location) end
+    for _,id in ipairs(P.ids(m.paper or {})) do
+        local h=m.paper[id]
+        line("template",id,m.rows[id].scroll,h.bind,h.bags,h.held,h.key,h.price,h.reason,m.gaps[id])
+    end
+    for _,id in ipairs(P.ids(m.rejected)) do line("excluded",id,m.rejected[id]) end
     for _,k in ipairs(P.ids(m.cuts)) do line("cut",k,m.cuts[k]) end
     for _,k in ipairs({"baseline","newRoute","affordable"}) do
         local a=m[k]
         if a then
             line(k,a.target,not a.unknown and a.material5 or "?",a.once5,not a.unknown and a.ticks or "?","fifths",a.acquisition,a.learning,a.capital,a.funds)
-            for _,e in ipairs(a.events) do line("learn",k,e.at,e.learn.id,e.learn.template,e.learn.kind,e.learn.cost,e.learn.fee) end
+            for _,e in ipairs(a.events) do line("learn",k,e.at,e.learn.id,e.learn.template,e.learn.kind,e.learn.cost,e.learn.fee,e.learn.location,e.learn.proof,e.learn.at) end
         end
     end
-    for _,lim in ipairs(m.limits) do line("threshold",lim.id,lim.delta5,"fifths",lim.strict,lim.budget,lim.estimated) end
+    for _,lim in ipairs(m.limits) do line("threshold",lim.id,lim.source,lim.price,lim.total5,lim.delta5,"fifths",lim.strict,lim.competitor5,lim.bid,lim.budget,lim.samePath,lim.estimated,lim.other and lim.other.location) end
     if b then
         line("cost",not b.unknown and b.ticks or "?", "fifths",not b.unpriced and b.cash or "?",b.funds,b.crafts)
         for _,s in ipairs(b.segments) do line("step",s.from,s.to,s.recipe,s.crafts) end
@@ -275,7 +314,8 @@ local function record(m,t)
     for i=1,math.min(29,#m.missing) do line("gap",m.missing[i].id,m.missing[i].reason) end
     log(table.concat(out,"\n"))
 end
-local function calculate()
+calculate=function()
+    f.editing=nil
     if job then reset();f.message=L("Abgebrochen","Cancelled");redraw();return end
     reset()
     if view.running then log("Skill | scan_active");f.message=L("Scan zuerst abschließen.","Finish scan first.");redraw();return end
@@ -333,7 +373,7 @@ local function build()
     f.prof=button(f,18,37,206,"",function() index=index<#skills and index+1 or 1;selectSkill() end)
     text(f,235,41,47,20,L("Ziel","Goal"))
     f.target=field(288,38,53,3)
-    f.target:SetScript("OnTextChanged",function(_,user)if user then reset();redraw() end end)
+    f.target:SetScript("OnTextChanged",function(_,user)if user then local again=job or report or f.editing;reset();redraw();if again then f.editing=true;defer() end end end)
     f.mode=button(f,353,37,211,"",function()reset();mode=mode%#modes+1;redraw()end)
     f.go=button(f,575,37,193,"",calculate)
     f.next=text(f,20,74,750,36,"","GameFontNormal")
@@ -351,10 +391,10 @@ local function build()
     local qty=field(559,435,66,6)
     button(f,639,435,129,L("Setzen","Apply"),function()
         local id,n=tonumber(item:GetText()),tonumber(qty:GetText())
-        if id and id>0 and n then reset();held[id]=n;f.message=name(id).." x "..n..L(" reserviert. Neu berechnen."," reserved. Recalculate.");redraw() end
+        if id and id>0 and n then local again=job or report;reset();held[id]=n;if again then defer() end;f.message=name(id).." x "..n..L(" reserviert. Neu berechnen."," reserved. Recalculate.");redraw() end
     end)
-    text(f,20,475,752,62,L("Test · Lernwege nur mit Beleg. Ein Punkt je erfolgreichem Schritt, keine Erfolgsquote. Gelb und Grün können mehr Versuche kosten. Nach jedem Versuch neu rechnen. AH-Zuordnung und Frische offen. Ranggebühren nicht enthalten.",
-        "Test · Verified access required. One point per successful step, no probability assumed. Yellow and green may take extra attempts. Recalculate after each try. AH attribution and freshness unverified. Rank fees excluded."))
+    text(f,20,475,752,62,L("Test · Lernwege nur mit Beleg. Ein Punkt je erfolgreichem Schritt, keine Erfolgsquote. Gelb und Grün können mehr Versuche kosten. Nach jedem Versuch neu rechnen. AH-Zuordnung und Frische offen. Nur belegte Rangkosten.",
+        "Test · Verified access required. One point per successful step, no probability assumed. Yellow and green may take extra attempts. Recalculate after each try. AH attribution and freshness unverified. Verified rank costs only."))
     button(f,18,555,195,L("Zur Übersicht","Overview"),function()f:Hide();app.home()end)
     button(f,224,555,247,L("Offenen Beruf erfassen","Capture open profession"),function()app.captureLearning("manual");V.show()end)
     f.scan=button(f,482,555,285,"",function()
@@ -370,7 +410,7 @@ local function build()
         f:Hide();command("skillscan");P.pending=nil;app.home()
     end)
 end
-function V.bind(w,cmd,busy,logger) view,command,used,log=w,cmd,busy,logger end
+function V.bind(w,cmd,busy,logger) V.log=logger;view,command,used,log=w,cmd,busy,logger end
 function V.setDefault(key)
     for i,k in ipairs(modes) do
         if key==k then mode=i;return end

@@ -991,6 +991,7 @@ if approved and workshop and addon.skillView then
         saveLines("ENDE skill | nativeSends=0 | cleanup=complete")
         journal=prior
     end)
+    if addon.skillAccess then addon.skillAccess.install(addon.skillView.log) end
 end
 if approved and workshop and addon.enableGuide then
     -- Read-only status. The transport still performs its independent final guards.

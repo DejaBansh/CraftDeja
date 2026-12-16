@@ -57,10 +57,14 @@ local function inputs(skill,reserved)
     local keys
     local run=root and root.lastRun
     local wallet=GetMoney()
+    local access=app.skillAccess and app.skillAccess.snapshot()
+    local function fresh()
+        return not access or app.skillAccess.current(access)
+    end
     local expires=active and o.at+900 or now+600
     local function valid()
         local current=GetServerTime()
-        return current>=now and current<=expires and root==CraftDejaForeverAHPhaseFivePrices and (not root or (root.overview==o and root.lastRun==run)) and GetMoney()==wallet
+        return fresh() and current>=now and current<=expires and root==CraftDejaForeverAHPhaseFivePrices and (not root or (root.overview==o and root.lastRun==run)) and GetMoney()==wallet
     end
     local faction=UnitFactionGroup("player")
     local function read(id)
@@ -95,7 +99,7 @@ local function inputs(skill,reserved)
         end
         return value
     end
-    return {read=read,scope=scope,at=now,stamp=active and o.at,money=wallet,skill=skill,valid=valid,
+    return {read=read,access=access,scope=scope,at=now,stamp=active and o.at,money=wallet,skill=skill,valid=valid,
         level=UnitLevel and UnitLevel("player"),faction=faction,build=select(2,GetBuildInfo())}
 end
 P.inputs=inputs
@@ -132,8 +136,10 @@ local function solve(page,goal,mode,src)
     local m={start=page.level,cap=page.maximum,target=min(goal,page.maximum),goal=goal,mode=mode,skill=page.skill,
         page=page,valid=src.valid,stamp=src.stamp,at=src.at,scope=src.scope,money=src.money,prices={},providers={},recipes={},rows={},rejected={},
         missing={},scan={},cuts={},limits={},schema=1,rankEvents={}}
-    if goal>m.cap then m.rankEvents[1]={at=m.cap,confirmed=false,hint=page.nextRank} end
-    if m.start>=m.cap then m.reason="rank";return m end
+    m.rankAt={[m.cap]=m.start};m.gaps={};m.sources={}
+    if app.skillAccess then app.skillAccess.ranks(m,page,src) end
+    if goal>m.target and #m.rankEvents==0 then m.rankEvents[1]={at=m.cap,confirmed=false,hint=page.nextRank} end
+    if m.start>=m.cap and m.target<=m.cap then m.reason="rank";return m end
     if goal<=m.start or goal%1~=0 or goal>450 then m.reason="target";return m end
     app.skillPaths.search(m,page,src,account)
     local seen={}
@@ -203,6 +209,7 @@ function P.job(page,goal,mode,src)
         if t.elapsed>=.7 or t.thread and t.blocks>=600 then t.cancel("budget") end
         if not t.thread then
             table.sort(t.durations)
+            t.p50=t.durations[math.ceil(t.blocks*.5)]
             t.p95=t.durations[math.ceil(t.blocks*.95)]
             if src.valid and not src.valid() then t.cancel("changed") end
         end

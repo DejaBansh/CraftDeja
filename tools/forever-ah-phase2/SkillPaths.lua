@@ -37,7 +37,7 @@ local function offer(m,r,a)
     if a.spell~=r.id or a.skill~=m.skill or a.build~=ctx.build or not ctx.build or
         type(a.proof)~="string" or a.proof=="" or type(a.location)~="string" or a.location==""
         or not int(a.at) or not int(m.at) or a.at>m.at or m.at-a.at>600 then return nil,"evidence" end
-    if a.requirementsMet~=true or a.rank~=m.cap or not int(a.required) or a.required<r.required or a.required>=m.target or
+    if a.requirementsMet~=true or not m.rankAt[a.rank] or not int(a.required) or a.required<r.required or a.required>=m.target or
         not int(a.level) or not int(ctx.level) or ctx.level<a.level or not ctx.faction or
         (a.faction~="Both" and a.faction~=ctx.faction) or not a.faction or
         a.reputationMet~=true or a.specializationMet~=true or
@@ -72,6 +72,7 @@ end
 
 -- Every mutation is confined to a branch. Persistent trace nodes share only
 -- sealed steps. Inventory and source balances are never shared for writing.
+local sparseMaps={"stock","learn","templates","offers"}
 local maps={"need","stock","used","owned","buy","learn","templates","offers"}
 local function fork(s)
     local t=copy(s)
@@ -88,7 +89,7 @@ local function acquire(m,s,r,at,visit)
     for _,a in ipairs(r.offers) do
         if m.stop then return end
         pause(m)
-        local ok=at>=a.required
+        local ok=at>=a.required and at>=m.rankAt[a.rank]
         if ok and a.kind=="owned" then
             local p=m.prices[a.template]
             ok=p.bags-p.reserved>(s.templates[a.template] or 0)+(s.owned[a.template] or 0)
@@ -180,10 +181,15 @@ local function evaluate(m,s,r,at)
     local c=app.skillData.color(r.info,at)
     s.risk=s.risk+(c=="green" and 451 or c=="yellow" and 1 or 0)
     local q=m.account(m,s)
+    local tuition=0
+    for _,step in ipairs(m.rankEvents) do
+        if step.confirmed and step.at<=at then tuition=tuition+step.cost end
+    end
+    q.tuition=tuition
     q.material5=q.ticks
-    q.once5=(s.purchases+s.fee)*5+s.held5
+    q.once5=(s.purchases+s.fee+tuition)*5+s.held5
     q.ticks=q.ticks+q.once5
-    q.cash=q.cash+s.purchases+s.fee
+    q.cash=q.cash+s.purchases+s.fee+tuition
     q.learning,q.acquisition,q.crafts,q.risk=s.fee,s.purchases,s.crafts,s.risk
     q.unknown=q.unknown or q.unpriced
     q.capital=not q.unpriced and q.cash or nil
@@ -243,44 +249,72 @@ local function record(m,s,q)
     if not q.provisional and q.funds==0 and better(q,m.affordable) then m.affordable=q end
     local field=s.unlockCount==0 and "baseline" or "newRoute"
     if better(q,m[field]) then m[field]=q end
-    if m.hasUnlocks then m.final[#m.final+1]=q end
+    if m.hasUnlocks then m.final[#m.final+1]={learn=q.learn,cash=q.cash,ticks=q.ticks,unpriced=q.unpriced,unknown=q.unknown} end
 end
 local function thresholds(m)
     m.limits={}
     if not m.newRoute then return end
     local cash=m.mode=="cash"
     for _,id in ipairs(app.skillPlan.ids(m.newRoute.learn)) do
-        local a=m.newRoute.learn[id]
+        for _,a in ipairs(m.choices[id]) do
         if a.variable then
-            local limit={id=id,token=a.token,price=a.cost,cash=cash}
+            local limit={id=id,source=a.location,token=a.token,price=a.cost,cash=cash}
             m.limits[#m.limits+1]=limit
-            local without,with,baseCash
+            local without,competitor,with,baseCash,matchedCash
             for _,q in ipairs(m.final) do
                 pause(m)
                 local doc=q.learn[id]
                 if not q.unpriced and (cash or not q.unknown) then
                     local cost=cash and q.cash*5 or q.ticks
-                    if not doc then without=min(without or math.huge,cost)
-                    elseif a.token==doc.token then
-                        with=min(with or math.huge,cost-5*a.cost)
-                        baseCash=min(baseCash or math.huge,q.cash-a.cost)
+                    if not doc then without=min(without or math.huge,cost) end
+                    if doc and a.token==doc.token then
+                        local net,paid=cost-5*a.cost,q.cash-a.cost
+                        if not with or net<with or net==with and paid<matchedCash then
+                            with,matchedCash=net,paid
+                        end
+                        baseCash=min(baseCash or math.huge,paid)
+                    elseif not competitor or cost<competitor then
+                        competitor=cost
+                        limit.other=doc
                     end
                 end
             end
-            if baseCash and m.money and not m.shared[a.template] then limit.budget=m.money-baseCash end
+            limit.reachable=with~=nil
+            limit.total5=with and with+5*a.cost
             limit.estimated=m.limited or m.hasGap
-            if without and with and not m.shared[a.template] and not m.hasGap then
-                limit.delta5=without-with
-                if limit.delta5>0 then limit.strict=ceil(limit.delta5/5)-1 end
+            if baseCash and m.money and not m.shared[a.template] then
+                limit.budget=m.money-baseCash
+                limit.samePath=m.money-matchedCash
+            end
+            if with and not m.shared[a.template] and not m.hasGap then
+                if without then
+                    limit.delta5=without-with
+                    if limit.delta5>0 then limit.strict=ceil(limit.delta5/5)-1 end
+                else limit.open=true end
+                if competitor then
+                    limit.competitor5=competitor-with
+                    if limit.competitor5>0 then limit.bid=ceil(limit.competitor5/5)-1 end
+                end
             else limit.open=true end
         elseif a.kind=="vendor" or a.kind=="auction" then m.noFixedPrice=true end
+        end
     end
 end
 local function stateKey(m,s)
     -- Only merge equal future inventories, source commitments and accrued
     -- balances. Two equal skill levels alone tell nothing about continuation.
     local parts={s.risk,s.crafts,s.fee,s.purchases,s.held5}
-    for _,k in ipairs(maps) do
+    -- Every ingredient has a need entry. Reuse its order for the four
+    -- balances instead of allocating and sorting four equivalent key lists.
+    for _,id in ipairs(app.skillPlan.ids(s.need)) do
+        parts[#parts+1]=id
+        parts[#parts+1]=s.need[id]
+        parts[#parts+1]=s.used[id]
+        parts[#parts+1]=s.owned[id]
+        parts[#parts+1]=s.buy[id]
+        pause(m)
+    end
+    for _,k in ipairs(sparseMaps) do
         local map=s[k]
         parts[#parts+1]=k
         for _,id in ipairs(app.skillPlan.ids(map)) do
@@ -322,7 +356,11 @@ local function project(m,page,src)
             local choices={}
             if info.learned==false then
                 local tokens={}
-                for _,a in ipairs((src.evidence or {})[info.id] or {}) do
+                local options=(src.evidence or {})[info.id] or {}
+                if app.skillAccess and src.access then
+                    options=app.skillAccess.options(m,info,src,options)
+                end
+                for _,a in ipairs(options) do
                     local v,reason=offer(m,info,a)
                     if v then
                         if tokens[v.token] then why="duplicate";choices={};break end
@@ -331,7 +369,8 @@ local function project(m,page,src)
                     pause(m)
                 end
                 table.sort(choices,function(a,b)return a.token<b.token end)
-                if #choices>0 then why=nil;m.hasUnlocks=true end
+                if #choices>0 then why=nil;m.hasUnlocks=true
+                elseif why=="unlearned" and m.gaps[info.id] then why=m.gaps[info.id] end
             end
             if not why then
                 local r={info=info,id=info.id,skill=info.required,grey=info.gray,green=info.green,yellow=info.yellow,
@@ -374,6 +413,7 @@ local function project(m,page,src)
             end
             -- Material quotes and purchase documents have no common lot ID.
             -- Do not promise the same unit twice or consume a reserved template.
+            m.choices[r.id]=r.offers
             for j=#r.offers,1,-1 do
                 local a=r.offers[j]
                 if a.template and request[a.template] then
@@ -396,8 +436,9 @@ local function project(m,page,src)
 end
 
 function X.search(m,page,src,account)
-    m.schema,m.work,m.expansions,m.compared=1,0,0,0
+    m.schema,m.work,m.expansions,m.compared=2,0,0,0
     m.open,m.cuts,m.ordered,m.final,m.shared,m.templateUse={},{},{},{},{},{}
+    m.choices={}
     m.context={level=src.level,faction=src.faction,build=src.build}
     m.account=account
     project(m,page,src)
@@ -461,6 +502,34 @@ function X.search(m,page,src,account)
             local learned,extra
             for _,s in ipairs(front) do
                 if s.unlockCount==0 then learned=learned or s else extra=extra or s end
+            end
+            if m.hasUnlocks and (m.mode=="cash" or m.mode=="value") then
+                -- Keep distinct viable unlocks with low continuation costs.
+                -- This only ranks the beam, never the final account.
+                local picks,seen={},{}
+                for _,s in ipairs(front) do
+                    local q=s.quote
+                    local last=m.recipes[s.trace.recipe]
+                    local span=min(last.grey,m.target)-at-1
+                    if not q.provisional and span>0 and s.learn[last.id] and not seen[last.id] then
+                        seen[last.id]=true
+                        local basis=m.mode=="cash" and q.cash or q.ticks/5
+                        picks[#picks+1]={s=s,id=last.id,score=(basis+span*last.estimate)/(at+1-m.start+span)}
+                    end
+                    pause(m)
+                end
+                table.sort(picks,function(a,b)
+                    if a.score~=b.score then return a.score<b.score end
+                    return a.id<b.id
+                end)
+                for j=1,min(3,#picks) do
+                    for i,s in ipairs(front) do
+                        if s==picks[j].s then
+                            if i>j+1 then front[j+1],front[i]=front[i],front[j+1] end
+                            break
+                        end
+                    end
+                end
             end
             for i=7,#front do front[i]=nil end
             local function retain(s,index)
