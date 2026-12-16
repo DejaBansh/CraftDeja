@@ -1,5 +1,9 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 16.12.2026 · Erster Start und Gesamtkosten
+
+Eine freiwillige Frage beim ersten Öffnen, sofort überspringbar. Standard berücksichtigt Materialwert, keine spekulativen Erlöse. Änderungen jederzeit über Meine Spielweise. Bei der Optimierung Rezeptkosten einmalig einrechnen und nur frei verkäufliche Überschüsse bewerten. [Roadmap](ROADMAP.md) hat Vorrang vor früherer Phasenplanung.
+
 Stand: 15.12.2026. Dauerhafte Gründe und Grenzen; aktuelle Ergebnisse stehen in TEST_RESULTS.md.
 Die vollständige Entscheidungshistorie bleibt im [Archiv](docs/archive/2026-11-17-handoff/DECISIONS.md).
 
