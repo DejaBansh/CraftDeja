@@ -1,5 +1,11 @@
 # CraftDeja — Testnachweise
 
+## 16.12.2026 · Phase 5.14B · Erwerb und Ausbildung
+
+Build 05875c67b2da2fd2ce5e5986e139521732bab520, Basis 602bf09dfee92f9c780961e8b85dce0d74fd3002. 805 Spielertests, 545 Queue, 165 Adapter, 43 im Hauptprofil, alle grün. Getrennte Erwerbs- und Rangmodelle, 32 zusätzliche Anbietergrenzen, 11/12 kostenidentisch zur größeren Offline-Suche. [Manifest und Quellidentitäten](docs/evidence/forever-phase5-14b.json). Kein Release.
+
+[Technischer Bericht, Prüfnachweis und Testanleitung](docs/PHASE514B_RESULTS.md)
+
 ## 16.12.2026 · 1.0.0-phase5.14A · isoliert
 
 Basis `465fcd16b63b6147d39aff851b6d3359c5fbd256`. Prüfcommit `2df1a2c2941762fde21b2f311e1da29d9792cfa9`. Kein Release. ZIP-SHA256 `80846FA1C8DD4AF4C2D2BF6BDECDAD7CF1BF2B9F7514239ED05F631931E663F3`. [Manifest mit 33 Input-Blobs und 23 SHA256-Dateihashes](docs/evidence/forever-phase5-14a.json).

@@ -1,5 +1,11 @@
 # CraftDeja — aktueller Projektstand
 
+## 16.12.2026 · Phase 5.14B · Erwerb und Ausbildung
+
+Build 1.0.0-phase5.14B auf dem isolierten technischen Zweig. Sichtbare, verlinkte Lehrerangebote und bestätigte Ränge können in die Planung eingehen. Bei Vorlagen fehlen im echten Client noch durchgängige Nutzungs- und Lernkostennachweise. Die umfassende Anbieterauswertung ist im Modell geprüft. Keine Installation oder Live-Abnahme.
+
+[Technischer Bericht, Prüfnachweis und Testanleitung](docs/PHASE514B_RESULTS.md)
+
 ## 16.12.2026 · Berufsberechnung 5.14A
 
 Die Live-Referenz bleibt 5.13 auf Forever 71427 für Alchimie 75 bis 85, 371.980 Lose und drei Detailabfragen laut Projektleitung. Der lokale Nachbau der beiden dokumentierten Wege bestätigt für vier Modi 484/34 bzw. 904/574 Kupfer Verbrauch/Zahlung. Kein Live-Nachweis für 5.14A.

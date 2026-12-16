@@ -1,5 +1,11 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 16.12.2026 · Phase 5.14B · Erwerb und Ausbildung
+
+**CDJ-514B** · Lokal geprüft. Offen sind die realen Link- und Gebührenformate, nicht verlinkte Angebote, sichere Vorlagenverwendbarkeit und tatsächliche Rangwechsel. Bücher und Quests nur mit vollständigen Nachweisen. **CDJ-514D** · Größte beobachtete Differenz zur breiteren Suche 16 Kupfer. Keine Optimalitätsgarantie. **CDJ-514F** · Lesender Kontrollgang nach Freigabe. Übrige Punkte bleiben bestehen.
+
+[Technischer Bericht, Prüfnachweis und Testanleitung](PHASE514B_RESULTS.md)
+
 ## 16.12.2026 · Aktive Reihenfolge
 
 - **CDJ-514A** · Implementierung und Modellprüfung abgeschlossen. Lesender UI-Nachweis bei späterer Freigabe offen. Reale Erwerbswege benötigen B.

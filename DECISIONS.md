@@ -1,5 +1,11 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 16.12.2026 · Phase 5.14B · Erwerb und Ausbildung
+
+Aktive Besuchsbelege von statischen und historischen Hinweisen trennen. Keine Namenszuordnung oder ungeprüfte Übernahme früherer Rabatte. Verzicht auf das Rezept, Ersatz des konkreten Angebots und Finanzierbarkeit getrennt über vollständige Wege bewerten. Trainingskosten einmal pro neuem Rang. Keine Erhöhung des Laufzeitbudgets.
+
+[Technischer Bericht, Prüfnachweis und Testanleitung](docs/PHASE514B_RESULTS.md)
+
 ## 16.12.2026 · CDJ-514A · Vorrang des Berechnungskerns
 
 Einrichtung einfrieren. A bis F aus der aktuellen Roadmap hat Vorrang. Die produktive Routensuche bleibt getrennt. Das isolierte Testaddon verwendet ein gemeinsames Rechenbudget für Baseline, Freischaltungen und Kaufgrenzen. Nur gleiche zukünftige Bestände, Verpflichtungen und Kosten dürfen zusammengeführt werden. Jede Kürzung kennzeichnen. Eine Modelllösung belegt keine tatsächliche Skillchance.

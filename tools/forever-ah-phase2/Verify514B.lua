@@ -221,3 +221,51 @@ for k=1,12 do
 end
 print(("QUALITY reach %d/12 identical %d mean absolute %.2f worst %.0f copper"):format(done,same,total/done,worst))
 assert(done==12)
+
+-- Independent finite alternative-provider oracle. No route or account helper used for expected totals.
+app.skillPaths=original
+local checked=0
+for round=1,16 do
+    local low=row(3,13,false,1+(round*19)%54)
+    local list={a,b,low}
+    local docs={[2]={A(12*round),B(99,round)},[3]={offer(3,"X",round*4,11),offer(3,"Y",round*5,1)}}
+    docs[2][2].required=2;docs[3][1].required=3
+    local function exhaustive(skip,zero)
+        local best=math.huge
+        for seq=0,80 do
+            local chosen={}
+            local paid=0
+            for i=1,4 do
+                local index=1+math.floor(seq/3^(i-1))%3
+                if index>1 and not chosen[index] then
+                    local cost=math.huge
+                    for _,doc in ipairs(docs[index]) do
+                        if i>=doc.required and doc~=skip and index~=skip then
+                            cost=math.min(cost,(doc==zero and 0 or doc.cost)+doc.fee)
+                        end
+                    end
+                    if zero and index==zero.spell then cost=i>=zero.required and zero.fee or math.huge end
+                    paid=paid+cost
+                    chosen[index]=true
+                end
+                paid=paid+list[index].price
+            end
+            if not zero or chosen[zero.spell] then best=math.min(best,paid) end
+        end
+        return best
+    end
+    local m=run(list,input(list,docs),5)
+    assert(m.optimal and m.best.cash==exhaustive())
+    for _,lim in ipairs(m.limits) do
+        for _,doc in ipairs(docs[lim.id]) do
+            if doc.location==lim.source then
+                local base=exhaustive(nil,doc)
+                assert(lim.delta5==5*(exhaustive(lim.id)-base))
+                assert(lim.competitor5==5*(exhaustive(doc)-base))
+                assert(lim.budget==850-base)
+                checked=checked+1
+            end
+        end
+    end
+end
+print("PASS 16 provider oracles of 81 sequences, thresholds checked "..checked)

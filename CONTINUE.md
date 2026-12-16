@@ -1,5 +1,11 @@
 # CraftDeja — hier beginnen
 
+## 16.12.2026 · Phase 5.14B · Erwerb und Ausbildung
+
+Hoch · Technischer Stand 05875c67 auf 602bf09d. Lokale Prüfung abgeschlossen. Die nächste Kontrolle ist ein einziger lesender Besuch beim Lehrer und Händler nach Freigabe. Alchimie 75 beibehalten, kein Lernen, Kauf, Herstellen oder Scan. A bleibt im bisherigen Umfang erhalten. Keine Änderung der Ersteinrichtung.
+
+[Technischer Bericht, Prüfnachweis und Testanleitung](docs/PHASE514B_RESULTS.md)
+
 ## 16.12.2026 · Phase 5.14A lokal geprüft · Hoch
 
 Auf `codex/craftdeja-4x-phase514-start` weiterarbeiten. Prüfcommit `2df1a2c2941762fde21b2f311e1da29d9792cfa9`, Ausgangspunkt `465fcd16b63b6147d39aff851b6d3359c5fbd256`. Die Priorisierung auf development `9bfc9c065871e1b4e552eb19753d5e51c8198175` ist maßgeblich. Technische Linie separat halten. Keine Integration mit 3.9.3.

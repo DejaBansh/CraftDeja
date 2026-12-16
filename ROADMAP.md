@@ -1,5 +1,11 @@
 # CraftDeja — nächste Schritte
 
+## 16.12.2026 · Phase 5.14B · Erwerb und Ausbildung
+
+B ist lokal implementiert und offline geprüft. Live-Beleg der Links und Gebühren sowie vollständig bestätigte Vorlagen und Folgeränge bleiben offen. Danach C mit belegten Versuchen und ohne erfundene Chancen. Die bisherige Reihenfolge gilt weiter.
+
+[Technischer Bericht, Prüfnachweis und Testanleitung](docs/PHASE514B_RESULTS.md)
+
 ## 16.12.2026 · Verbindliche Priorität 5.14 · Berufs- und Wirtschaftsberechnung
 
 Die folgende Reihenfolge ersetzt ältere Angaben zur Ersteinrichtung und zum Umfang von 5.13. Die erste Einstiegsfrage bleibt erhalten und pausiert. Technische Tests müssen unabhängig davon laufen. [Lokaler Arbeitsauftrag 5.14A](docs/PHASE514A.md).
