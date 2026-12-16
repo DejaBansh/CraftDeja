@@ -119,6 +119,7 @@ function app.captureLearning(origin,valid)
             page.yes=page.yes+1
         elseif listed[id] and exact and info.learned==false then
             page.values[id]=false
+            if app.skillData then app.skillData.observe(page,id,info) end
             page.no=page.no+1
         elseif not listed[id] and p.pages[skill] and p.pages[skill].values[id]==true
             and not (exact and info.learned==false) and (source=="GetFilteredRecipeIDs" or source=="no_list") then

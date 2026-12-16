@@ -43,9 +43,9 @@ end
 
 -- Reuse the exact GetRecipeInfo already obtained during owner-checked profile capture.
 function S.observe(page,id,info)
-    if type(info)~="table" or info.recipeID~=id or info.learned~=true then return end
+    if type(info)~="table" or info.recipeID~=id or type(info.learned)~="boolean" then return end
     page.observed=page.observed or {}
-    page.observed[id]={name=info.name,color=bands[info.relativeDifficulty],canSkillUp=info.canSkillUp,
+    page.observed[id]={negative=info.learned==false,name=info.name,color=bands[info.relativeDifficulty],canSkillUp=info.canSkillUp,
         points=info.numSkillUps,disabled=info.disabled,reason=info.disabledReason,
         limited=info.canCreateMultiple==false,
         unsupported=info.isDummyRecipe or info.isGatheringRecipe or info.isRecraft or info.isSalvageRecipe,
@@ -86,7 +86,7 @@ function S.enrich(page,api)
     local needed,priority,ids={},{},{}
     for id,o in pairs(observed) do
         local r=records[id]
-        if r and positive(r.skill) and (weaponsmith[id] or r.skill)<=page.level and not o.disabled and not o.unsupported and not o.limited and o.canSkillUp~=false
+        if not o.negative and r and positive(r.skill) and (weaponsmith[id] or r.skill)<=page.level and not o.disabled and not o.unsupported and not o.limited and o.canSkillUp~=false
             and o.color~="gray" and (o.color or (r.grey or 0)>page.level) then
             priority[id]=2
             for item in pairs(r.ingredients or {}) do needed[item]=true end
@@ -94,7 +94,7 @@ function S.enrich(page,api)
     end
     for id,o in pairs(observed) do
         local ref=app.referenceOutputs[id]
-        if records[id] and ref and needed[ref[1]] and not o.disabled and not o.unsupported and not o.limited then
+        if not o.negative and records[id] and ref and needed[ref[1]] and not o.disabled and not o.unsupported and not o.limited then
             priority[id]=priority[id] and 0 or 1
         end
         if priority[id] then ids[#ids+1]=id end
@@ -156,13 +156,8 @@ local function rowFor(sheet,id,r)
     row.sourceHint=#names>0 and table.concat(names," / ") or L("Quelle offen","Source unknown")
     if row.specialization then row.sourceHint=row.sourceHint..L(" · Waffenschmied"," · Weaponsmith") end
     local why,note
-    if row.learned~=true then
-        if row.learned==false then why,note="unlearned",L("Nicht erlernt","Not learned")
-        else why,note="unknown",L("Lernstand offen","Learning status unknown") end
-        if id==1251750 and row.gap=="not_listed" then
-            note=L("Nicht gelistet. Ältere Daten melden Entfernung, aktuell offen.","Not listed. Older data flags removal, current status unknown.")
-        else note=note.." · "..row.sourceHint end
-    elseif sheet.skill==356 or o.unsupported then why,note="unsupported",L("Kein Herstellungsweg","Not a crafting route")
+    -- Independent gates: an acquisition document can only resolve learning.
+    if sheet.skill==356 or o.unsupported then why,note="unsupported",L("Kein Herstellungsweg","Not a crafting route")
     elseif o.disabled then why,note="disabled",o.reason or L("Im Spiel gesperrt","Disabled by client")
     elseif o.cooldown or o.limited then why,note="limited",L("Abklingzeit oder begrenzte Herstellung","Cooldown or limited crafting")
     elseif o.unmet then
@@ -175,6 +170,16 @@ local function rowFor(sheet,id,r)
     elseif o.outputConflict or ref and row.ingredients[ref[1]] then why,note="output_conflict",L("Produkt weicht ab","Output mismatch")
     elseif not o.ingredients then note=L("Zutaten laut Katalog","Catalog reagents")
     elseif row.rangeSource~="checked" then note=L("Farbgrenzen laut Katalog","Catalog difficulty bands") end
+    row.restriction=why
+    if row.learned==nil then
+        why,note="unknown",L("Lernstand offen","Learning status unknown").." · "..row.sourceHint
+        if id==1251750 and row.gap=="not_listed" then
+            note=L("Nicht gelistet. Ältere Daten melden Entfernung, aktuell offen.","Not listed. Older data flags removal, current status unknown.")
+        end
+    elseif row.learned==false and not why then
+        why,note="unlearned",L("Nicht erlernt","Not learned").." · "..row.sourceHint
+        row.listed=o.negative==true -- only exact negative GetRecipeInfo on a list member
+    end
     row.blocked,row.note=why,note
     return row
 end

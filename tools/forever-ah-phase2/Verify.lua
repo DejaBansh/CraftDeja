@@ -34,7 +34,9 @@ if phase5Package then
         assert(loadfile(dir.."/WatchView.lua"))("PhaseTwo",app) end
     if arg[5]~="workflow" or arg[6]~="old" then assert(loadfile(dir.."/Workshop.lua"))("PhaseTwo",app) end
     if loadfile(dir.."/SkillSearch.lua") then
-        for _,name in ipairs({"SkillSearch","SkillData","SkillPlan","SkillView"}) do
+        local modules={"SkillSearch","SkillData","SkillPlan","SkillView"}
+        if loadfile(dir.."/SkillPaths.lua") then table.insert(modules,3,"SkillPaths") end
+        for _,name in ipairs(modules) do
             assert(loadfile(dir.."/"..name..".lua"))("PhaseTwo",app)
         end
     end

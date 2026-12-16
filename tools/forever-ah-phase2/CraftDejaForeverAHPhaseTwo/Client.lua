@@ -858,6 +858,7 @@ SlashCmdList[commandKey]=function(input)
         started=GetTimePreciseSec()
         beginJournal()
         if workshop then
+            if addon.skillView then addon.skillView.invalidate("scan") end
             workshop:begin()
             saveLines(addon.learningReport(addon.learningProfile()))
         end

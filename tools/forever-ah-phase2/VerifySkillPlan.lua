@@ -9,7 +9,10 @@ GetMoney=function()return 320 end
 GetServerTime=function()return 5000 end
 GetBuildInfo=function()return "1.60.1","71427" end
 UnitLevel=function()return 10 end
-for _,file in ipairs({"Economy","ProfitTest","VendorReagents","PriceStore","SkillSearch","SkillData","SkillPlan"}) do load(file) end
+for _,file in ipairs({"Economy","ProfitTest","VendorReagents","PriceStore","SkillSearch","SkillData","SkillPlan"}) do
+    if file=="SkillPlan" and loadfile(dir.."/SkillPaths.lua") then load("SkillPaths") end
+    load(file)
+end
 local P=app.skillPlan
 local function row(id,a,b,material,out,n)
     return {id=id,name="Model "..id,required=a,yellow=b,green=b,gray=b,learned=true,ingredients=material,output=out,units=n}
@@ -176,6 +179,46 @@ o.build="71346"
 assert(not P.inputs(171,{}).read(2447).curve)
 o.build="71427"
 print("PASS native scope, key, variant, multi, age, absent, focused queue binding")
+-- Optional local projection of a private report. Only compare the two recorded
+-- recipe routes with matching observations, balances and item keys.
+if arg[2] then
+    local expected={[765]="765/5/0/0 | Neu | 1797382373",[785]="785/10/0/0 | Neu | 1797382370",[2447]="2447/5/0/0 | Neu | 1797382371"}
+    local items,mode,current,proof={},nil,nil,{}
+    local times={reliable=1797382436,value=1797382474,cash=1797382604,few=1797382623}
+    for l in io.lines(arg[2]) do
+        local id=tonumber(l:match("^(%d+)/"))
+        if expected[id] and l==expected[id].." | recent_observation | forever_native_diagnostic | unverified" then
+            items[id]={};current=items[id]
+        elseif current then
+            local unit,n=l:match("^%d+ | (%d+) | (%d+) | 0 | false")
+            if unit then current[#current+1]={tonumber(n),tonumber(unit)} else current=nil end
+        end
+        local key,stamp=l:match("^Skill | 171 | 75 | 150 | 85 | (%a+) | scenario | Forever/3/Normal/Horde | (%d+) | 99720 |")
+        if key and times[key]==tonumber(stamp) then mode=key;proof[key]={}
+        elseif mode and l:find("ENDE skill",1,true) then mode=nil
+        elseif mode then
+            local entry=proof[mode]
+            local ticks,cash=l:match("^Skill | cost | (%d+) | fifths | (%d+) | 0 | 10")
+            if ticks then entry.ticks=tonumber(ticks);entry.cash=tonumber(cash) end
+            local spell=l:match("^Skill | step | 75 | 85 | (%d+) | 10")
+            if spell then entry.id=tonumber(spell) end
+            local item,bags=l:match("^Skill | item | (%d+) | [^|]+ | [^|]+ | [^|]+ | 10 | (%d+) | 0 |")
+            if item then assert((stock[tonumber(item)] or 0)==tonumber(bags));entry[tonumber(item)]=true end
+        end
+    end
+    for id in pairs(expected) do assert(#items[id]>0);items[id].bags=stock[id] or 0 end
+    items[3371]={bags=4,vendor=basket[3371].vendor}
+    book.level,book.maximum=75,150
+    app.learningProfile=function()return {pages={[171]=book}} end
+    for _,k in ipairs({"reliable","value","cash","few"}) do
+        local entry=assert(proof[k])
+        local m=run(app.skillData.page(171),85,supply(items,99720),k)
+        local b=m.best
+        for id in pairs(b.lines) do assert(entry[id],id) end
+        print(("REPLAY 513 recorded inputs %s %d value %.1f paid %d"):format(k,b.segments[1].recipe,b.ticks/5,b.cash))
+        assert(m.complete and #b.segments==1 and b.segments[1].recipe==entry.id and b.ticks==entry.ticks and b.cash==entry.cash,k)
+    end
+end
 for _,prof in ipairs({171,164,165,197,202}) do
     local sheet={skill=prof,level=50,maximum=150,values={},proof={},gaps={},observed={}}
     for id in pairs(app.catalog[prof]) do sheet.values[id]=true end
@@ -188,6 +231,11 @@ for _,prof in ipairs({171,164,165,197,202}) do
     local m,j=run(catalog,125,src)
     local finish,peak=os.clock(),collectgarbage("count")
     assert(m.best,prof)
+    if m.schema then
+        assert(m.best.target==125 and m.expansions<=1600)
+        print(("WORK %d p95 %.2f ms | %d expansions | width %d quota %d depth %d | %.1f ms active"):format(
+            prof,j.p95*1000,m.expansions,m.cuts.width or 0,m.cuts.expansions or 0,m.cuts.depth or 0,j.elapsed*1000))
+    end
     collectgarbage("collect")
     print(("MODEL %d all learned %d rows 50-%d | %d blocks %.1f ms incl projection peak %.1f ms | heap %.0f KiB, delta %.0f, retained %.0f"):format(
         prof,#catalog.rows,m.best.target,j.blocks,(finish-start)*1000,j.peak*1000,peak,peak-initial,collectgarbage("count")-initial))

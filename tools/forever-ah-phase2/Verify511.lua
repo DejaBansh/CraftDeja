@@ -107,7 +107,7 @@ check("event-driven profile, stale source, login metadata, category lifecycle an
         function b:SetText(s)self.text=tostring(s)end
         function b:SetEnabled(v)self.enabled=v end
         function b:GetText()return self.text or "" end
-        function b:Show()self.shown=true end
+        function b:Show()self.shown=true;if self.scripts.OnShow then self.scripts.OnShow() end end
         function b:Hide()self.shown=false;if self.scripts.OnHide then self.scripts.OnHide() end end
         function b:IsShown()return self.shown end
         function b:RegisterEvent(k)events[k]=self end
@@ -144,6 +144,8 @@ check("event-driven profile, stale source, login metadata, category lifecycle an
     local w=assert(loadfile(arg[1].."/WatchView.lua"));w("test",app)
     local readyName=false
     C_Item.GetItemInfo=function(id)if readyName then return "Kupferbarren" end end
+    CraftDejaForeverAHPhaseFiveTests=CraftDejaForeverAHPhaseFiveTests or {}
+    CraftDejaForeverAHPhaseFiveTests.levelPreference="cash"
     app.enableGuide(view,forbidden,status,noop)
     emit("TRADE_SKILL_SHOW");flush();assert(changes==0)
     ready=true
@@ -225,13 +227,18 @@ check("event-driven profile, stale source, login metadata, category lifecycle an
         local last
         origSkill.bind(view,forbidden,function()return false end,function(s)last=s end)
         origSkill.show()
-        assert(find("Alchim") and find("1/75"))
+        assert(find("Alchim") and find("1/75") and find("Wenig Zukaufgeld"))
         click("Berechnen")
         for i=1,50 do if alarm then tick() end end
         assert(last and last:match("Skill | step | 1 | 11 | 7183"),last)
         click("Material");assert(find("Taschen ohne Bank"))
         click("Vergleich");assert(find("Gleicher Zielskill"))
         click("Preisbedarf");assert(find("Nur fehlende"))
+        for i=1,40 do emit("BAG_UPDATE_DELAYED") end
+        assert(find("Daten geändert") and not alarm)
+        view.running=true
+        click("Berechnen");assert(find("Scan zuerst") and not alarm)
+        view.running=false
         click("Zur Übersicht")
         local restore=app.L
         app.L=function(_,en)return en end
