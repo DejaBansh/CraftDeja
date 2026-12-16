@@ -1,5 +1,9 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 16.12.2026 · Vorrang des Berechnungskerns
+
+Einrichtung einfrieren. [5.14A–F](ROADMAP.md) gilt vor älteren Ablaufangaben. Kosten von Verbrauch, Freischaltung, Auszahlung und Anfangskapital trennen. Nur bestätigte Einnahmen stehen zur Verfügung. Unbekannte Daten bleiben offen. Vollständige Zielerreichung und bewiesenes Optimum getrennt kennzeichnen. Gemeinsames Rechenbudget für sämtliche Alternativen, ereignisgesteuerte Aktualisierung und Abbruch veralteter Arbeit.
+
 ## 16.12.2026 · Erster Start und Gesamtkosten
 
 Eine freiwillige Frage beim ersten Öffnen, sofort überspringbar. Standard berücksichtigt Materialwert, keine spekulativen Erlöse. Änderungen jederzeit über Meine Spielweise. Bei der Optimierung Rezeptkosten einmalig einrechnen und nur frei verkäufliche Überschüsse bewerten. [Roadmap](ROADMAP.md) hat Vorrang vor früherer Phasenplanung.
