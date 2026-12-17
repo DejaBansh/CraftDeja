@@ -1,5 +1,11 @@
 # CraftDeja — Testnachweise
 
+## 17.12.2026 · Phase 5.14G · Spielerführung und Messwerte
+
+Build 27ba7f6fb71fd525588ec6d07e824526def0daf8. 38 Kandidatenfälle, 805/805 unveränderte Windows-Spielertests, A und B1–B17, A–W, G-Farbvergleich, Händlerwechsel, Journal, PowerShell-Export und synthetische Zustände A–E geprüft. F/G je 420 warme und 120 Fokusläufe, maximal 3 ms im Modell. Wirtschaftliche Ergebnisse für 3200 + 3200 + 648 identisch. Keine G-Liveabnahme. Quellidentitäten und SHA256 im [Manifest](docs/evidence/forever-phase5-14g.json).
+
+[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
 
 Build `e2be2fc0a90fecc8a5310d8f68060db72c57b67f`, Basis `c21427221c96a7afb30064e23f4bc9a135e2762b`. ZIP `C729ACA5D8B53129FC3F956C2BD6B39EB24D418347D2524E68EFC5ABF4979B03`. [41 Git-Blobs und 29 Paketprüfsummen](docs/evidence/forever-phase5-14f.json). Manifest SHA256 `407F86A3D0B04EDDB3D591DD43BE44E4733F3E1E8E724F7D22DA74692F4E4AE1`.

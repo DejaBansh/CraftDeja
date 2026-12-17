@@ -1,5 +1,11 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 17.12.2026 · Phase 5.14G · Spielerführung und Messwerte
+
+Eine gültige Planversion für Übersicht und Reiter. Auch bei raw_match keine Ableitung zukünftiger Farbbänder aus einem einzelnen Konfliktpunkt. Letzter Anbieter ist nur Orientierung. NPC-Vergleich, Kapitalbedarf und bestätigte Einnahmen getrennt. Sitzungsmaximum vor Verdrängung in ganzen ns speichern, erste Gleichstandsstelle behalten. Keine Rekonstruktion historischer Maxima aus Teildaten.
+
+[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
 
 Der Berater projiziert den abgeschlossenen, aktuell gültigen Skillweg einmal pro Auftrag. Übersicht und Reiter verwenden dieselbe Generation. Nur der eigene Beruf mit expliziter Rezeptbestätigung erlaubt eine unmittelbare Herstellangabe. Andernfalls wird zwischen Materialdeckung und offener Prüfung unterschieden. Das +1-Modell bleibt von Reserven hypothetischer Chancen getrennt.

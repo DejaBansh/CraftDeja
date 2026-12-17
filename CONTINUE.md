@@ -1,5 +1,11 @@
 # CraftDeja — hier beginnen
 
+## 17.12.2026 · Phase 5.14G · Spielerführung und Messwerte
+
+Lokale Übergabe 1.0.0-phase5.14G im technischen 4.x-Worktree. Ausschließlich reports/tests/forever-phase5-14g/final/ verwenden. Build 27ba7f6fb71fd525588ec6d07e824526def0daf8. Zwei bytegleiche Builds. F ist die installierte Referenz. Als Nächstes getrennte Entscheidungen über Push und passive Testinstallation. Keine aktive Handlung freigegeben.
+
+[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
 
 Lokaler Prüfstand `1.0.0-phase5.14F` auf `codex/craftdeja-4x-phase514-start`. Build `e2be2fc0a90fecc8a5310d8f68060db72c57b67f` ab `c21427221c96a7afb30064e23f4bc9a135e2762b`. Die technische Laufzeit und die nachfolgende reine Dokumentationsübergabe sind getrennt. Paket und Nachweise liegen lokal unter `reports/tests/forever-phase5-14f/final/`. ZIP SHA256 `C729ACA5D8B53129FC3F956C2BD6B39EB24D418347D2524E68EFC5ABF4979B03`.

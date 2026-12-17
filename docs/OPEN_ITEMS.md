@@ -1,5 +1,14 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 17.12.2026 · Phase 5.14G · Spielerführung und Messwerte
+
+- F-01 · Passive F-Referenz liegt vor. G-UI-01 · F-UI-01 bis 09 im Modell bearbeitet. Echte Schrift, Tooltip, späte Daten, Erstansicht und erneuten Besuch nach separater Freigabe prüfen.
+- F-TECH-01 · Drei ungeklärte Vorschaufarben. Keine Bereichsfreigabe. F-TECH-02 und 03 im Modell korrigiert, echte Übergänge und Maximum noch prüfen.
+- F-02 / F-TECH-04 · Spitzen bis 30 ms ungeklärt. F-03 · Acht bekannte wirtschaftliche Abweichungen unverändert, keine Optimalitätszusage.
+- G-AKT-01 · Einmaliger Kauf und Versuch ausschließlich simuliert. Keine Freigabe für dauerhafte Charakteränderungen.
+
+[Prüfergebnisse](PHASE514F_RESULTS.md) · [Berechnung und Quellen](PHASE514F_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
 
 - E-01 und E1-01 · Geschlossen für die passive E.1-Reihenfolge mit warmen Daten, den vier beobachteten NPC-Werten, Zahlung, Besuchsende und Journal. Das späte reale Nachladen bleibt F-01 zugeordnet.

@@ -1,5 +1,11 @@
 # CraftDeja — aktueller Projektstand
 
+## 17.12.2026 · Phase 5.14G · Spielerführung und Messwerte
+
+F passiv beobachtet. 21 Abschlüsse bei 78/150 und Ziel 85 ohne AH-Sendung. G verbindet Übersicht und Skillbereich, trennt Angebote nach Kontext und hält das Blockmaximum über Detailrotationen. Im Zweisprachenmodell 20 statt 21 Berechnungen bei gleicher fachlicher Folge. Farbkonflikte 2332/2334/2335 bleiben offen. G nur lokal offline geprüft.
+
+[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
 
 E.1 live mit 9/9 Berechnungen, 567 Expansionen, 0 Auslassungen und 0 nativen Sendungen. F offline mit derselben Reihenfolge, fünf Strategien, Übersicht und fünf Reitern. Die Anzeige trennt sofort gedeckte Versuche, Mindestfehlmenge, Gebinde, Vorabkapital und Händlervergleich. Ein realer Skillpunkt ist nicht garantiert. Markterlös und Gebühren bleiben unbestätigt.
