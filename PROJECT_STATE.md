@@ -1,5 +1,11 @@
 # CraftDeja — aktueller Projektstand
 
+## 17.12.2026 · Phase 5.14C · Skillchancen und Reserven
+
+Die B.2-Livesitzung bestätigt fünf Szenariowege bis 85 über 7183, darunter 610 Expansionen am Lehrer und 40 Kupfer für zwei Fünfergebinde am Händler. Sie liefert keine beobachteten Skillchancen. Das isolierte C-Paket ergänzt passive Versuchszuordnung und getrennte Modellreserven. Echte Wahrscheinlichkeiten bleiben offen. Produktivstand unverändert.
+
+[Technischer Bericht und gemeinsamer Lesetest](docs/PHASE514C_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14B.2 · Robuste Gesamtwegsuche
 
 B.1 live mit 17 Lehrer- und sechs Händlerangeboten, aber Suchabbruch bei 83. B.2 erreicht im rekonstruierten Modell 85 mit 610 Expansionen und 24 Endkandidaten. Keine neue Live-Abnahme.

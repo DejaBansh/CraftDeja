@@ -1,5 +1,11 @@
 # CraftDeja — Testnachweise
 
+## 17.12.2026 · Phase 5.14C · Skillchancen und Reserven
+
+Build 0d71a35bab473f9ec303a94f7299f39b7c638ad1 auf 4b1a3fe. ZIP EE5426BAB77E2E8B8234FE6E89C60E0B504D623019AA955640D103132492AFB2 zweimal identisch, 26 Dateien geprüft. 500 Wahrscheinlichkeitsmodelle gegen unabhängige Rekursion, 500 bisherige Suchmodelle, Ereignisse, DE/EN, Export 5.1, Replay 5.13 und B.2 bestanden. Queue 545, Adapter 165, Spieler 805/805. Profile getrennt im Bericht. Keine C-Live-Abnahme.
+
+[Technischer Bericht und gemeinsamer Lesetest](docs/PHASE514C_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14B.2 · Robuste Gesamtwegsuche
 
 Basis 65f26e879c517942196d2f2424b467a632e5d76c, Build 71484e8564553a82d41cf9f0a956d9e7ee2ee385, [Eingaben und Dateihashes](docs/evidence/forever-phase5-14b2.json). 805 Windows-Tests, 545 Queue, 165 Adapter, 400 exakte und 100 breitere Referenzvergleiche bestanden. Keine verlorenen Ziele im generierten Satz. Ältere zwölf Modelle weiterhin 11 kostengleich. Live ausstehend.

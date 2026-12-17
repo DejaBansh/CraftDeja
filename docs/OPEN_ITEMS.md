@@ -1,5 +1,11 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 17.12.2026 · Phase 5.14C · Skillchancen und Reserven
+
+B2-01 und B2-02 im beobachteten Fall bestätigt, B2-03 Explorer-Markierung weiter offen. C-01 · Drei Farbkonflikte ohne alte Einzelbelege, neue Detailzeilen und UI live prüfen. C-02 · Ereignisfolge und Nachprüffenster für echte Herstellung und Serien offen, separate Freigabe nötig. C-03 · Ungeklärte Bonuswirkung und fehlende belastbare Forever-Verteilung sperren reale Prognosen. Keine Änderung an Alchimie 75/150.
+
+[Technischer Bericht und gemeinsamer Lesetest](PHASE514C_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14B.2 · Robuste Gesamtwegsuche
 
 B2-01 · Zielerhalt im Lehrerfenster offline korrigiert, echte Kandidaten und Kürzungen live prüfen. B2-02 · Preisstatus nach Händlerwechsel und geplante Mengen prüfen. B2-03 · Explorer-Markierung im manuellen Export offen.

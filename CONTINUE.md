@@ -1,5 +1,11 @@
 # CraftDeja — hier beginnen
 
+## 17.12.2026 · Phase 5.14C · Skillchancen und Reserven
+
+Technische Basis 4b1a3fe, Build 0d71a35, ergänzende Prüfungen 166122d. B.2 ist im beobachteten Alchimiepfad bestätigt. C ist lokal getestet, weder installiert noch gepusht. Nächster Schritt erst nach Freigabe ist der gemeinsame Lesetest mit Alchimie 75/150, Ziel 85, Lehrer, Händler und TXT. Keine Herstellung.
+
+[Technischer Bericht und gemeinsamer Lesetest](docs/PHASE514C_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14B.2 · Robuste Gesamtwegsuche
 
 Hoch · B.2 lokal geprüft. Build 71484e85. Installiert bleibt B.1. Nach Freigabe ein Lesetest mit Alchimie 75/150, Ziel 85, Yelmak und Kor'geld. Kein Lernen, Kaufen, Herstellen oder AH-Scan.

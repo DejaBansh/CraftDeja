@@ -1,5 +1,11 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 17.12.2026 · Phase 5.14C · Skillchancen und Reserven
+
+Farbe, canSkillUp und numSkillUps liefern keine freigegebene Prozentformel. Getrennte Beobachtungen je Kontext und Sitzung. Wilson-Intervalle rein diagnostisch. Nur zugeordnete Abschlüsse zählen. Unklare Serien und Abbrüche getrennt führen. Gesamtquantil und Materialdeckung unterscheiden. Beim Einkauf den gesamten Bedarf je Item bepreisen, einmalige Gebühren einmal belasten. Eine Reserve bleibt eine freiwillige Modellansicht.
+
+[Technischer Bericht und gemeinsamer Lesetest](docs/PHASE514C_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14B.2 · Robuste Gesamtwegsuche
 
 Erlernte Intervalle mit identischer Kostenrechnung vor optionaler Suche sichern. Budget über die Restdistanz verteilen. Breitenkürzung kennzeichnen. Keine Wertuntergrenze aus Preislücken. Bei Gleichstand weniger Freischaltungen. Privater Standardexport unter Dokumente/CraftDeja-Testberichte.

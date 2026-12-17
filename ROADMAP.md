@@ -1,5 +1,11 @@
 # CraftDeja — nächste Schritte
 
+## 17.12.2026 · Phase 5.14C · Skillchancen und Reserven
+
+B.2 im beobachteten Alchimieszenario live abgenommen. C lokal geprüft. Zuerst Farbdiagnosen und Szenarioanzeige lesend abgleichen. Reale Versuche nur separat freigeben. Für 5.14D stochastische Wegwahl, Abhängigkeiten und Einkaufserwartungen auf qualifizierte Daten begrenzen. Keine Änderungen der Ersteinrichtung.
+
+[Technischer Bericht und gemeinsamer Lesetest](docs/PHASE514C_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14B.2 · Robuste Gesamtwegsuche
 
 Vor weiterer Arbeit den vollständigen Zielweg bei wechselnden NPC-Angeboten live prüfen. Phase 5.14C nicht begonnen. Ersteinrichtung eingefroren.
