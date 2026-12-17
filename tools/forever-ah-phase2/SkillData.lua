@@ -151,8 +151,14 @@ local function rowFor(sheet,id,r)
     if o.color and band(row.yellow,row.green,row.gray,sheet.level)~=o.color then
         local raw=r.raw
         if row.rangeSource=="reference" and raw and band(raw[1],raw[2],raw[3],sheet.level)==o.color then
-            row.yellow,row.green,row.gray=raw[1],raw[2],raw[3];row.rangeSource="raw_match"
-        else row.conflict=true end
+            -- One matching sample cannot validate another set of breakpoints.
+            row.rangeSource="raw_match"
+        end
+        row.conflict=true
+        row.rawBand=raw and table.concat({tostring(raw[1]),tostring(raw[2]),tostring(raw[3])},"/")
+        row.verified=r.rangeVerified==true
+        row.effective=type(sheet.skillModifier)=="number" and sheet.level+sheet.skillModifier or nil
+        row.effectiveColor=band(row.yellow,row.green,row.gray,row.effective)
     end
     local names={}
     for _,kind in ipairs(row.source or {}) do

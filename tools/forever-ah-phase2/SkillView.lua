@@ -23,7 +23,10 @@ local function name(id)
     return label and label.." (#"..id..")" or L("Gegenstand ","Item ")..id
 end
 local function reason(code)
-    local reasons={variant=L("Variante nicht eindeutig","Ambiguous variant"),bags=L("Taschenstand offen","Bag count unknown"),
+    local reasons={overview_missing_or_stale=L("Marktübersicht fehlt oder ist veraltet","Market overview missing or stale"),
+        request_only=L("Kein eindeutiger Marktschlüssel","Market key missing"),
+        missing_price=L("Detailpreis fehlt","Missing detail price"),historical=L("Angebot erneut prüfen","Recheck offer"),
+        variant=L("Variante nicht eindeutig","Ambiguous variant"),bags=L("Taschenstand offen","Bag count unknown"),
         depth=L("Markttiefe reicht nicht","Insufficient depth"),stale=L("Preis zu alt","Stale quote"),
         future=L("Zeitstempel prüfen","Check timestamp"),incomplete=L("Unvollständige Abfrage","Incomplete search"),
         multi_price_unknown=L("Einzelauktion oder Preisbasis offen","Single auction or uncertain basis")}
@@ -31,6 +34,8 @@ local function reason(code)
 end
 local selectedPages={}
 local overview,checkQueued,dirty,stamp,inputs,learned
+local home
+local function activeView() return f and (home or f:IsShown()) end
 local function count(key,n)
     if app.skillSession then app.skillSession.count(key,n) end
 end
@@ -110,7 +115,7 @@ local function compare(m,add)
     route(L("Mit Freischaltung","With unlock"),m.newRoute)
     if m.newRoute and m.baseline and not m.baseline.provisional and not m.newRoute.provisional then
         local a,b=m.baseline,m.newRoute
-        add(3,L("Ersparnis Verbrauch / Zahlung   ","Saving value / cash   ")..value(not a.unknown and not b.unknown and a.ticks-b.ticks).." / "..money(a.cash-b.cash))
+        add(3,L("Ersparnis Verbrauch / Zahlung   ","Saving value / cash   ")..value(not a.unknown and not b.unknown and a.ticks-b.ticks).." / "..money(not a.unpriced and not b.unpriced and a.cash-b.cash))
     end
     if m.affordable and m.best~=m.affordable then
         route(L("Im Budget","Within budget"),m.affordable)
@@ -145,8 +150,10 @@ local function compare(m,add)
         if h.kind=="trainer" then
             local r=h.row
             local label=r.state=="available" and L("Angebot","Offer") or L("Kein aktives Angebot","Unavailable")
-            add(3,(h.historical and L("Früher · ","Previous · ") or "")..label.." · "..m.rows[id].name.." · "..money(r.fee)..
-                " · "..h.location.." · "..L("Skill ","Skill ")..(r.required or "?"))
+            add(3,(h.historical and L("Früher · ","Previous · ")..(date and date("%d.%m.%y %H:%M",h.at) or tostring(h.at)).." · " or "")..label.." · "..m.rows[id].name.." · "..money(r.fee)..
+                " · "..h.location.." · "..L("Skill ","Skill ")..(r.required or "?")..L(" · Rang ab "," · rank from ")..(r.from or "?")..
+                (h.historical and L(" · heute unbestätigt"," · recheck today") or
+                r.met==true and L(" · Bedingung erfüllt"," · requirement met") or L(" · Voraussetzungen prüfen"," · check requirements")))
         end
     end
     local gaps=P.ids(m.open or {})
@@ -255,7 +262,7 @@ end
 local function difference(m,add)
     local x=m.actual
     if not x then return end
-    add(1,L("Start ","Start ")..x.start.." → "..m.start..L(" · Plan bis "," · planned to ")..x.through..
+    add(1,L("Start ","Start ")..x.start..(x.start~=m.start and L(" / jetzt "," / now ")..m.start or "")..L(" · Plan bis "," · planned to ")..x.through..
         L(" mit "," in ")..x.planned..L(" Aktionen"," crafts"))
     if x.gap then add(1,L("Beobachtung lückenhaft. Nur belegte Serien gezählt.","Incomplete history. Verified batches only.")) end
     add(1,L("Ist: ","Observed: ")..x.actions..L(" Aktionen, +"," crafts, +")..x.gain..
@@ -266,7 +273,7 @@ local function difference(m,add)
     end
     if m.changed then add(1,L("Wechsel von ","Switched from ")..(m.rows[m.changed] and m.rows[m.changed].name or '?').." · "..cause(m.trigger)) end
     if m.priorCash and m.priorCash~=m.best.capital then
-        add(2,L("Zukauf vorher ","Previous cash ")..money(m.priorCash).." → "..money(m.best.capital).." · "..cause(m.trigger))
+        add(2,L("Zukauf vorher ","Previous cash ")..money(m.priorCash)..L(" / jetzt "," / now ")..money(m.best.capital).." · "..cause(m.trigger))
     end
     for _,id in ipairs(P.ids(x.used)) do
         add(2,name(id)..L(" · verbraucht "," · consumed ")..x.used[id]..L(" · übrig "," · left ")..tostring(m.prices[id] and m.prices[id].bags or "?"))
@@ -346,6 +353,8 @@ local function sales(m,add)
         L(" · ohne künftige Erlöse"," · no future receipts"))
     local d=m.plan
     if d.npcDifference then
+        row(L("Nur neue Produkte an NPC minus Zukauf ","New output to vendor minus purchases ")..
+            money(t.npcProceeds-d.cash)..L(" · möglicher Geldfluss, kein Gewinn"," · possible cash flow, not profit"))
         row(L("Nur NPC-Vergleich · eingesetzte eigene Ware ","NPC comparison only · used from bags ")..money(d.npcOwned)..
             L(" · Restverkauf "," · spare sale ")..money(d.npcSpare))
         row(L("Gegen Direktverkauf · Mehraufwand ","Extra cost vs selling materials ")..money(d.npcDifference)..
@@ -410,7 +419,7 @@ local function sales(m,add)
     for _,id in ipairs(P.ids(t.rows)) do
         local r,p=t.rows[id],m.prices[id]
         row(name(id)..L(" · geplant "," · planned ")..r.produced..L(" · weiterverarbeitet "," · reused ")..r.used)
-        row(L("Zur Verwertung geplant ","Planned for sale ")..r.free..L(" · davon ohne Preis "," · unpriced ")..r.left..
+        row(L("Zur Verwertung geplant ","Planned for sale ")..r.free..L(" · ohne gesicherten Absatzweg "," · without supported outlet ")..r.left..
             L(" · reserviert "," · held ")..r.held)
         row(L("Bereits in Taschen ","Already in bags ")..tostring(p.bags or "?")..
             (p.floor and p.bags and L(" · separater Händlerwert "," · separate vendor value ")..money(p.bags*p.floor) or ""))
@@ -428,8 +437,10 @@ local function sales(m,add)
                 L(" · für geplante Stücke "," · planned units ")..money(p.floor*r.npc))
         else
             row(p.npc and L("Händlerwert je Stück ","Vendor quote per unit ")..money(p.npc.unit)..
+                L(" · bedingt für "," · conditional for ")..r.free.." x = "..money(p.npc.unit*r.free)..
                 L(" · Händlerzugang prüfen"," · check vendor access") or L("Händlerankauf offen.","Vendor proceeds unknown."))
         end
+        if not p.curve then row(L("AH-Verkauf offen · ","AH sale unresolved · ")..reason(p.reason or "missing_price")) end
         local history=r.marketHistory
         if history then
             row(L("Angebote über 14 Tage · Beobachtungstage ","14-day asks · days observed ")..history.n..
@@ -508,27 +519,54 @@ local function saleLog(m,line)
     end
 end
 -- Shorten labels by UTF-8 code point. Keep the identity when names collide.
-local function short(s,id,n)
-    local count=0
-    for pos in s:gmatch("()[%z\1-\127\194-\244]") do
-        count=count+1
-        if count>n then return s:sub(1,pos-1).."... #"..id end
+local function guidance(m)
+    local criteria={
+        value=L("Material und Gebühren","Material and fees"),cash=L("Wenig Zukaufgeld","Cash needed"),
+        reliable=L("Weniger Grün, dann Gelb · keine Garantie","Fewer greens, then yellows · no guarantee"),
+        few=L("Wenige Aktionen bei +1","Few crafts assuming +1"),
+        profit=L("Nettoaufwand im Budget","Net cost within budget")}
+    local a,b=m.best,m.alt
+    local why=criteria[m.mode].." · "
+    if m.mode=="profit" and a.resale and a.resale.open then
+        why=L("Netto offen · nur belegte Werte · ","Net unknown · supported amounts only · ")
     end
-    return s
+    if not b or b.target~=a.target then
+        return why..(a.provisional and L("Preise offen. Deckung prüfen.","Prices missing. Check coverage.") or
+            L("Kein Vergleich bis zum selben Ziel.","No comparison to the same target."))
+    end
+    if a.finance and b.finance and a.finance~=b.finance then return why..L("Finanzierung entscheidet","Funding decides") end
+    if a.provisional~=b.provisional or a.unpriced~=b.unpriced then
+        return why..L("Preislücken der Alternative","Alternative missing prices")
+    end
+    if a.provisional then
+        why=why..L("Wert offen. Ungedeckte Stücke ","Value unknown. Uncovered units ")..a.missingUnits.." / "..b.missingUnits
+        if a.missingUnits~=b.missingUnits then return why end
+        if a.priority~=b.priority then return why..L(" · Strategie entscheidet"," · strategy decides") end
+    elseif a.net~=b.net then
+        local format=(m.mode=="cash" and money) or ((m.mode=="few" or m.mode=="reliable") and tostring) or value
+        return why..(m.mode=="reliable" and L("Farbgewicht ","Color score ") or "")..format(a.net).." / "..format(b.net)
+    end
+    if a.cash~=b.cash then return why..L(" · bekannte Ausgaben "," · known expenses ")..money(a.cash).." / "..money(b.cash) end
+    if not a.provisional and a.ticks~=b.ticks then return why..L(" · Verbrauch entscheidet"," · material value decides") end
+    if a.unlockCount~=b.unlockCount then return why..L(" · weniger Freischaltungen"," · fewer unlocks") end
+    return why..L(" · Gleichstand der Kriterien"," · tied on criteria")
+end
+local function seen(v)
+    return v.location.." / "..v.zone.." · "..(date and date("%d.%m.%y %H:%M",v.at) or tostring(v.at))
 end
 local function headline(m)
     local d=m.plan
     local why=d.action
-    local label=d.recipe and short(m.rows[d.recipe].name,d.recipe,30)
+    local label=d.recipe and m.rows[d.recipe].name
     if why=="funds" then
         return d.shortCash and L("Vorab fehlt ","Short before purchase ")..money(d.shortCash)..L(" · benötigt "," · required ")..money(d.due)
             or L("Vorab Budget prüfen.","Check funds first.")
     elseif why=="rank" then
         return L("Ausbildung bis ","Train to ")..d.offer.to.." · "..d.offer.location.." · "..money(d.due)
     elseif why=="learn" then
-        return L("Zuerst lernen · ","Learn first · ")..short(m.rows[d.item].name,d.item,28).." · "..d.offer.location.." · "..money(d.due)
+        return L("Zuerst lernen · ","Learn first · ")..m.rows[d.item].name.." · "..d.offer.location.." · "..money(d.due)
     elseif why=="supply" or why=="price" then
-        local gap=L("Nächste Aktion · fehlt ","Next craft · missing ")..d.amount.." x "..short(name(d.item),d.item,32)
+        local gap=L("Nächste Aktion · fehlt ","Next craft · missing ")..d.amount.." x "..name(d.item)
         if why=="price" then
             return gap..(d.reason=="historical" and L(" · Händlerangebot prüfen"," · verify vendor offer") or L(" · Preis prüfen"," · check price"))
         end
@@ -536,9 +574,17 @@ local function headline(m)
         return gap.."\n"..source.." · "..d.purchase.." x · "..money(d.due)..L(" für den Plan"," for the plan")
     elseif why=="verify" or why=="craft" then
         local first=(d.intermediate and L("Vorstufe · ","Intermediate · ") or "")..label.." · "..d.immediate..
-            (why=="craft" and L(" jetzt möglich"," ready now") or L(" gedeckt, Rezept prüfen"," covered, check recipe"))
+            (why=="craft" and L(" jetzt möglich"," ready now") or L(" laut Material, im Beruf prüfen"," covered by bags, check profession"))
         if d.single and not d.bagsUnknown then
-            return first.."\n"..L("Bis ","To ")..d.through..L(" (+1) fehlt "," (+1) missing ")..d.missing.." x "..short(name(d.single),d.single,34)
+            local p,l=m.prices[d.single],m.best.lines[d.single]
+            local q=l.quote
+            local offer=""
+            if d.visit and p.vendorState=="visit" and q and q.vendorPacks>0 then
+                offer=" · "..d.visit.location.." "..q.vendorQuantity..L(" für "," for ")..money(q.vendorCopper)..
+                    L(" · Rest "," · spare ")..q.vendorRemainder
+                if d.funds and d.funds>0 then offer=offer..L(" · zu wenig "," · short ")..money(d.funds) end
+            end
+            return first.."\n"..L("Bis ","To ")..d.through..L(" (+1) fehlt "," (+1) missing ")..d.missing.." x "..name(d.single)..offer
         elseif d.missing==0 and not d.bagsUnknown and m.best.capital==0 then
             return first..L(" · Kein Zukauf nötig"," · No purchases needed")
         end
@@ -554,6 +600,7 @@ local function describe(m)
     local function add(i,s) local rows=list[i];rows[#rows+1]=s end
     local b=m.best
     local options=P.ids(m.recipes)
+    if b then add(1,guidance(m)) end
     sales(m,add)
     adaptive(m,add)
     compare(m,add)
@@ -600,32 +647,44 @@ local function describe(m)
             add(1,labels[mode]..L(" über den Weg · Gelb "," across route · yellow ")..details.yellow..L(" · Grün "," · green ")..details.green..
                 (r.info.note and " · "..r.info.note or ""))
             for _,id in ipairs(r.list) do add(1,"    "..(s.crafts*r.inputs[id]).." x "..name(id)) end
-            if #opt>0 then add(1,L("Auch möglich: ","Also eligible: ")..table.concat(opt,", ")) end
+            if #opt>0 then add(1,L("Auch möglich: ","Also eligible: ")..table.concat(opt,", ")..
+                ((b.unknown or not m.alt or m.alt.unknown) and L(" · Vollkostenvergleich offen"," · total costs unresolved") or "")) end
         end
-        add(2,L("Taschen ohne Bank. Reserven gelten für diese Sitzung. Preisquelle beim Material.","Bags only. Reservations apply this session. Price basis per material."))
+        local extraLines=list[2]
+        list[2]={}
+        -- Two consecutive rows per item, six slots per page.
         for _,id in ipairs(P.ids(b.lines)) do
             local p,a=m.prices[id],b.lines[id]
-            local q=a.quote
-            add(2,("%s   x%d   "..L("Tasche %s · frei genutzt %d · reserviert %d · selbst %d","bags %s · used %d · held %d · made %d")):format(
-                name(id),a.total,tostring(p.bags or "?"),a.owned,p.reserved,a.self))
-            add(2,L("Zukauf ","Need ")..a.buy.."   "..(q and ("AH "..q.auctionQuantity.." / "..money(q.auctionCopper)..
-                L(" · Händler "," · vendor ")..q.vendorPacks.." x "..(p.vendor and p.vendor.packQuantity or 0).." / "..money(q.vendorCopper)..
-                L(" · Rest geplant "," · expected spare ")..q.vendorRemainder) or reason(a.reason)))
+            local q,h=a.quote,p.history
+            add(2,name(id)..L(" · Bedarf "," · need ")..a.total..L(" · Tasche "," · bags ")..(p.bags or "?")..
+                L(" · reserviert "," · held ")..p.reserved..L(" · genutzt "," · used ")..a.owned..
+                L(" · selbst "," · made ")..a.self..L(" · fehlt "," · missing ")..a.buy)
+            local detail=a.buy==0 and L("Gedeckt · kein Einkauf","Covered · no purchase") or reason(a.reason or "missing_price")
+            if q and a.buy>0 then
+                detail=q.auctionQuantity>0 and "AH "..q.auctionQuantity.." / "..money(q.auctionCopper) or ""
+                if q.vendorPacks>0 then
+                    local who=p.vendorState=="visit" and m.plan.visit.location or L("Schätzung","Estimate")
+                    detail=detail.." "..who.." "..q.vendorPacks.." x "..p.vendor.packQuantity..L(" für "," for ")..
+                        money(q.vendorCopper)..L(" · Rest "," · spare ")..q.vendorRemainder
+                end
+            elseif h and a.buy>0 then
+                detail=L("Zuletzt ","Last seen ")..seen(h.visit).." · "..(h.item.pack or "?")..
+                    L(" für "," for ")..money(h.item.cost)..L(" · Verfügbarkeit unbestätigt"," · availability unconfirmed")
+            end
+            if p.bags==nil then detail=L("Taschenstand offen · Mengen prüfen","Bags unknown · check quantities") end
+            add(2,detail)
             if p.curve then
-                add(2,p.key.."   "..p.curve.quantity..L(" verfügbar · Alter "," available · age ")..(m.at-p.at).."s")
+                add(4,name(id).." · AH "..p.curve.quantity..L(" verfügbar · Alter "," available · age ")..(m.at-p.at).."s")
                 local n=q and q.auctionQuantity or a.buy
                 local previous=0
                 for _,tier in ipairs(p.curve.tiers) do
                     if previous>=n then break end
-                    add(2,"    "..(math.min(n,tier.quantity)-previous).." x "..money(tier.unit))
+                    add(4,name(id).."   "..(math.min(n,tier.quantity)-previous).." x "..money(tier.unit))
                     previous=tier.quantity
                 end
             end
-            if p.vendor then
-                local label=p.vendorState=="visit" and L("Beim Händler gesehen","Observed at vendor") or L("Statische Annahme","Static estimate")
-                add(2,label.." · "..p.vendor.packQuantity.." x / "..money(p.vendor.packCopper)..L(" · Geplanter Einkauf: "," · Planned purchase: ")..(q and q.vendorQuantity or "?")..L(" Stück"," units"))
-            elseif p.vendorUnknown then add(2,L("Händler nicht bestätigt, hier ohne Händler.","Vendor unconfirmed, excluded.")) end
         end
+        for _,detail in ipairs(extraLines) do add(2,detail) end
         if b.unpriced then
             add(2,(b.estimated and L("Geschätzte Teilzahlung ","Estimated subtotal ") or L("Bekannte Teilzahlung ","Known subtotal "))..money(b.cash)..L(" + offen für "," + unknown for ")..b.missingUnits..L(" Stück"," units"))
         end
@@ -656,17 +715,20 @@ local function describe(m)
     for _,r in ipairs(m.page.rows) do
         if r.conflict then
             local color=({orange="Orange",yellow=L("Gelb","Yellow"),green=L("Grün","Green"),gray=L("Grau","Gray")})[r.currentColor]
-            add(3,r.name.." · "..(color or "?")..L(" bei "," at ")..m.start..L(" · Farbverlauf offen"," · future difficulty unresolved"))
+            add(3,r.name.." · "..(color or "?")..L(" bei "," at ")..m.start..L(" · Katalog weicht ab, Verlauf offen"," · catalog disagrees, progression unknown"))
         end
     end
-    add(4,L("Nur fehlende Preisziele. + geplant, … vertagt, - offen. Belegt den Detailauftrag.","Only price gaps. + planned, … deferred, - unresolved. Uses the detail session."))
     local selected={}
-    for i,id in ipairs(m.scan) do selected[id]=i<=29 and "+" or "…" end
-    for _,a in ipairs(m.missing) do add(4,(selected[a.id] or "-").."   "..name(a.id).."   "..reason(a.reason)) end
+    for i,id in ipairs(m.scan) do selected[id]=i<=29 and L("bereit","ready") or L("vertagt","deferred") end
+    for _,a in ipairs(m.missing) do
+        local kind=b and b.lines[a.id] and L("Material","Material") or b and b.remaining[a.id] and L("Verkauf","Sale") or L("Alternative","Alternative")
+        add(4,kind.." · "..name(a.id).." · "..reason(a.reason).." · "..(selected[a.id] or L("zuerst Daten prüfen","check data first")))
+    end
     if #m.missing==0 then add(4,L("Keine offenen Preisziele im betrachteten Weg.","No pending prices in this search.")) end
     return list
 end
 local function redraw()
+    if home and app.refreshSkillHome then app.refreshSkillHome() end
     if not dirty and report and report.valid and not report.valid() then V.invalidate("expired");return end
     local m=report
     local b=m and m.best
@@ -699,6 +761,12 @@ local function redraw()
     end
     local visible=not dirty and m
     local lines=visible and visible.display[tab] or {}
+    if visible and tab==4 then
+        local why=used() and L("Detailauftrag bereits genutzt","Detail session already used") or
+            #m.scan==0 and L("Keine prüfbaren Detailziele","No eligible detail targets") or
+            L("Optional im AH manuell prüfen","Optional manual check at AH")
+        f.info:SetText(why..L(" · Preislücke bedeutet nicht Materialmangel."," · a price gap is not a shortage."))
+    end
     local pages=math.max(1,math.ceil(#lines/6))
     if visible then page=math.max(1,math.min(page,pages));selectedPages[tab]=page end
     f.num:SetText(visible and page.." / "..pages or "-")
@@ -730,20 +798,28 @@ local function ownWindow()
     local frame=ProfessionsFrame or TradeSkillFrame
     return not frame or not frame:IsShown() or not app.skillProfession or app.skillProfession(C_TradeSkillUI or {})~=nil
 end
+local function statusChanged(d)
+    return d.recipe and (d.action=="verify" or d.craftable~=nil) and inputs.status and d.craftable~=inputs.status(d.recipe)
+end
 function V.current()
     local m=report or overview
-    if not m or job or dirty or waiting() or view.running or not ownWindow() then return end
+    if not m or m.savedGoal~=goalFor(m.skill) or m.generation~=generation or m.mode~=modes[mode] or job or dirty or waiting() or view.running or not ownWindow() then return end
     local profile=app.learningProfile()
+    local current=app.skillProfession and app.skillProfession(C_TradeSkillUI or {})
+    if current and current~=m.skill then return end
     if not profile or not sameProfile(stamp,profile.pages[m.skill]) or not inputs.valid() or inputs.bagsChanged() then return end
+    if statusChanged(m.plan) then return end
     return m.plan
 end
 function V.homeText()
     local d=V.current()
     if d then
-        local first=d.headline:match("^[^\n]+")
-        return first.."\n"..L("Skillweg ","Skill path ")..d.start.." - "..d.through.." / "..d.goal..
+        return d.headline.."\n"..L("Skillweg ","Skill path ")..d.start.." - "..d.through.." / "..d.goal..
             L(" · +1 je Versuch nur angenommen"," · +1 per attempt assumed")
     end
+    if home and (dirty or job or checkQueued or waiting()) then return L("Skillweg wird geprüft …","Checking skill path …") end
+    if home and not subject then return L("Eigenen Beruf öffnen und erfassen.","Open and capture your profession.") end
+    if home and not goalFor(subject.skill) then return L("Beruf skillen öffnen und Ziel bestätigen.","Open Level profession and confirm a target.") end
     if subject and goalFor(subject.skill) then
         local p=app.learningProfile()
         local page=p and p.pages[subject.skill]
@@ -760,7 +836,7 @@ local function schedule(reason)
         if waiting() then checkQueued=nil;count("heldPlans");return end
         local changes=dirty
         dirty,checkQueued=nil,nil
-        if not f:IsShown() or view.running then return end
+        if not activeView() or view.running then return end
         local profile=app.learningProfile()
         local sheet=profile and profile.pages[skills[index]]
         if changes and changes.profile then
@@ -772,6 +848,7 @@ local function schedule(reason)
         if changes and changes.events.PLAYER_LEVEL_UP and inputs and UnitLevel("player")~=inputs.level then changes.force=true end
         local changed=not ownWindow() or not changes or changes.force or not inputs or not inputs.valid()
             or changes.bags and inputs.bagsChanged() or not sameProfile(stamp,sheet)
+            or report and statusChanged(report.plan)
         if changed then
             local why=changes and table.concat(P.ids(changes.events),",") or reason
             if job then reset() end
@@ -788,7 +865,7 @@ end
 function V.invalidate(event)
     overview=nil
     if waiting() then count("heldPlans");return end
-    if not f or not f:IsShown() or not (job or report) then
+    if not activeView() or not (job or report) then
         count("irrelevant")
         if event=="access" and app.refreshSkillHome then app.refreshSkillHome() end
         return
@@ -813,7 +890,7 @@ function V.invalidate(event)
     schedule()
 end
 local function startSaved()
-    if not f or not f:IsShown() or view.running or job or report or checkQueued or waiting() or f.editing or not subject then return end
+    if not activeView() or view.running or job or report or checkQueued or waiting() or f.editing or not subject then return end
     local goal=goalFor(subject.skill)
     local profile=app.learningProfile()
     local sheet=profile and profile.pages[subject.skill]
@@ -831,7 +908,7 @@ local function selectSkill()
     startSaved()
 end
 function V.captured()
-    if not f or not f:IsShown() or f.editing or waiting() or view.running then return end
+    if not activeView() or f.editing or waiting() or view.running then return end
     local active=app.skillProfession and app.skillProfession(C_TradeSkillUI or {})
     if subject and (not active or active==subject.skill) and (job or report or checkQueued) then return end
     if not subject or active and active~=subject.skill then
@@ -846,7 +923,7 @@ end
 local requests={seen={},n=0}
 local function warm(m,src)
     local v=src.access and src.access.visit
-    if not v or v.kind~="vendor" or v.error or not src.npcMiss or not m.best then return end
+    if v and (v.kind~="vendor" or v.error) or not src.npcMiss or not m.best then return end
     if requests.visit~=v then requests={visit=v,seen={},n=0} end
     local function request(id)
         local p=m.prices[id]
@@ -956,13 +1033,20 @@ local function record(m,t)
             m.priorCash,x.cash,m.trigger,"paid_unknown")
         for _,id in ipairs(P.ids(x.used)) do line("consumed",id,x.used[id],m.prices[id] and m.prices[id].bags) end
     end
+    local evidence=0
     for _,r in ipairs(m.page.rows) do
         if r.conflict then
+            evidence=evidence+1
+            if evidence<=8 then
+                line("color_evidence",r.id,r.output,r.referenceOutput,r.rawBand,r.verified,m.page.at,
+                    r.effective,r.effectiveColor,r.proof,r.learned,r.gap,r.difficulty,r.currentColor,"no_projection")
+            end
             line("color_conflict",r.id,r.name,m.skill,m.start,m.cap,m.page.modifier,r.currentColor,r.catalogColor,
                 r.difficulty,r.canSkillUp,r.points,r.required,r.yellow,r.green,r.gray,r.learned,r.proof,r.blocked,r.restriction,
                 r.rangeSource,r.clientRequired,m.page.source,r.materialsFromClient,"current_only")
         end
     end
+    if evidence>8 then line("color_evidence_skipped",evidence-8) end
     local f=m.forecast
     if f then
         local h=f.first or f.sample or {}
@@ -1019,6 +1103,10 @@ local function record(m,t)
         for _,id in ipairs(P.ids(b.lines)) do
             local a,p=b.lines[id],m.prices[id]
             local q=a.quote or {}
+            if p.history then
+                local h=p.history
+                line("prior_only",id,h.visit.npc,h.visit.at,h.item.state,h.item.pack,h.item.cost)
+            end
             if p.vendorState then line("vendor",id,p.vendorState,p.vendor and p.vendor.packCopper,p.vendor and p.vendor.packQuantity,q.vendorQuantity,q.vendorRemainder) end
             line("item",id,p.key,p.source,p.at,a.total,p.bags,p.reserved,a.owned,a.self,a.buy,q.auctionCopper,q.vendorPacks,q.vendorCopper,q.vendorRemainder,a.reason)
         end
@@ -1029,7 +1117,7 @@ local function record(m,t)
 end
 calculate=function(trigger)
     if type(trigger)~="string" then trigger="manual" end
-    f.editing=nil
+    f.editing=nil;f.reopened=nil
     if waiting() then count("heldPlans");redraw();return end
     if job then reset();f.message=L("Abgebrochen","Cancelled");redraw();return end
     reset()
@@ -1071,7 +1159,11 @@ calculate=function(trigger)
     local token=generation
     local src=P.inputs(subject.skill,held)
     if scenario>0 and app.skillPolicy then src.policy=app.skillPolicy.scenario(scenario) end
-    local t=P.job(subject,goal,modes[mode],src)
+    local skill,distance,key=subject.skill,goal-subject.level,modes[mode]
+    src.block=function(dt,operation)
+        if app.skillSession and app.skillSession.block then app.skillSession.block(dt,token,skill,distance,trigger,key,operation) end
+    end
+    local t=P.job(subject,goal,key,src)
     job=t;inputs=src
     count("started")
     if trigger~="manual" then count("replans") end
@@ -1099,13 +1191,16 @@ calculate=function(trigger)
             count("expansions",t.result.expansions or 0)
             report=t.result;report.generation=token;overview=nil
             report.trigger=trigger
+            report.savedGoal=goalFor(report.skill)
             local d=report.plan
             d.version=token
+            local render=GetTimePreciseSec()
             d.headline=headline(report)
             report.npcChecks,report.npcMiss=src.npcChecks or 0,src.npcMiss or 0
             track(report)
             report.display=describe(report)
             record(report,t)
+            count('displayLogUs',math.floor((GetTimePreciseSec()-render)*1e6+.5))
             warm(report,src)
         end
         redraw()
@@ -1121,14 +1216,17 @@ end
 local function build()
     f=app.widgets.panel(790,606,"CraftDeja   /   "..L("Beruf skillen","Level profession"))
     local events={"ITEM_DATA_LOAD_RESULT","BAG_UPDATE_DELAYED","PLAYER_MONEY","SKILL_LINES_CHANGED","UNIT_SPELLCAST_SUCCEEDED","PLAYER_LEVEL_UP","PLAYER_ENTERING_WORLD"}
-    f:SetScript("OnHide",function()
+    function f.listen() for _,k in ipairs(events) do f:RegisterEvent(k) end end
+    function f.release()
+        if home then return end
         for _,k in ipairs(events) do f:UnregisterEvent(k) end
         -- Keep a read-only link for the home view, never a second search.
         local candidate=not dirty and not job and report
-        reset()
-        overview=candidate or nil
-    end)
-    f:SetScript("OnShow",function()for _,k in ipairs(events) do f:RegisterEvent(k) end end)
+        f.editing=nil
+        if candidate then overview=candidate;report=nil else reset() end
+    end
+    f:SetScript("OnHide",f.release)
+    f:SetScript("OnShow",f.listen)
     f:SetScript("OnEvent",function(_,event,unit,cast,spell)
         if event=="ITEM_DATA_LOAD_RESULT" then
             if requests.seen[unit]~="pending" or requests.visit~=app.skillAccess.visit then return end
@@ -1145,9 +1243,16 @@ local function build()
     f.prof=button(f,18,37,206,"",function() index=index<#skills and index+1 or 1;selectSkill() end)
     text(f,235,41,47,20,L("Ziel","Goal"))
     f.target=field(288,38,53,3)
-    f.target:SetScript("OnTextChanged",function(_,user)if user then local again=job or report or f.editing;reset();f.editing=true;redraw();if again then schedule("target") end end end)
+    f.target:SetScript("OnTextChanged",function(_,user)
+        if not user then return end
+        -- On reopening, an unsaved draft must not turn a cache hit
+        -- into an implicit request. Explicit calculation saves the goal.
+        local again=job or report and not f.reopened or f.editing
+        reset();f.editing=true;redraw()
+        if again then schedule("target") end
+    end)
     f.mode=button(f,353,37,211,"",function()
-        local again=job or report or checkQueued
+        local again=job or report or checkQueued or f.editing
         reset();mode=mode%#modes+1
         local db=CraftDejaForeverAHPhaseFiveTests
         if type(db)=="table" then db.levelPreference=modes[mode] end
@@ -1217,7 +1322,7 @@ local resumePlan=false
 function V.craftState(started,rec)
     overview=nil
     if not started and rec then accountSeries(rec) end
-    if not f or not f:IsShown() then resumePlan=false;return end
+    if not activeView() then resumePlan=false;return end
     if started then
         resumePlan=not not (resumePlan or job or report or checkQueued)
         reset();redraw()
@@ -1232,7 +1337,7 @@ function V.craftState(started,rec)
         C_Timer.After(.24,function()
             if token~=checkQueued then return end
             checkQueued=nil
-            if waiting() or not f:IsShown() or view.running then return end
+            if waiting() or not activeView() or view.running then return end
             local profile,reason=(app.refreshCraftProfile or app.captureLearning)("series")
             local sheet=profile and profile.pages[rec.prof]
             if reason=="open_profession" or not sheet or sheet.level~=rec.after then
@@ -1248,7 +1353,7 @@ function V.craftState(started,rec)
     redraw()
 end
 function V.trialRecorded(t)
-    if not report or dirty or job or not f or not f:IsShown() then return end
+    if not report or dirty or job or not f or not activeView() then return end
     local m=report
     if m.skill~=t.prof or m.start~=t.before or t.after~=t.before or not m.forecast then return end
     local s=m.best.segments[1]
@@ -1268,15 +1373,41 @@ function V.setDefault(key)
     end
     mode=1
 end
-function V.show()
+-- One controller, two surfaces. A hidden panel only keeps its event
+-- subscriptions while home is actively displaying the shared plan.
+local function enter(asHome)
     if not f then build() end
-    if f:IsShown() and (f.editing or checkQueued or job) then return end
     local profile=app.learningProfile()
-    if f:IsShown() and report and ownWindow() and profile and sameProfile(stamp,profile.pages[report.skill])
-        and inputs and inputs.valid() and not inputs.bagsChanged() then redraw();return end
+    local current=app.skillProfession and app.skillProfession(C_TradeSkillUI or {})
+    if current and not view.running and not waiting() and not (profile and profile.pages[current]) then
+        profile=app.captureLearning("skill-entry")
+    end
+    local opening=not asHome and not f:IsShown()
+    if opening then f:Show() end
+    if f.editing or checkQueued or job then return end
+    local previous=report or overview
+    if previous and (not previous.savedGoal or previous.savedGoal==goalFor(previous.skill)) and (not current or current==previous.skill) and previous.mode==modes[mode]
+        and previous.goal==tonumber(f.target:GetText()) and V.current() then
+        report,overview=previous,nil
+        if opening then f.reopened=true end
+        count("reusedPlans");redraw();return
+    end
     skills=P.ids(profile and profile.pages or {})
     index=1
-    local active=app.skillProfession and app.skillProfession(C_TradeSkillUI or {})
-    for i,k in ipairs(skills) do if k==(active or subject and subject.skill) then index=i end end
-    selectSkill();f:Show();startSaved()
+    for i,k in ipairs(skills) do if k==(current or subject and subject.skill) then index=i end end
+    if asHome and ((current and skills[index]~=current) or (not current and #skills~=1)) then
+        if not f:IsShown() then reset();subject=nil end
+        return
+    end
+    selectSkill()
 end
+function V.enterHome()
+    home=true
+    enter(true)
+    f.listen()
+end
+function V.leaveHome()
+    home=nil
+    if f and not f:IsShown() then f.release() end
+end
+function V.show() enter(false) end

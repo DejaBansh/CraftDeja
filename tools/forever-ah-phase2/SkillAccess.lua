@@ -126,7 +126,7 @@ local function begin(kind)
     local _,build=read(GetBuildInfo)
     local v={kind=kind,npc=npc,owner=read(UnitGUID,"player"),count=count,at=read(GetServerTime),build=build,rows={},location=read(UnitName,"npc") or "?",
         zone=read(GetRealZoneText) or "?",level=read(UnitLevel,"player"),faction=read(UnitFactionGroup,"player")}
-    if kind=="vendor" and CraftDejaForeverAHPhaseFivePrices and app.resolveMarket then
+    if CraftDejaForeverAHPhaseFivePrices and app.resolveMarket then
         v.scope,v.marketReason=read(app.resolveMarket,CraftDejaForeverAHPhaseFivePrices)
     end
     if not num(count) or count>512 then v.error="list";return v end
@@ -154,6 +154,34 @@ function A.scan(kind)
     if identity()~=v.npc then v.error="identity" end
     return v
 end
+-- Context is private SV only. Never promote a visit to a live offer.
+local function scoped(store,owner)
+    local h=type(store)=="table" and store.skillHints
+    if type(h)~="table" or h.schema~=1 or type(h.visits)~="table" or not owner then return end
+    local scope=read(app.resolveMarket,CraftDejaForeverAHPhaseFivePrices)
+    local _,build=read(GetBuildInfo)
+    local faction=read(UnitFactionGroup,"player")
+    if not scope or not faction then return end
+    local rows={}
+    for i=1,math.min(#h.visits,6) do
+        local v=h.visits[i]
+        if type(v)=="table" and v.owner==owner and v.scope==scope and v.faction==faction and v.build==build
+            and num(v.at) and v.at<=GetServerTime() and num(v.npc) and type(v.rows)=="table" and #v.rows<=512
+            and type(v.location)=="string" and type(v.zone)=="string" then
+            rows[#rows+1]=v
+            if v.kind=="trainer" and not rows.trainer then
+                rows.trainer=v
+                rows.bySpell={}
+                for _,r in ipairs(v.rows) do
+                    if type(r)=="table" and num(r.spell) and not r.mapping then
+                        if rows.bySpell[r.spell]~=nil then rows.bySpell[r.spell]=false else rows.bySpell[r.spell]=r end
+                    end
+                end
+            end
+        end
+    end
+    return rows
+end
 function A.snapshot()
     local store=CraftDejaForeverAHPhaseFiveTests
     local v=A.visit
@@ -165,7 +193,7 @@ function A.snapshot()
         if why then v=nil end
     end
     return {revision=A.revision,visit=v,visitReason=why,owner=owner,
-        prior=type(store)=="table" and store.skillVisits or nil}
+        hints=scoped(store,owner),prior=type(store)=="table" and store.skillVisits or nil}
 end
 function A.current(s)
     return A.revision==s.revision and s.owner==read(UnitGUID,"player") and
@@ -202,7 +230,7 @@ function A.material(src,id)
         end
         local found
         for _,o in ipairs(visit.rows or {}) do
-            if o.item==id and o.material then
+            if type(o)=="table" and o.item==id and o.material then
                 if found then return nil,"conflict" end
                 found=o
             end
@@ -223,8 +251,19 @@ function A.material(src,id)
                 updatedAt=v.at,npc=v.npc,source="visit"},"visit"
         end
     end
+    for _,old in ipairs(s.hints or {}) do
+        if old.kind=="vendor" then
+            local item,err=match(old)
+            if err then return nil,"conflict" end
+            if item then
+                if item.state~="listed" or not num(item.pack) or item.pack==0 or not num(item.cost) then return nil,"historical" end
+                return nil,"historical",{visit=old,item=item}
+            end
+        end
+    end
+    -- Legacy snapshots have no owner. Only suppress a static estimate.
     local prior=s.prior and s.prior.vendor
-    if type(prior)=="table" and prior.rows and match(prior) then return nil,"historical" end
+    if type(prior)=="table" and type(prior.rows)=="table" and match(prior) then return nil,"historical" end
 end
 function A.options(m,r,src,options)
     local s=src.access
@@ -244,15 +283,6 @@ function A.options(m,r,src,options)
     local o,err
     if valid(v,src) then o,err=find(v,r.id) end
     if err then gap(err);return out end
-    if not o and type(s.prior)=="table" then
-        for _,k in ipairs({"trainer","vendor"}) do
-            local old=s.prior[k]
-            if type(old)=="table" and type(old.rows)=="table" and type(old.location)=="string" and old.npc and old.zone then
-                local hint=find(old,r.id)
-                if hint then m.sources[r.id]={location=place(old),kind=k,row=hint,at=old.at,historical=true};break end
-            end
-        end
-    end
     if o then
         m.sources[r.id]={location=place(v),kind=v.kind,row=o,at=v.at}
         if v.kind=="trainer" then
@@ -436,6 +466,19 @@ function J.start(version)
         if old and old.kind==kind and type(old.rows)=="table" then J.write("history",visitText(old,"historical")) end
     end
 end
+-- Streaming measurements precede rotation, including unfinished jobs.
+function J.block(dt,version,profession,distance,trigger,mode,operation)
+    local c=J.counts
+    local ns=math.floor(dt*1e9+.5)
+    J.count("measuredBlocks")
+    J.count("measuredNs",ns)
+    if ns>8000000 then J.count("above8ms") end
+    if ns>=16000000 then J.count("atLeast16ms") end
+    if not c.maxBlockNs or ns>c.maxBlockNs then
+        c.maxBlockNs=ns
+        J.peak=table.concat({version,profession,distance,trigger,mode,operation},"/")
+    end
+end
 function J.finish()
     if app.skillAttempts then app.skillAttempts.close() end
     local s=J.active
@@ -457,7 +500,9 @@ function J.finish()
     end
     table.sort(stats)
     s.closed=GetServerTime()
-    s.summary="CDJS|"..s.id.."|summary|"..(J.serial+1).."|END "..s.closed.." | omitted="..n.." | "..table.concat(stats," ")
+    s.summary="CDJS|"..s.id.."|summary|"..(J.serial+1).."|END "..s.closed.." | omitted="..n.." | "..table.concat(stats," ")..
+        " | detailCount="..#(s.plans or {}).." compactCount="..#(s.compact or {})..
+        " | peakContext="..(J.peak or "?").." | above8="..(J.counts.above8ms or 0).." atLeast16="..(J.counts.atLeast16ms or 0)
 end
 
 -- Compare facts, not timestamps. A changed page, NPC or owner invalidates the
@@ -487,6 +532,23 @@ local function publish(v,log,unchanged)
     local saved={}
     for k,value in pairs(v) do if k~="scope" and k~="marketReason" and k~="bySpell" and k~="byMaterial" and k~="owner" then saved[k]=value end end
     store.skillVisits[v.kind]=saved
+    if store.skillHints==nil then store.skillHints={schema=1,visits={}} end
+    local h=store.skillHints
+    if type(h)=="table" and h.schema==1 and type(h.visits)=="table" and #h.visits<=6 and v.npc and v.owner and v.scope then
+        local list=h.visits
+        for i=#list,1,-1 do
+            local old=list[i]
+            if type(old)=="table" and old.kind==v.kind and old.npc==v.npc and old.scope==v.scope and old.owner==v.owner then
+                table.remove(list,i)
+            end
+        end
+        if not v.error then
+            local hint={owner=v.owner,scope=v.scope}
+            for k,value in pairs(saved) do hint[k]=value end
+            table.insert(list,1,hint)
+        end
+        if #list>6 then table.remove(list) end
+    end
     J.count(v.kind..".snapshots")
     for _,r in ipairs(v.rows) do if r.mapping then J.count("mapping."..r.mapping) end end
     log(visitText(v,"observed"),v.kind)

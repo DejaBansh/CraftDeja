@@ -70,13 +70,13 @@ local function inputs(skill,reserved)
     local run=root and root.lastRun
     local wallet=GetMoney()
     local access=app.skillAccess and app.skillAccess.snapshot()
+    local build=select(2,GetBuildInfo())
+    local faction,level=UnitFactionGroup("player"),UnitLevel and UnitLevel("player")
     local function fresh()
-        if access and access.visit and access.visit.kind=="vendor" then
-            if select(2,GetBuildInfo())~=access.visit.build then return false end
-            if book then
-                local current,why=app.resolveMarket(root)
-                if current~=scope or why~=marketReason then return false end
-            end
+        if select(2,GetBuildInfo())~=build or faction~=UnitFactionGroup("player") or level~=(UnitLevel and UnitLevel("player")) then return false end
+        if book then
+            local current,why=app.resolveMarket(root)
+            if current~=scope or why~=marketReason then return false end
         end
         return not access or app.skillAccess.current(access)
     end
@@ -85,7 +85,6 @@ local function inputs(skill,reserved)
         local current=GetServerTime()
         return fresh() and current>=now and current<=expires and root==CraftDejaForeverAHPhaseFivePrices and (not root or (root.overview==o and root.lastRun==run)) and GetMoney()==wallet
     end
-    local faction=UnitFactionGroup("player")
     local src={access=access,scope=scope,marketReason=marketReason,at=now,stamp=active and o.at,money=wallet,skill=skill,valid=valid,
         level=UnitLevel and UnitLevel("player"),faction=faction,build=select(2,GetBuildInfo())}
     local observed={}
@@ -123,7 +122,7 @@ local function inputs(skill,reserved)
             src.npcChecks=(src.npcChecks or 0)+1
             if value.npcStatus=="item_cache_missing" then src.npcMiss=(src.npcMiss or 0)+1 end
         end
-        if access then value.vendor,value.vendorState=app.skillAccess.material(src,id) end
+        if access then value.vendor,value.vendorState,value.history=app.skillAccess.material(src,id) end
         if value.vendorState then
             value.vendorUnknown=not value.vendor
         elseif id==3371 and app.vendorReagents[id][faction] then
@@ -207,7 +206,9 @@ local function solve(page,goal,mode,src,timer,closing)
     if goal>m.target and #m.rankEvents==0 then m.rankEvents[1]={at=m.cap,confirmed=false,hint=page.nextRank} end
     if m.start>=m.cap and m.target<=m.cap then m.reason="rank";return m end
     if goal<=m.start or goal%1~=0 or goal>450 then m.reason="target";return m end
+    src.operation="paths"
     app.skillPaths.search(m,page,src,account,timer,closing)
+    src.operation="prices"
     local seen={}
     local function collect(lines)
         for _,id in ipairs(sorted(lines)) do
@@ -267,12 +268,14 @@ local function solve(page,goal,mode,src,timer,closing)
         if app.skillResale then app.skillResale.details(m,b,src) end
         if app.skillChance and app.skillAttempts then
             local begin=timer()
+            src.operation='forecast'
             m.forecast=app.skillChance.evaluate(m,app.skillAttempts.lookup,closing)
             m.forecast.ms=(timer()-begin)*1000
         end
     end
     if app.skillPolicy then
         local begin=timer()
+        src.operation='policy'
         app.skillPolicy.attach(m,src,closing)
         m.policy.ms=(timer()-begin)*1000
     end
@@ -383,6 +386,7 @@ function P.job(page,goal,mode,src)
         return t.blocks>=490 or t.elapsed>=.55
     end)
         local start=timer()
+        src.operation='projection'
         projectPlan(t.result,src)
         t.result.plan.ms=(timer()-start)*1000
     end)
@@ -403,6 +407,7 @@ function P.job(page,goal,mode,src)
         local dt=clock()-start
         t.blocks=t.blocks+1;t.elapsed=t.elapsed+dt;t.peak=max(dt,t.peak)
         t.durations[t.blocks]=dt
+        if src.block then src.block(dt,src.operation or 'solve') end
         if t.elapsed>=.7 or t.thread and t.blocks>=600 then t.cancel("budget") end
         if not t.thread then
             table.sort(t.durations)

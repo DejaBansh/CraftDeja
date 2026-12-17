@@ -60,6 +60,9 @@ $lastClosed=$ordered|Where-Object complete|Select-Object -Last 1
 function Format-Session($s){
     "=== Sitzung $($s.id) | Abschluss=$($s.complete) ==="
     if(!$s.complete){'UNVOLLSTAENDIG - kein eindeutiger Start/Abschluss'}
+    if($s.rows | Where-Object {$_.area -ceq "summary" -and $_.body.Contains("measuredBlocks=")}){
+        'Planungsbloecke ganze Sitzung | measuredNs/maxBlockNs in ns | peakContext = Version/Beruf/Abstand/Ausloeser/Strategie/letzte Phase | above8 >8ms | atLeast16 >=16ms | UI separat'
+    }else{'Sitzungsmaximum aller Planungsbloecke unbekannt. Detailmaxima koennen unvollstaendig sein.'}
     'Skill offer: Slot | Spell | Vorlage/Material | Status | Preis/Gebuehr | Gebinde | Bestand | Rest | Beruf | Rang | Skill | Berufstext | Name | Bindung | Zusatzkosten | Linktyp | Produkt | Bedingung | API-Form | Zuordnung | Materialberufe | kaufbar'
     foreach($area in 'header','summary','errors','scan','trainer','vendor','history','actions','craft','sales','compact','plans'){
         $rows=@($s.rows|Where-Object {$_.area -ceq $area}|Sort-Object seq,pos)

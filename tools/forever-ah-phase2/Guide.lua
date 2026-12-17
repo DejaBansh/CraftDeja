@@ -33,7 +33,24 @@ end
 local function text(parent,x,y,w,h,body,style)
     local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontHighlight")
     t:SetPoint("TOPLEFT",x,-y);t:SetSize(w,h);t:SetJustifyH("LEFT");t:SetJustifyV("TOP")
-    t:SetText(body or "");return t
+    t:SetText(body or "")
+    -- Long localized text wraps normally. The complete string remains
+    -- available even when native font scaling clips the final line.
+    if GameTooltip and t.GetText and t.IsTruncated and w>=500 then
+        local hit=CreateFrame("Frame",nil,parent)
+        hit:SetAllPoints(t);hit:EnableMouse(true)
+        hit:SetScript("OnEnter",function()
+            if t:IsTruncated() then
+                GameTooltip:SetOwner(hit,"ANCHOR_RIGHT")
+                GameTooltip:SetText(t:GetText() or "",1,1,1,true)
+                GameTooltip:Show()
+            end
+        end)
+        hit:SetScript("OnLeave",function()
+            if GameTooltip:IsOwned(hit) then GameTooltip:Hide() end
+        end)
+    end
+    return t
 end
 local function button(f,x,y,w,name,fn)
     local b=CreateFrame("Button",nil,f,"UIPanelButtonTemplate")
@@ -174,6 +191,7 @@ function app.enableGuide(view,command,status,save)
         f=panel(710,490,"CraftDeja   /   "..L("Übersicht","Overview").."    "..view.version)
         f:SetScript("OnHide",function()
             visible=false;cancel();listen(false)
+            if app.skillView and app.skillView.leaveHome then app.skillView.leaveHome() end
             f:UnregisterEvent("BAG_UPDATE_DELAYED");f:UnregisterEvent("PLAYER_MONEY")
         end)
         f:SetScript("OnEvent",function(_,event)
@@ -182,7 +200,7 @@ function app.enableGuide(view,command,status,save)
             else refreshSoon() end
         end)
         f.info=text(f,20,43,670,57)
-        f.next=text(f,20,109,669,50,nil,"GameFontNormalLarge")
+        f.next=text(f,20,109,669,50,nil,"GameFontNormal")
         f.book=text(f,20,162,664,65)
         f.progress=text(f,20,230,668,45,nil,"GameFontNormal")
         f.full=button(f,18,280,245,L("Marktübersicht aktualisieren","Refresh market overview"),function()start("replicate 15")end)
@@ -197,7 +215,7 @@ function app.enableGuide(view,command,status,save)
         button(f,588,344,103,L("Diagnose","Diagnostics"),function()diagnose=not diagnose;paint()end)
         button(f,477,379,214,L("Meine Spielweise","My preferences"),setup)
         f.level=button(f,18,379,450,L("BERUF SKILLEN","LEVEL PROFESSION"),function()
-            if not view.running then hide();app.skillView.show() end
+            if not view.running then app.skillView.show();hide() end
         end)
         f.foot=text(f,20,417,666,60,nil,"GameFontHighlightSmall")
     end
@@ -240,7 +258,7 @@ function app.enableGuide(view,command,status,save)
         elseif not fresh then advice=L("Nach mindestens 15 Minuten seit letztem Vollscan Übersicht aktualisieren.","Refresh overview at least 15 minutes after the last full scan.")
         elseif not p or p.yes==0 then advice=L("Eigenen Beruf öffnen oder nur Favoriten prüfen.","Open your profession or check favorites only.")
         else advice=L("Rezept wählen oder alle erlernten Rezepte persönlich prüfen.","Choose a recipe or check all learned recipes.") end
-        local skill=not view.running and not s.used and app.skillView and app.skillView.homeText and app.skillView.homeText()
+        local skill=not view.running and not s.used and not (s.open and not s.ready) and app.skillView and app.skillView.homeText and app.skillView.homeText()
         f.next:SetText(skill or advice)
         local pick=p and p.byID[p.pick]
         f.book:SetText((p and p.yes..L(" erlernt · "," learned · ")..p.unknown..L(" offen"," unknown") or W.prior() or L("Beruf noch nicht erfasst","Profession not captured"))..
@@ -279,6 +297,7 @@ function app.enableGuide(view,command,status,save)
             app.skillView.setDefault(key)
         end
         retry=0;visible=true;f:Show()
+        if not view.running and not status().used and app.skillView and app.skillView.enterHome then app.skillView.enterHome() end
         f:RegisterEvent("BAG_UPDATE_DELAYED");f:RegisterEvent("PLAYER_MONEY")
         paint()
     end

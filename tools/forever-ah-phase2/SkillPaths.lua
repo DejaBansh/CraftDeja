@@ -403,6 +403,12 @@ local function project(m,page,src)
             local o=src.access.visit.bySpell and src.access.visit.bySpell[info.id]
             if o then m.sources[info.id]={row=o,location=src.access.visit.location,kind="trainer"} end
         end
+        local hints=src.access and src.access.hints
+        local prior=hints and hints.trainer
+        local hint=prior and hints.bySpell and hints.bySpell[info.id]
+        if hint and not m.sources[info.id] and hint.skill==m.skill then
+            m.sources[info.id]={row=hint,location=prior.location.." / "..prior.zone,kind="trainer",at=prior.at,historical=true}
+        end
         if type(info.learned)~="boolean" then why="unknown"
         elseif info.learned==false and not why then why="status" end
         if (not why or why=="unlearned") and info.required and info.gray and info.yellow and info.green and
