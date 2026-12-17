@@ -1,5 +1,11 @@
 # CraftDeja — Testnachweise
 
+## 17.12.2026 · Phase 5.14E.1 · Händlerankauf und Planverlauf
+
+Basis `b295aac68d8e89eb78d6412563f117694a8209c1`, Build `92aaafa872fe4db3e77eb6c7f228ccd9437e6fc6`. ZIP `4E9793C494B5F6F696A7A4120A96C405E6786C62C0F57342C66BFEC1A3AB94D0`. [Dateiprüfsummen und Git-Eingaben](docs/evidence/forever-phase5-14e1.json), Manifest-SHA256 `F871230841E995FD3ABACA0312B08587760FE925D115FB448830E91692F9429A`. Zweifacher bytegleicher Nachbau. Neue Händlerfälle A–W und bestehende E-Fälle, zweimal 3.200 Modelle mit identischen Ergebnisdateien, 600 Verkaufsabläufe, D 2.000, C.1 1.000, 38 Standardfälle und Watch, Queue 545, Adapter 165, Windows-Spieler 805/805. Getrennte Gruppen mit Überschneidungen. PowerShell 5.1 und DE/EN geprüft. E.1 nicht live ausgeführt.
+
+[Prüfergebnisse](docs/PHASE514E1_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514E1_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14E · Verkauf und Nettokosten
 
 Version 1.0.0-phase5.14E, technische Basis f08a08486a18b9153d34b7f447a71ed72e649306, Build 20c3bdcaf7ddcefd57c06a6004fa95846a8bd154. Zwei bytegleiche Bauten, 29 Dateien, 26 Lua-Module, 41 Git-Eingaben. ZIP F883A4DF30981CE91984FC2C392333AB0D5430245AFDEC34FA08167719ACBABF. [Manifest](docs/evidence/forever-phase5-14e.json) 40F974DD8B32B7F7546B5A8084723EECF47A30D0EC8FC7D6B5028F086BA91233. Spieler 805, Queue 545, Adapter 165, Standardprofil 38. A–W und 600 synthetische Verkaufsabläufe bestanden. Je 3.200 Eingaben mit Seeds 5141705 und 5141807. Je 500 offene Bewertungen. Bei 2.695 bzw. 2.696 von 2.700 bewertbaren Wegen Referenzminimum erreicht. Worst Case 110,5 bzw. 131 Kupfer. Alle vollständigen Grundwege erhalten. Einzelgruppen überlappen. D für die beobachtete Live-Folge bestätigt. E ist noch nicht installiert.

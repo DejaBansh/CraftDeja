@@ -1,5 +1,11 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 17.12.2026 · Phase 5.14E.1 · Händlerankauf und Planverlauf
+
+Für 71427 gelten Leerstring und die konkret beobachtete Kennung `INVTYPE_NON_EQUIP_IGNORE` für zulässige ungebundene Standardstapel. Bei ungeklärten Varianten, Kontext oder Preis erfolgt keine Gutschrift. Bestandswert, Erlös der neu geplanten Menge, Gebindezahlung, wirtschaftlicher Verbrauch und verbuchter Zufluss bleiben getrennt. Nur belegte Mindestwerte lassen die genaue Gewinnrechnung offen. Der Detailring bleibt bei 16 Blöcken, eine eigene Spur hält bis zu 48 zusammengefasste Kurzstände. Keine zusätzliche AH-Sendung.
+
+[Prüfergebnisse](docs/PHASE514E1_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514E1_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14E · Verkauf und Nettokosten
 
 Erst das Skillziel erreichen. Im optionalen Modus `profit` beeinflusst nur eine geeignete Verwertung die Wegwahl. Die Differenz des bewerteten Endbestands zwischen zwei Zuständen verhindert, dass ein später verbrauchtes Produkt zugleich als verkauft zählt. Überschuss ohne Fortschritt darf die Strategie nicht künstlich verlängern. Offene Eingänge finanzieren keine Beschaffung. Ohne vollständige Belege bleibt die Nettosumme offen. Eine Preiszeile oder ein Goldereignis genügt nicht für eine Projektbuchung. Begrenztes Buch je Charakter, Markt und Build. Volle offene Bereiche sperren neue Einträge. Keine neue AH-Abfrage durch Anzeige oder Bilanz. Die Breite sechs und das gemeinsame Budget von 1.600 Expansionen bleiben erhalten. Die Näherung kann bessere Alternativen verlieren.

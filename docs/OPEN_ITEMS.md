@@ -1,5 +1,13 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 17.12.2026 · Phase 5.14E.1 · Händlerankauf und Planverlauf
+
+- E-01 · Teilweise live bestätigt. E rechnete 21-mal ohne AH-Versand, nahm aber den Händlerwert für 5997 nicht an. In E.1 im Modell behoben.
+- E1-01 · Einmal passiv nach Freigabe 5 Kupfer pro Stück, 35 geplant und 80 separat, 20 Zukauf, Besuchsende, Cache und Journal prüfen. Die echten Rückgaben der drei Materialien sind noch offen.
+- E-02 bis E-04 bleiben offen. Keine belegte Absatzchance, keine exakte Suche bei Budgetgrenzen und keine tatsächliche Verkaufsgutschrift aus bloßen Referenzwerten.
+
+[Prüfergebnisse](PHASE514E1_RESULTS.md) · [Berechnung und Quellen](PHASE514E1_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14E · Verkauf und Nettokosten
 
 C1-02 und D-01 sind für die beobachtete Erstrechnung, Zielpersistenz und die getrennten Modelle bestätigt. Schriftbild im Spiel bleibt gesondert prüfbar. C-01, C-03, D-02 und D-03 bleiben offen.

@@ -1,5 +1,11 @@
 # CraftDeja — hier beginnen
 
+## 17.12.2026 · Phase 5.14E.1 · Händlerankauf und Planverlauf
+
+Lokaler Testbuild `1.0.0-phase5.14E.1` aus `92aaafa872fe4db3e77eb6c7f228ccd9437e6fc6`. Nur der technische Worktree, kein Push oder Installation. Die passive Prüfung von E zeigte eine falsche Slotprüfung. E bleibt installiert. Nach gesonderter Freigabe den Kandidaten aus `reports/tests/forever-phase5-14e1/final/` verwenden. Ein gemeinsamer lesender Besuch bei Kor'geld genügt. Alchimie 78/150, Ziel 85, keine Herstellung, kein Handel oder Scan.
+
+[Prüfergebnisse](docs/PHASE514E1_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514E1_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14E · Verkauf und Nettokosten
 
 Die automatische Erstplanung, die Modellwechsel und die Händlergrenze aus D wurden mit dem letzten Live-Lauf bestätigt. Aktueller lokaler Prüfkandidat ist 1.0.0-phase5.14E, Build 20c3bdcaf7ddcefd57c06a6004fa95846a8bd154. Nur das Paket unter `reports/tests/forever-phase5-14e/final/` verwenden. D bleibt installiert. Alchimie 78/150, Ziel 85, 18 Silberblatt, 8 Friedensblumen, 6 Leere Phiolen. Keine Verkaufserwartung als Geldbestand anrechnen. Auf gesonderte Freigabe für Sicherung, Installation und den gemeinsamen lesenden Test warten. Keine Spielhandlung und keine Folgeentwicklung.

@@ -1,5 +1,11 @@
 # CraftDeja — aktueller Projektstand
 
+## 17.12.2026 · Phase 5.14E.1 · Händlerankauf und Planverlauf
+
+E wurde passiv beobachtet. 21 Rechnungen und korrekter Gebindeeinkauf, aber kein aktiver Ankauf trotz bestätigter 5 Kupfer für 5997. E.1 behebt die Slotprüfung im isolierten Paket und ergänzt die getrennte Anzeige für geplante Stücke, Taschen und Geldfluss. Der vollständige Materialwert bleibt bei fehlender Wiederbeschaffung offen. Offline bestätigt, Live-Abnahme steht aus. Keine produktive Preisfreigabe.
+
+[Prüfergebnisse](docs/PHASE514E1_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514E1_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14E · Verkauf und Nettokosten
 
 D ist für sechs persönliche Rechnungen live bestätigt. E ergänzt die fünfte Wahl „Möglichst gewinnbringend skillen“, die Seite „Verkauf & Bilanz“, begrenzte Erlöse im Gesamtweg und passive Verkaufshinweise. Die bisherige Standardwahl bleibt bestehen. Zukauf und Kaution sind vorzufinanzieren. Es gibt keine live qualifizierte AH-Absatzquote. E ist ausschließlich lokal und offline geprüft. Installiert bleibt D. Spielerpaket 3.x, Scannergrenzen und vorhandene Spielerdaten bleiben unverändert.

@@ -1,5 +1,11 @@
 # CraftDeja — nächste Schritte
 
+## 17.12.2026 · Phase 5.14E.1 · Händlerankauf und Planverlauf
+
+E.1 ist der lokale Korrekturstand für Händlerankauf und Sitzungsnachweis. Als Nächstes nach Freigabe den Händlerwechsel, den aktiven Stückwert und die getrennten Mengen gemeinsam im Spiel bestätigen. Sucharchitektur, Produktivintegration und weitere Entwicklung bleiben außerhalb dieses Auftrags.
+
+[Prüfergebnisse](docs/PHASE514E1_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514E1_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14E · Verkauf und Nettokosten
 
 D ist für die beobachtete persönliche Bedienfolge bestätigt. Die erste wirtschaftliche Verwertung im Skillweg liegt mit E lokal vor. Nächster Schritt nach Freigabe ist ein einziger passiver Test bei 78/150 für Strategiewechsel, Material, Verkauf, Händlerbesuch und Export. Für spätere AH-Bewertungen braucht es vergleichbare Angebotsverläufe mit belegtem Ausgang, Gebühren und eindeutiger Zuordnung zum Projekt. Automatische Transaktionen bleiben ausgeschlossen. Kein grafischer Umbau und kein neuer Entwicklungsschritt in diesem Auftrag.
