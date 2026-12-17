@@ -272,7 +272,7 @@ local function difference(m,add)
 end
 local function adaptive(m,add)
     local o=m.policy
-    if m.sensitivity then
+    if m.sensitivity and not (o and o.grade=="C") then
         local h=m.sensitivity
         add(3,L("Nur bei konstanten Einzelkosten, +1 sicher mit ","Only at fixed cost and +1 certain with ")..m.rows[h.a].name)
         add(3,m.rows[h.b].name..L(" günstiger über "," cheaper above ")..("%.4f%%"):format(100*h.p)..
@@ -319,9 +319,10 @@ local function adaptive(m,add)
         add(3,planName()..L(" · bis "," · up to ")..a.at..L(" Aktionen · Vorrat "," crafts · stock ")..money(a.cash)..
             L(" · Deckung >= "," · covered >= ")..("%.2f%%"):format(math.floor(a.covered*10000)/100))
         for _,id in ipairs(P.ids(a.need)) do
-            add(3,name(id)..L(" · Ø Bedarf bis Abbruch "," · mean up to cutoff ")..("%.2f"):format(o.expected[id] or 0)..L(" · Bedarf bis "," · need up to ")..a.need[id]..L(" · Kauf "," · buy ")..a.units[id])
+            add(3,name(id)..L(" · Ø Bedarf im Messbereich "," · mean in range ")..("%.2f"):format(o.expected[id] or 0)..L(" · Bedarf bis "," · need up to ")..a.need[id]..L(" · Kauf "," · buy ")..a.units[id])
         end
     else add(3,L("Reserve außerhalb Modellgrenze","Reserve unavailable")) end
+    if o.short and o.short>0 then add(3,L("Zukauf jetzt nicht finanzierbar.","First purchase unaffordable.")) end
     if o.grade=="B" then add(3,("n=%d · +Skill %.1f%% .. %.1f%%"):format(o.n,100*o.lo,100*o.hi)..L(" · Schätzbereich"," · estimate interval")) end
     if o.tail or o.partial then add(3,L("Begrenzte Auswertung. Offene Wege.","Limited comparison. Unresolved paths.")) end
     add(3,L("Nur im Modell, bei gleichbleibendem Angebot.","Model only, assuming stable offers."))
@@ -624,7 +625,7 @@ local function record(m,t)
     local o=m.policy
     if o then
         line("policy",m.mode,o.grade,o.source,o.scope,o.status,"assumed+1",o.assumption,"modelOnly",o.grade=="C",
-            o.n,o.lo,o.hi,o.method,"budget",o.expansions,m.totalExpansions,o.states,o.hits,o.discarded,o.sweeps,o.cut,o.error,o.ms)
+            o.n,o.lo,o.hi,o.method,o.build,o.proof,"budget",o.expansions,m.totalExpansions,o.states,o.hits,o.discarded,o.sweeps,o.cut,o.error,o.ms)
         if o.status=="model" then
             line("expect","first",o.first,"unlock",o.unlock,"immediate",o.immediate,"actions",o.actions,"value",o.value,
                 "cash",o.cash,"fee",o.training,"template",o.template,"rank",o.rank,"objective",o.cost,"alt",o.alternative,o.other,
@@ -852,10 +853,10 @@ local function build()
     text(f,20,470,522,40,L("+1 ist ein Szenario. Berechnen speichert das Ziel. AH-Frische offen.",
         "+1 is a scenario. Calculate saves the goal. AH freshness unverified."))
     f.result=text(f,20,513,520,35,"")
-    f.model=button(f,555,518,210,L("Vergleich: aus","What if: off"),function()
+    f.model=button(f,555,518,210,L("Was wäre wenn? Aus","What if: off"),function()
         if job or dirty or waiting() or view.running or f.editing then return end
         scenario=scenario==0 and .5 or scenario==.5 and .75 or 0
-        f.model:SetText(scenario==0 and L("Vergleich: aus","What if: off") or L("Szenario +1: ","What if +1: ")..(scenario*100).."%")
+        f.model:SetText(scenario==0 and L("Was wäre wenn? Aus","What if: off") or L("Szenario +1: ","What if +1: ")..(scenario*100).."%")
         if report then
             tab=3;page=1
             calculate("model")

@@ -42,11 +42,11 @@ local function authorized(m,q)
         q.source=="" or type(q.scope)~="string" or q.scope=="" then return false end
     if q.grade=="C" then return q.explicit==true end
     if not m.context.build or m.context.build~=q.build or q.reviewed~=true or
-        type(q.matches)~="function" or not q.proof or q.proof=="" then return false end
+        type(q.matches)~="function" or type(q.proof)~="string" or q.proof=="" then return false end
     if q.grade=="A" then return true end
     return q.grade=="B" and q.independent==true and finite(q.n) and q.n%1==0 and q.n>=40
         and finite(q.lo) and finite(q.hi) and q.lo>=0 and q.hi<=1 and q.hi>q.lo
-        and q.hi-q.lo<=.25 and q.method and q.method~=""
+        and q.hi-q.lo<=.25 and type(q.method)=="string" and q.method~=""
 end
 local function distribution(m,q,r,at)
     if q.grade~="C" and not q.matches(m,r.info,at) then return end
@@ -492,6 +492,7 @@ local function compute(m,q,closing)
     if not authorized(m,q) then return out end
     out.grade,out.source,out.scope,out.assumption=q.grade,q.source,q.scope,q.assumption
     out.n,out.lo,out.hi,out.method=q.n,q.lo,q.hi,q.method
+    out.build,out.proof=m.context.build,q.proof
     if m.target~=m.goal then out.status="rank";return out end
     local c={m=m,out=out,stage={unlocks=0},work=0,ops=0,cuts={},prices=m.prices,
         providers=m.providers,rankAt=m.rankAt,expansions=m.expansions,closing=closing}
@@ -517,12 +518,13 @@ local function sensitivity(m)
     local low,high
     for i,r in ipairs(m.ordered) do
         if i>48 then break end
-        if r.info.learned and r.skill<=m.start and r.grey>m.start and not r.info.conflict then
+        if r.info.learned and r.skill<=m.start and r.grey>m.start and not r.info.conflict and
+            not (r.outputItem and m.requiredItems[r.outputItem]) then
             local cost=0
             for _,id in ipairs(r.list) do
                 local p=m.prices[id]
                 local n=replacement(p,0,r.inputs[id])
-                if not n or p.vendorState=="reference" then cost=0;break end
+                if not n or p.vendorState=="reference" or m.providers[id] then cost=0;break end
                 cost=cost+n
             end
             if cost>0 then
@@ -557,7 +559,7 @@ function S.attach(m,src,closing)
     end
     m.policy=compute(m,model,closing)
     m.totalExpansions=m.expansions+m.policy.expansions
-    if m.policy.grade~="C" and m.policy.status=="model" and not m.policy.cut then
+    if m.policy.grade~="C" and m.policy.status=="model" and not m.policy.cut and m.policy.short==0 then
         m.adaptive=m.policy
     end
 end

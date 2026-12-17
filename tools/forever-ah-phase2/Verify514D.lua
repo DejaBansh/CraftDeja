@@ -117,6 +117,8 @@ local function main()
         matches=function()return true end,distribution=halfB}
     o,m=compute(1,{r1,r2},{[11]=shop(100),[12]=shop(60)},rule)
     assert(m.adaptive.first==1 and m.best.segments[1].recipe==2)
+    o,m=compute(1,{r1,r2},{[11]=shop(100),[12]=shop(60)},rule,"value",nil,function(s)s.money=1 end)
+    assert(o.short==99 and not m.adaptive and o.withinWallet==0)
     rule.grade="B";rule.n=80;rule.independent=true;rule.lo=.39;rule.hi=.61;rule.method="synthetic"
     assert(compute(1,{r2},{[12]=shop(60)},rule).first==2)
     rule.n=2;assert(compute(1,{r2},{[12]=shop(60)},rule).grade=="D")
@@ -171,6 +173,12 @@ local function main()
     assert(limited.status=="limited" and fallback.complete and fallback.totalExpansions<=1600)
     local invalid=compute(2,{r1},{[11]=shop(1)},function() error("bad provider") end,nil,nil,function(src) src.expectFault=true end)
     assert(invalid.status=="limited" and invalid.error)
+    local task=app.skillPlan.job({name="Cancel",skill=171,level=1,maximum=75,at=5000,rows={r1,r2}},16,"value",
+        {money=10000,policy=S.scenario(.5),read=function()return depth(1,1,3) end})
+    local now=0
+    local function clock() now=now+.0007;return now end
+    assert(not task.step(clock));task.cancel("superseded")
+    assert(task.step(clock) and not task.result and not task.thread)
     print("PASS A-O stochastic route, exact jumps, conditional fees, shared shopping, joint reserves, invalid laws, A/B gate, protected route")
 end
 main()
