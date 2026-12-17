@@ -80,6 +80,14 @@ assert(check(function(sc)sc.reagentSlotSchematics[1].reagents[2]={itemID=2592} e
 assert(check(function(_,api)api.GetRecipeCooldown=function()return 10,false,0,0 end end).blocked=="limited")
 assert(check(function(_,api)api.GetRecipeRequirements=function()return {{type=1,name="Tool",met=false}} end end).blocked=="requirement")
 assert(check(function(_,api)api.GetRecipeInfo=function(id)return {recipeID=id,learned=id==2963,relativeDifficulty=3} end end).blocked=="color_conflict")
+local mismatch=check(function(_,api)
+    api.GetRecipeInfo=function(id)return {recipeID=id,learned=id==2963,relativeDifficulty=3,canSkillUp=false,numSkillUps=1} end
+end)
+if not packageDir or loadfile(packageDir.."/SkillChance.lua") then
+    assert(mismatch.currentColor=="gray" and mismatch.catalogColor~="gray" and mismatch.difficulty==3)
+    assert(mismatch.points==1 and mismatch.canSkillUp==false and mismatch.blocked=="color_conflict")
+    assert(s.color(mismatch,mismatch.atLevel)=="gray" and not s.color(mismatch,mismatch.atLevel+1))
+end
 -- A grey provider remains useful even in a long learned recipe list.
 local busy=model(app,197,50,75,true)
 local checked=0

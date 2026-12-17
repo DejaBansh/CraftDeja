@@ -192,13 +192,26 @@ A.install(log,"1.0.0-phase5.14B.1")
 visit("PLAYER_LOGIN")
 app.captureLearning("skill")
 app.skillView.show()
+if arg[4]=="scenario" then
+    app.skillAttempts.lookup=function()return app.skillChance.scenario(.5) end
+    click(575,37);drain()
+    assert(J.counts.started==1)
+    local lines=table.concat(J.active.plans[1]," ")
+    assert(lines:find("hypothetical") and lines:find("reserve | 95 | 28"))
+    for i=1,5 do click(555,485) end
+    assert(J.counts.started==1 and J.counts.nativeSends==0)
+    print("PASS hypothetical end-to-end",locale)
+    return
+end
 click(575,37);drain()
 local counts=J.counts
 assert(counts.completed==1 and counts.started==1)
 click(206,161);click(151,435);tab(2,2)
 if app.skillChance then
     for i=1,5 do click(555,485);tab(2,2) end
-    J.write("craft","Craft | simulation | unchanged")
+    local skillText=panel.reserve.text
+    assert(skillText:find(de and "Modell" or "Model"))
+    assert(J.active.plans[1][1]:find("Skill | 171"))
 end
 for i=1,100 do emit("BAG_UPDATE_DELAYED");emit("UNIT_SPELLCAST_SUCCEEDED","player","cast",999999) end
 assert(#queue==1);drain();tab(2,2)
@@ -254,6 +267,29 @@ t=counts.started
 bench("events100",100,function() for i=1,100 do emit("BAG_UPDATE_DELAYED")end;drain() end)
 assert(counts.started==t)
 bench("journal1000",1000,function()J.write("actions","model action")end)
+if app.skillAttempts then
+    -- Feed the actual listener and journal in the UI fixture. Deliberately
+    -- synthetic output, never written to the game.
+    local event
+    for _,w in ipairs(frames) do
+        if w~=panel and w~=A.frame and w.scripts.OnEvent then event=w.scripts.OnEvent end
+    end
+    local get=C_TradeSkillUI.GetBaseProfessionInfo
+    C_TradeSkillUI.GetBaseProfessionInfo=function()local b=get();b.skillModifier=0;return b end
+    C_TradeSkillUI.GetRecipeInfo=function(id)return {recipeID=id,learned=true,relativeDifficulty=2,canSkillUp=true} end
+    C_TradeSkillUI.GetRecipeSchematic=function(id)
+        local slots={}
+        for _,id in ipairs({765,2447,3371}) do slots[#slots+1]={required=true,reagentType=1,quantityRequired=1,reagents={{itemID=id}}} end
+        return {recipeID=id,outputItemID=5997,recipeType=1,quantityMin=1,quantityMax=1,reagentSlotSchematics=slots}
+    end
+    event(nil,"UNIT_SPELLCAST_START","player","model",7183)
+    for _,id in ipairs({765,2447,3371}) do bags[id]=bags[id]-1 end
+    bags[5997]=1
+    event(nil,"UNIT_SPELLCAST_SUCCEEDED","player","model",7183)
+    event(nil,"BAG_UPDATE_DELAYED")
+    drain()
+    assert(counts["craft.unchanged"]==1 and counts.started==t)
+end
 visit("PLAYER_LOGOUT")
 local s=J.active
 assert(#s.header==1 and #s.vendor==2 and #s.trainer==2 and #s.plans==16 and counts["omitted.plans"]>0 and s.summary)

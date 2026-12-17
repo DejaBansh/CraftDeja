@@ -12,6 +12,7 @@ UnitLevel=function()return 10 end
 for _,file in ipairs({"Economy","ProfitTest","VendorReagents","PriceStore","SkillSearch","SkillData","SkillPlan"}) do
     if file=="SkillPlan" and loadfile(dir.."/SkillAccess.lua") then load("SkillAccess") end
     if file=="SkillPlan" and loadfile(dir.."/SkillPaths.lua") then load("SkillPaths") end
+    if file=="SkillPlan" and loadfile(dir.."/SkillChance.lua") then load("SkillChance");load("SkillAttempts") end
     load(file)
 end
 local P=app.skillPlan
@@ -232,6 +233,7 @@ for _,prof in ipairs({171,164,165,197,202}) do
     local m,j=run(catalog,125,src)
     local finish,peak=os.clock(),collectgarbage("count")
     assert(m.best,prof)
+    if app.skillChance then assert(m.forecast.status=="unknown") end
     if j.durations then print(("TIMING %d %.1f %.1f %.1f"):format(prof,j.durations[math.ceil(#j.durations*.5)]*1000,j.p95*1000,j.peak*1000)) end
     if m.schema then
         assert(m.best.target==125 and m.expansions<=1600)
