@@ -138,10 +138,11 @@ assert(only().best.learning==50)
 GetTrainerServiceItemLink=getter
 fees[1]=nil;assert(not only().best);fees[1]=50
 table.remove(list,3);assert(not only().best);table.insert(list,3,2329)
+local projectBefore=app.skillProject
 local old=app.referenceOutputs[3170]
 app.referenceOutputs[3170]={2454,1};load("SkillAccess")
 assert(app.skillAccess.scan("trainer").rows[1].mapping=="ambiguous_output")
-app.referenceOutputs[3170]=old;app.skillAccess=A;app.skillSession=J
+app.referenceOutputs[3170]=old;app.skillAccess=A;app.skillSession=J;app.skillProject=projectBefore
 print("PASS 17 item links, acquisition 50 once, conflict, unavailable, unknown, ambiguous, missing link, "..locale)
 
 local frames,buttons,queue={}, {}, {}
@@ -352,7 +353,9 @@ if arg[4]=="timing" or arg[4]=="phaseD" or arg[4]=="series" or arg[4]=="reportB"
                 assert(modeled.best.resale.net==245 and modeled.best.capital==20 and modeled.best.resale.open)
                 C_Item.GetItemInfo=info
                 print("W PASS 78/150 to 85, 7 actions, 6 in bags, cash 20, surplus 4, proceeds open")
-                click(tabX(5),161);click(20,435);tab(5,1)
+                click(tabX(5),161)
+                for j=1,tonumber(panel.num.text:match("(%d+)$")) do click(20,435) end
+                tab(5,1)
                 assert(panel.rows[2].text:find(de and "Gewinnweg" or "profit forecast",1,true))
             end
         end
@@ -451,6 +454,8 @@ local started=counts.started
 visit("TRAINER_UPDATE");drain();assert(counts.started==started)
 visit("TRAINER_SHOW");drain();assert(counts.started==started)
 click(tabX(3),161)
+-- H moves the long provider directory to the separate source pages.
+if panel.source then click(335,485) end
 for i=2,4 do
     click(151,435);tab(3,i)
     money=money+1;emit("PLAYER_MONEY");drain();tab(3,i)
