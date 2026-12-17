@@ -142,7 +142,9 @@ function C.purchase(m,b,counts)
         local p=m.prices[id]
         local need=p and p.bags and max(0,n-max(0,p.bags-(p.reserved or 0)))
         local q=need and app.profit.skillQuote(p.curve,p.vendor,need)
-        t.lines[id]={need=n,buy=need,units=q and q.vendorQuantity+q.auctionQuantity,left=q and q.vendorRemainder}
+        t.lines[id]={need=n,buy=need,free=p and p.bags and max(0,p.bags-(p.reserved or 0)),
+            packs=q and q.vendorPacks,pack=p and p.vendor and p.vendor.packQuantity,vendor=q and q.vendorCopper,
+            estimate=p and p.vendorState=="reference",units=q and q.vendorQuantity+q.auctionQuantity,left=q and q.vendorRemainder}
         if q then cash=cash+q.cost else open=true end
         if p and p.vendorState=="reference" and q and q.vendorPacks>0 then t.estimate=true end
     end

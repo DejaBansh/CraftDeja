@@ -82,8 +82,10 @@ local function initial()
     for _,k in ipairs(maps) do t[k]={} end
     return t
 end
-local function acquire(m,s,r,at,visit)
-    if r.info.learned or s.learn[r.id] then visit(s);return end
+-- A borrowed prefix is copied only when it is actually continued. Offers
+-- already fork below, including when several providers teach the same spell.
+local function acquire(m,s,r,at,visit,borrowed)
+    if r.info.learned or s.learn[r.id] then visit(borrowed and fork(s) or s);return end
     for _,a in ipairs(r.offers) do
         if m.stop then return end
         if m.sliceEnd and m.expansions>=m.sliceEnd then cut(m,"expansions");return end
@@ -140,6 +142,11 @@ local function materials(m,s,r,at,batches,stack,depth,visit)
         count(t.owned,id,owned)
         local left=n-fromShelf-owned
         local makers=not replacing and not m.seeding and m.providers[id]
+        -- Same direct branch without allocating the recursive closure.
+        if left==0 or not makers then
+            if not m.stop then count(t.buy,id,left);take(t,i+1) end
+            return
+        end
         local function produce(v,missing,k)
             if m.stop then return end
             -- In bounded mode always consider the direct purchase first.
@@ -401,7 +408,10 @@ local function project(m,page,src)
         local why=info.restriction or info.blocked
         if src.access and src.access.visit and src.access.visit.kind=="trainer" then
             local o=src.access.visit.bySpell and src.access.visit.bySpell[info.id]
-            if o then m.sources[info.id]={row=o,location=src.access.visit.location,kind="trainer"} end
+            local v=src.access.visit
+            if o and not v.error and o.skill==m.skill then
+                m.sources[info.id]={row=o,location=v.location.." #"..v.npc.." · "..v.zone,at=v.at,kind="trainer"}
+            end
         end
         local hints=src.access and src.access.hints
         local prior=hints and hints.trainer
@@ -611,9 +621,9 @@ function X.search(m,page,src,account,timer,closing)
             for _,prev in ipairs(front) do
                 if m.expansions-before>=quota then cut(m,"expansions");break end
                 stage.attempts=stage.attempts+1
-                acquire(m,fork(prev),r,at,function(s)
+                acquire(m,prev,r,at,function(s)
                     materials(m,s,r,at,1,{},0,function(t)push(t,r)end)
-                end)
+                end,true)
                 if m.stop then break end
                 pause(m,2)
             end

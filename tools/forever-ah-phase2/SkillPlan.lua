@@ -285,6 +285,14 @@ end
 -- or mix stochastic inventory into the +1 ledger. No persisted character ID.
 local function projectPlan(m,src)
     local b=m.best
+    if m.mode=="profit" then
+        local count=0
+        for _,p in pairs(m.prices) do
+            count=count+1
+            if count%32==0 then coroutine.yield() end
+            if p.resale then m.hits=(m.hits or 0)+(p.resale.saved or 0) end
+        end
+    end
     local v=src.access and src.access.visit
     local d={schema=1,owner=src.access and src.access.owner,scope=m.scope,build=src.build,at=m.at,skill=m.skill,
         rank=m.cap,start=m.start,modifier=m.page.modifier,effective=m.page.modifier and m.start+m.page.modifier,
@@ -316,6 +324,8 @@ local function projectPlan(m,src)
         i=i+1;if i%16==0 then coroutine.yield() end
         local p=m.prices[id]
         local q=l.quote
+        l.free=p.bags and max(0,p.bags-p.reserved)
+        l.reserve=l.free and max(0,l.free-l.owned)
         l.reserved=p.reserved
         l.purchase=q and q.auctionQuantity+q.vendorQuantity
         if l.buy>0 then
@@ -345,16 +355,24 @@ local function projectPlan(m,src)
     local info=m.rows[id]
     if not info or not info.learned or info.restriction then return nextStep("check","recipe") end
     d.recipe,d.product,d.intermediate=id,info.output,first.extra~=nil
+    local capacity
     local immediate=first.crafts
     for _,item in ipairs(sorted(info.ingredients)) do
         local p=m.prices[item]
         if not p or not p.bags then return nextStep("check","bags",nil,item) end
         local free=max(0,p.bags-p.reserved)
         local need=info.ingredients[item]
-        immediate=min(immediate,floor(free/need))
+        local units=floor(free/need)
+        capacity=capacity and min(capacity,units) or units
+        immediate=min(immediate,units)
+        local l=b.lines[item]
+        if l and not first.extra then
+            -- One extra first action, retaining the actual downstream route.
+            l.retry=max(0,l.total-(l.self or 0)+need-free)
+        end
         if free<need then d.short[#d.short+1]={id=item,n=need-free} end
     end
-    d.immediate=immediate
+    d.immediate,d.capacity=immediate,capacity
     if #d.short>0 then
         local a=d.short[1]
         local p=m.prices[a.id]

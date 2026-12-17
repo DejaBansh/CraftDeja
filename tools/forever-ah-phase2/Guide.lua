@@ -36,9 +36,10 @@ local function text(parent,x,y,w,h,body,style)
     t:SetText(body or "")
     -- Long localized text wraps normally. The complete string remains
     -- available even when native font scaling clips the final line.
-    if GameTooltip and t.GetText and t.IsTruncated and w>=500 then
+    if GameTooltip and t.GetText and t.IsTruncated and y~=4 and w>=500 then
         local hit=CreateFrame("Frame",nil,parent)
         hit:SetAllPoints(t);hit:EnableMouse(true)
+        if parent.hits then parent.hits[t]=hit end
         hit:SetScript("OnEnter",function()
             if t:IsTruncated() then
                 GameTooltip:SetOwner(hit,"ANCHOR_RIGHT")
@@ -57,13 +58,87 @@ local function button(f,x,y,w,name,fn)
     b:SetPoint("TOPLEFT",x,-y);b:SetSize(w,25);b:SetText(name);b:SetScript("OnClick",fn)
     return b
 end
-local function panel(w,h,title)
+-- Positions are normalized top-left offsets in UIParent units, shared by
+-- the guide and skill tabs. Never reanchor or move a Blizzard frame.
+local function clamp(x,limit) return math.max(0,math.min(x,limit)) end
+local function unit(x) return type(x)=="number" and x>=0 and x<=1 end
+function app.panelLayout(w,h,width,height,pos,left,right)
+    local scale=math.min(1,width/(w+28),height/(h+32))
+    local manual=type(pos)=="table" and pos.schema==1 and unit(pos.x) and unit(pos.y)
+    local side=not manual and left and right and math.max(left,width-right)-12
+    if side and side>0 then scale=math.min(scale,math.max(.65,side/w)) end
+    local xMax,yMax=width-w*scale,height-h*scale
+    local x,y=xMax/2,yMax/2
+    if manual then x,y=pos.x*xMax,pos.y*yMax
+    elseif side then
+        x=left>width-right and 0 or xMax
+        if side<w*scale then y=0 end
+    end
+    return scale,clamp(x,xMax),clamp(y,yMax)
+end
+local function dragBar(f,w,h)
+    local bar=CreateFrame("Frame",nil,f)
+    bar:SetPoint("TOPLEFT",0,0);bar:SetSize(w-36,23)
+    bar:EnableMouse(true);bar:RegisterForDrag("LeftButton")
+    local moving
+    local function relayout()
+        if moving then return end
+        local db=CraftDejaForeverAHPhaseFiveTests
+        local p=ProfessionsFrame or TradeSkillFrame
+        local left,right
+        if p and p.IsShown and p:IsShown() and p.GetLeft and p:GetLeft() and p:GetRight() then
+            local factor=p:GetEffectiveScale()/UIParent:GetEffectiveScale()
+            left,right=p:GetLeft()*factor,p:GetRight()*factor
+        end
+        local scale,x,y=app.panelLayout(w,h,UIParent:GetWidth(),UIParent:GetHeight(),db and db.guidePosition,left,right)
+        f:SetScale(scale)
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT",UIParent,"TOPLEFT",x/scale,-y/scale)
+    end
+    local function start() moving=true;f:StartMoving() end
+    local function stop()
+        if not moving then return end
+        moving=nil;f:StopMovingOrSizing()
+        local db=CraftDejaForeverAHPhaseFiveTests
+        local s,width,height=f:GetScale(),UIParent:GetWidth(),UIParent:GetHeight()
+        if db and f:GetLeft() and f:GetTop() then
+            db.guidePosition={schema=1,x=clamp(f:GetLeft()*s/math.max(1,width-w*s),1),
+                y=clamp((height-f:GetTop()*s)/math.max(1,height-h*s),1)}
+        end
+        relayout()
+    end
+    f:SetScript("OnDragStart",start);f:SetScript("OnDragStop",stop)
+    bar:SetScript("OnDragStart",start);bar:SetScript("OnDragStop",stop)
+    bar:SetScript("OnMouseUp",function(_,key)
+        if key=="RightButton" and not moving and CraftDejaForeverAHPhaseFiveTests then
+            CraftDejaForeverAHPhaseFiveTests.guidePosition=nil
+            relayout()
+        end
+    end)
+    bar:SetScript("OnShow",function()
+        bar:RegisterEvent("UI_SCALE_CHANGED");bar:RegisterEvent("DISPLAY_SIZE_CHANGED")
+        relayout()
+    end)
+    bar:SetScript("OnHide",function() stop();bar:UnregisterAllEvents() end)
+    bar:SetScript("OnEvent",relayout)
+    bar:SetScript("OnEnter",function()
+        if not GameTooltip or moving then return end
+        GameTooltip:SetOwner(bar,"ANCHOR_TOP")
+        GameTooltip:SetText(L("Ziehen zum Verschieben · Rechtsklick zum Zurücksetzen","Drag to move · Right-click to reset"))
+        GameTooltip:Show()
+    end)
+    bar:SetScript("OnLeave",function() if GameTooltip and GameTooltip:IsOwned(bar) then GameTooltip:Hide() end end)
+end
+local function panel(w,h,title,fixed)
     local f=CreateFrame("Frame",nil,UIParent,"BasicFrameTemplateWithInset")
     f:Hide();f:SetPoint("CENTER");f:SetSize(w,h);f:SetFrameStrata("DIALOG")
     f:SetScale(math.min(1,UIParent:GetWidth()/(w+28),UIParent:GetHeight()/(h+32)))
     f:SetClampedToScreen(true);f:EnableMouse(true);f:SetMovable(true);f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart",f.StartMoving);f:SetScript("OnDragStop",f.StopMovingOrSizing)
     text(f,15,4,w-130,19,title,"GameFontNormal")
+    if f.GetScale and f.ClearAllPoints and not fixed then
+        dragBar(f,w,h)
+    end
     return f
 end
 app.widgets={text=text,button=button,panel=panel}
@@ -159,7 +234,7 @@ function app.enableGuide(view,command,status,save)
         if view.running then return end
         hide()
         if not welcome then
-            welcome=panel(560,530,L("CraftDeja   /   Meine Spielweise","CraftDeja   /   My preferences"))
+            welcome=panel(560,530,L("CraftDeja   /   Meine Spielweise","CraftDeja   /   My preferences"),true)
             text(welcome,22,44,515,36,L("Was ist dir beim Skillen wichtig?","What matters most when leveling?"),"GameFontNormalLarge")
             local function choice(y,key,label,help)
                 button(welcome,22,y,516,label,function()

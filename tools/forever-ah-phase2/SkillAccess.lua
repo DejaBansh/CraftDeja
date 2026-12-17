@@ -524,6 +524,7 @@ local function publish(v,log,unchanged)
         J.count("irrelevant");return
     end
     A.revision=A.revision+1
+    A.change=A.visit and "update" or "opened"
     A.visit=v
     local store=CraftDejaForeverAHPhaseFiveTests or {}
     CraftDejaForeverAHPhaseFiveTests=store
@@ -563,7 +564,7 @@ function A.install(log,version)
     for _,ev in ipairs({"TRAINER_SHOW","TRAINER_UPDATE","TRAINER_SERVICE_INFO_NAME_UPDATE","TRAINER_CLOSED",
         "MERCHANT_SHOW","MERCHANT_UPDATE","MERCHANT_CLOSED","PLAYER_LEAVING_WORLD","PLAYER_LOGIN","PLAYER_LOGOUT"}) do pcall(f.RegisterEvent,f,ev) end
     local function clear()
-        if A.visit then A.visit=nil;A.revision=A.revision+1;app.skillView.invalidate("access") end
+        if A.visit then A.change="closed";A.visit=nil;A.revision=A.revision+1;app.skillView.invalidate("access") end
     end
     local function scan()
         pending=false
@@ -604,6 +605,7 @@ function A.install(log,version)
     end
     f:SetScript("OnEvent",function(_,ev)
         if ev=="PLAYER_LOGIN" then J.start(version or "model");return end
+        if ev=="PLAYER_LOGOUT" or ev=="PLAYER_LEAVING_WORLD" then app.skillProject.stop("logout") end
         if ev=="PLAYER_LOGOUT" then epoch=epoch+1;kind=nil;J.start(version or "model");J.finish();return end
         J.event(ev)
         local incoming=ev:find("TRAINER") and "trainer" or "vendor"
@@ -623,3 +625,164 @@ function A.install(log,version)
         C_Timer.After(.08,scan)
     end)
 end
+
+-- A wallet delta is not a receipt. A correlation never credits sales, reduces
+-- a quote or changes inventory. Store small, private project summaries only.
+local Q={}
+app.skillProject=Q
+local focus,pending,sample
+local function clock() return (GetTimePreciseSec or GetServerTime)() end
+local function liveContext(x)
+    local db=CraftDejaForeverAHPhaseFivePrices
+    return x and read(UnitGUID,"player")==x.owner and select(2,GetBuildInfo())==x.build
+        and UnitFactionGroup("player")==x.faction and ((db and read(app.resolveMarket,db) or nil)==x.scope)
+end
+local function logMove(x,r)
+    J.write("actions",table.concat({"purchase",x.skill,x.goal,r.at,r.status,r.reason,r.delta or "?",r.item or "?",
+        r.units or "?",r.pack or "?",r.price or "?",r.npc or "?",x.plausible,"no_receipt"}," | "))
+end
+local function save(x,r)
+    r.at=GetServerTime()
+    if r.status=="plausible" then x.plausible=x.plausible-r.delta else x.open=x.open+1 end
+    if #x.moves>=16 then table.remove(x.moves,1);x.rotated=x.rotated+1 end
+    x.moves[#x.moves+1]=r
+    x.pending=nil
+    logMove(x,r)
+end
+function Q.stop(reason)
+    if pending and focus then
+        local r=pending.sample or sample(focus)
+        if r.bad or r.delta~=0 or r.item then
+            r.reason=reason;r.status="open"
+            save(focus.x,r)
+        else focus.x.pending=nil end
+    end
+    focus,pending=nil,nil
+end
+local function valid(x)
+    if type(x)~="table" or type(x.moves)~="table" or #x.moves>16 or type(x.used)~="table" then return false end
+    for _,k in ipairs({"skill","goal","wallet","start","planned","through","actions","gain","resolved","aggregate","open","plausible","rotated","units","created"}) do
+        if not num(x[k]) then return false end
+    end
+    for id,n in pairs(x.used) do if not num(id) or not num(n) then return false end end
+    for _,r in ipairs(x.moves) do
+        if type(r)~="table" or (r.status~="plausible" and r.status~="open") or type(r.reason)~="string" or
+            not num(r.at) or r.delta~=nil and (type(r.delta)~="number" or not num(math.abs(r.delta))) or
+            r.item and (not num(r.item) or type(r.units)~="number" or not num(math.abs(r.units))) or
+            r.pack and (not num(r.pack) or not num(r.price)) or r.npc and not num(r.npc) then return false end
+    end
+    return (not x.cash or num(x.cash)) and (not x.prev or num(x.prev)) and
+        (not x.product or num(x.product)) and (not x.initial or num(x.initial))
+end
+local function get(m,d)
+    local db=CraftDejaForeverAHPhaseFiveTests
+    local f=UnitFactionGroup("player")
+    if not (type(db)=="table" and d.owner and f and d.scope and d.build and num(m.money)) then return end
+    if db.projects==nil then db.projects={schema=1,items={}} end
+    local t=db.projects
+    if type(t)~="table" or t.schema~=1 or type(t.items)~="table" or #t.items>24 then return end
+    local list=t.items
+    for i,x in ipairs(list) do
+        if not valid(x) then return end
+        if d.owner==x.owner and d.scope==x.scope and d.build==x.build and f==x.faction and d.goal==x.goal and d.skill==x.skill then
+            if i>1 then table.remove(list,i);table.insert(list,1,x) end
+            if x.pending then save(x,{status="open",reason="interrupted"}) end
+            return x
+        end
+    end
+    local x={owner=d.owner,faction=f,build=d.build,scope=d.scope,skill=d.skill,goal=d.goal,created=m.at,
+        wallet=m.money,start=m.start,planned=m.best.crafts,through=m.best.target,units=0,actions=0,gain=0,resolved=0,aggregate=0,
+        used={},moves={},plausible=0,open=0,rotated=0}
+    if #list==24 then table.remove(list);t.evictions=(tonumber(t.evictions) or 0)+1 end
+    table.insert(list,1,x)
+    return x
+end
+function Q.attach(m)
+    Q.stop("replan")
+    local d=m.plan
+    local x=get(m,d)
+    if not x then return end
+    -- Watch the current route, its products and other goods on this vendor
+    -- page. No full bag traversal. No backfill when reopening the panel.
+    local v=d.visit
+    local a={x=x,money=m.money,bags={},quotes={},visit=v}
+    for id in pairs(m.best.lines) do
+        local p=m.prices[id]
+        a.bags[id]=p.bags
+        if p.vendorState=="visit" then a.quotes[id]=p.vendor end
+    end
+    for id in pairs(m.best.remaining) do a.bags[id]=app.bagCount(id) end
+    if v and v.kind=="vendor" then
+        for i,r in ipairs(v.rows) do
+            if i>64 then a.wide=true;break end
+            if r.item and a.bags[r.item]==nil then a.bags[r.item]=app.bagCount(r.item) end
+        end
+    end
+    if d.product and not x.product then x.product=d.product;x.initial=a.bags[d.product] end
+    if x.product~=d.product then x.mixed=true end
+    focus=a
+    return x
+end
+function Q.interrupt(reason)
+    if focus then focus.other=reason end
+    if pending then pending.other=reason end
+end
+function Q.note(ev)
+    if not focus or ev~="BAG_UPDATE_DELAYED" and ev~="PLAYER_MONEY" then return end
+    if not pending then pending={since=clock(),checks=0};focus.x.pending=true end
+    pending[ev]=true
+end
+sample=function(a)
+    local wallet=GetMoney()
+    local r={delta=num(wallet) and wallet-a.money or nil,npc=a.visit and a.visit.npc}
+    if not r.delta then r.bad="wallet" end
+    for id,n in pairs(a.bags) do
+        local after=app.bagCount(id)
+        if not after then r.bad="bags"
+        elseif after~=n then
+            if r.item then r.bad="multiple" else r.item,r.units=id,after-n end
+        end
+    end
+    local p=r.item and a.quotes[r.item]
+    if p then r.price,r.pack=p.packCopper,p.packQuantity end
+    return r
+end
+local function classify(a,t,r)
+    if not liveContext(a.x) then return "context" end
+    if t.other or a.other then return t.other or a.other end
+    if clock()-t.since>1.2 then return "late" end
+    if r.bad then return r.bad end
+    local v=a.visit
+    if not v or v.kind~="vendor" then return "no_vendor" end
+    if v~=A.visit or identity()~=v.npc or GetServerTime()<v.at or GetServerTime()-v.at>600 then return "changed" end
+    if not (t.PLAYER_MONEY and t.BAG_UPDATE_DELAYED and r.item and r.delta<0 and r.units>0) then return "incomplete" end
+    local p=a.quotes[r.item]
+    if not p or p.npc~=v.npc or a.wide then return "no_quote" end
+    if not v.byMaterial or not v.byMaterial[r.item] or v.byMaterial[r.item].cost~=r.price or
+        v.byMaterial[r.item].pack~=r.pack then return "changed" end
+    if r.units%r.pack~=0 then return "pack" end
+    local packs=r.units/r.pack
+    if not p.unlimited and (not p.stockPacks or packs>p.stockPacks) then return "stock" end
+    if -r.delta~=packs*r.price then return "price" end
+    return "matched"
+end
+-- First read after the regular .24 s coalescing interval. Bounded follow-up
+-- only on a change; require two identical readings before correlating.
+function Q.settle()
+    local a,t=focus,pending
+    if not t then return end
+    local r=sample(a)
+    if r.delta==0 and not r.item and not r.bad and not t.sample then
+        pending=nil;a.x.pending=nil;a.other=nil;return
+    end
+    t.checks=t.checks+1
+    local stable=t.sample and equal(t.sample,r)
+    t.sample=r
+    local why=classify(a,t,r)
+    if t.checks<4 and why~="late" and (not stable or why=="incomplete") then return true end
+    r.reason=(stable or why=="late") and why or "unstable"
+    r.status=r.reason=="matched" and "plausible" or "open"
+    save(a.x,r)
+    focus,pending=nil,nil
+end
+Q.matches=liveContext

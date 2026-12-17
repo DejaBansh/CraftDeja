@@ -186,7 +186,13 @@ end
 -- Value of remaining production only. Unpriced units are held, not sold at 0.
 function R.quote(p,n,detail,direct)
     local r=p.resale
-    if not detail and not direct and r.last==n then return r.cached end
+    -- Prepared per search. Only immutable, non-detail quotes are reusable.
+    local memo
+    if not detail and not direct and n<=32 then
+        memo=r.small
+        if not memo then memo={};r.small=memo end
+        if memo[n] then r.saved=(r.saved or 0)+1;return memo[n] end
+    end
     local held=min(n,r.held)
     local free=n-held
     local q={held=held,free=free,npc=0,auction=0,left=0,net=0,low=0,high=0,capital=0,
@@ -203,7 +209,7 @@ function R.quote(p,n,detail,direct)
         q.npc=free
         for _,k in ipairs({"net","low","high","gross"}) do q[k]=q[k]+free*r.npc end
     else q.left=free end
-    if not detail and not direct then r.last=n;r.cached=q end
+    if memo then memo[n]=q end
     return q
 end
 
@@ -232,7 +238,9 @@ function R.close(m,q,s,detail,direct)
             if row.free>0 then total.kinds=total.kinds+1 end
             total.unknown=total.unknown+row.left
             if row.grade=="D" then total.model=true end
-            for _,k in ipairs({"net","low","high","gross","fees","loss","capital"}) do total[k]=total[k]+row[k] end
+            total.net,total.low,total.high=total.net+row.net,total.low+row.low,total.high+row.high
+            total.gross,total.fees=total.gross+row.gross,total.fees+row.fees
+            total.loss,total.capital=total.loss+row.loss,total.capital+row.capital
         end
     end
     -- Two admissible outlet plans: the preferred tiers and the direct
