@@ -1,5 +1,11 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 17.12.2026 · Phase 5.14E · Verkauf und Nettokosten
+
+Erst das Skillziel erreichen. Im optionalen Modus `profit` beeinflusst nur eine geeignete Verwertung die Wegwahl. Die Differenz des bewerteten Endbestands zwischen zwei Zuständen verhindert, dass ein später verbrauchtes Produkt zugleich als verkauft zählt. Überschuss ohne Fortschritt darf die Strategie nicht künstlich verlängern. Offene Eingänge finanzieren keine Beschaffung. Ohne vollständige Belege bleibt die Nettosumme offen. Eine Preiszeile oder ein Goldereignis genügt nicht für eine Projektbuchung. Begrenztes Buch je Charakter, Markt und Build. Volle offene Bereiche sperren neue Einträge. Keine neue AH-Abfrage durch Anzeige oder Bilanz. Die Breite sechs und das gemeinsame Budget von 1.600 Expansionen bleiben erhalten. Die Näherung kann bessere Alternativen verlieren.
+
+[Prüfergebnisse](docs/PHASE514E_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514E_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14D · Skillweg unter Unsicherheit
 
 Die geschützte Ein-Punkt-Route erhält Vorrang im gemeinsamen Budget von 1.600 Expansionen. Der optionale Zustandsgraph wählt vor dem Zufallsergebnis und berücksichtigt die wirtschaftliche Folge eines Fehlversuchs. Gebühren werden nur am erreichten Erwerb verbucht. Reserven entstehen über gemeinsame Pfade. Nur geprüfte Regeln oder qualifizierte Schätzungen können eine finanzierbare nächste Modellaktion in die Planung bringen. Die ausdrücklichen 50/75-Prozent-Szenarien bleiben von echten Bestellungen getrennt. Beobachtete Farben und Summen liefern keine Wahrscheinlichkeiten. [Verfahren und Quellen](docs/PHASE514D_METHOD.md) [Technischer Bericht](docs/PHASE514D_RESULTS.md)

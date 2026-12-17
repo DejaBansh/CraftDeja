@@ -1,5 +1,11 @@
 # CraftDeja — Testnachweise
 
+## 17.12.2026 · Phase 5.14E · Verkauf und Nettokosten
+
+Version 1.0.0-phase5.14E, technische Basis f08a08486a18b9153d34b7f447a71ed72e649306, Build 20c3bdcaf7ddcefd57c06a6004fa95846a8bd154. Zwei bytegleiche Bauten, 29 Dateien, 26 Lua-Module, 41 Git-Eingaben. ZIP F883A4DF30981CE91984FC2C392333AB0D5430245AFDEC34FA08167719ACBABF. [Manifest](docs/evidence/forever-phase5-14e.json) 40F974DD8B32B7F7546B5A8084723EECF47A30D0EC8FC7D6B5028F086BA91233. Spieler 805, Queue 545, Adapter 165, Standardprofil 38. A–W und 600 synthetische Verkaufsabläufe bestanden. Je 3.200 Eingaben mit Seeds 5141705 und 5141807. Je 500 offene Bewertungen. Bei 2.695 bzw. 2.696 von 2.700 bewertbaren Wegen Referenzminimum erreicht. Worst Case 110,5 bzw. 131 Kupfer. Alle vollständigen Grundwege erhalten. Einzelgruppen überlappen. D für die beobachtete Live-Folge bestätigt. E ist noch nicht installiert.
+
+[Prüfergebnisse](docs/PHASE514E_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514E_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14D · Skillweg unter Unsicherheit
 
 1.0.0-phase5.14D, Basis fadef6a7dc5aa4d3f8e375d92c9bbb9e3e5d9385, Build 17d9fa8ef14b9901cc32abc1e033bbd6797a0f1b. Zwei identische Builds mit 27 Dateien. ZIP 8FFA3F4FE277BD0D3760D30B56F3FF670E052105064DD73443F25415A0928117, [Manifest mit Quelldateien und Git-Blobs](docs/evidence/forever-phase5-14d.json) 526048C91D259C5845A2EA365C3E33BF00E22739420088DB35B5D79705429350. Spieler 805, Queue 545, Adapter 165 bestanden. Pflichtfälle A–P, 2.000 neue Modelle mit Seed 5141701, davon 1.461 vollständige Strategien und 4.383 passende Quantile. 140/140 Grundwege je Stand. C.1-Vergleich, Regressionen, Leistungswerte und offene Modellgrenzen im Bericht. Keine Addition überlappender Profile und keine Live-Abnahme von D. [Technischer Bericht](docs/PHASE514D_RESULTS.md)

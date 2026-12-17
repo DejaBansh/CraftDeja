@@ -1,5 +1,11 @@
 # CraftDeja — nächste Schritte
 
+## 17.12.2026 · Phase 5.14E · Verkauf und Nettokosten
+
+D ist für die beobachtete persönliche Bedienfolge bestätigt. Die erste wirtschaftliche Verwertung im Skillweg liegt mit E lokal vor. Nächster Schritt nach Freigabe ist ein einziger passiver Test bei 78/150 für Strategiewechsel, Material, Verkauf, Händlerbesuch und Export. Für spätere AH-Bewertungen braucht es vergleichbare Angebotsverläufe mit belegtem Ausgang, Gebühren und eindeutiger Zuordnung zum Projekt. Automatische Transaktionen bleiben ausgeschlossen. Kein grafischer Umbau und kein neuer Entwicklungsschritt in diesem Auftrag.
+
+[Prüfergebnisse](docs/PHASE514E_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514E_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14D · Skillweg unter Unsicherheit
 
 Die lokale Wegoptimierung, Szenarien und Belegprüfung sind umgesetzt. Priorität hat nach gesonderter Freigabe die gemeinsame Prüfung der Anzeige, der automatischen Erstberechnung und der Trennung von Händlerbesuch und Historie. Weitere Fortschrittstests, kontrollierte Untersuchungen zu Farbkonflikten und Modifikatoren benötigen eigene Freigaben. Wiederverkaufsoptimierung und ein grafischer Umbau bleiben zurückgestellt. [Technischer Bericht](docs/PHASE514D_RESULTS.md)

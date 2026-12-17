@@ -1,5 +1,11 @@
 # CraftDeja — hier beginnen
 
+## 17.12.2026 · Phase 5.14E · Verkauf und Nettokosten
+
+Die automatische Erstplanung, die Modellwechsel und die Händlergrenze aus D wurden mit dem letzten Live-Lauf bestätigt. Aktueller lokaler Prüfkandidat ist 1.0.0-phase5.14E, Build 20c3bdcaf7ddcefd57c06a6004fa95846a8bd154. Nur das Paket unter `reports/tests/forever-phase5-14e/final/` verwenden. D bleibt installiert. Alchimie 78/150, Ziel 85, 18 Silberblatt, 8 Friedensblumen, 6 Leere Phiolen. Keine Verkaufserwartung als Geldbestand anrechnen. Auf gesonderte Freigabe für Sicherung, Installation und den gemeinsamen lesenden Test warten. Keine Spielhandlung und keine Folgeentwicklung.
+
+[Prüfergebnisse](docs/PHASE514E_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514E_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14D · Skillweg unter Unsicherheit
 
 1.0.0-phase5.14D ist lokal geprüft. Maßgeblicher Build 17d9fa8ef14b9901cc32abc1e033bbd6797a0f1b. Paket und vollständige Nachweise unter `reports/tests/forever-phase5-14d/final/`. C.1 bleibt installiert. Alchimie 78/150, Ziel 85, 18 Silberblatt, 8 Friedensblume, 6 Leere Phiolen. Keine automatische Preisabfrage, keine Spielaktion. Als Nächstes auf die gesonderte Freigabe für Sicherung, Installation und den gemeinsamen lesenden Test warten. [Technischer Bericht](docs/PHASE514D_RESULTS.md)

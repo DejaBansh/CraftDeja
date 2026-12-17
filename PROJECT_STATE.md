@@ -1,5 +1,11 @@
 # CraftDeja — aktueller Projektstand
 
+## 17.12.2026 · Phase 5.14E · Verkauf und Nettokosten
+
+D ist für sechs persönliche Rechnungen live bestätigt. E ergänzt die fünfte Wahl „Möglichst gewinnbringend skillen“, die Seite „Verkauf & Bilanz“, begrenzte Erlöse im Gesamtweg und passive Verkaufshinweise. Die bisherige Standardwahl bleibt bestehen. Zukauf und Kaution sind vorzufinanzieren. Es gibt keine live qualifizierte AH-Absatzquote. E ist ausschließlich lokal und offline geprüft. Installiert bleibt D. Spielerpaket 3.x, Scannergrenzen und vorhandene Spielerdaten bleiben unverändert.
+
+[Prüfergebnisse](docs/PHASE514E_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514E_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14D · Skillweg unter Unsicherheit
 
 C.1 ist für die stabilisierte Serie 77→78 und den Einzelversuch 78→78 live belegt. D kombiniert die bewährte Grundroute mit einer optionalen stochastischen Wegentscheidung, gemeinsamen Reserven, einer Sitzungsbilanz und dem automatischen ersten Plan bei bestätigtem Ziel. Es gibt keine freigegebene Forever-Formel. Ausschließlich der Spieler wählt hypothetische Modelle aus. Der technische Stand ist lokal, noch ohne Installation und eigene Spielbeobachtung. [Technischer Bericht](docs/PHASE514D_RESULTS.md)
