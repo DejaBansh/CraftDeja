@@ -392,12 +392,12 @@ function J.compact(m,t,key,important)
         J.count("compactMerged")
     else
         local changed=not prev or important or prev.vendor~=m.vendorSignature
-        prev={key=key,first=n,last=n,at=m.at,total=math.floor(t.elapsed*1e6+.5),
+        prev={key=key,version=m.generation,first=n,last=n,at=m.at,total=math.floor(t.elapsed*1e6+.5),
             vendor=m.vendorSignature,kind=changed and "change" or "regular"}
         J.previous=prev
     end
     J.write("compact",prev.kind.."|runs="..(n-prev.first+1).."|plans="..prev.first.."-"..n..
-        "|time="..prev.at.."-"..m.at.."|lastDetail="..J.serial.."|us="..prev.total.."|"..key)
+        "|time="..prev.at.."-"..m.at.."|version="..tostring(prev.version).."-"..tostring(m.generation).."|lastDetail="..J.serial.."|us="..prev.total.."|"..key)
 end
 local function field(x) if x==nil then return "?" end return tostring(x) end
 local function visitText(v,label)

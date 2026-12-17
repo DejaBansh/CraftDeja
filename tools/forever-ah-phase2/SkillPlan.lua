@@ -99,6 +99,16 @@ local function inputs(skill,reserved)
         end
     end
     src.trend=trend
+    function src.status(id)
+        local api=C_TradeSkillUI or {}
+        if app.skillProfession and app.skillProfession(api)==skill and api.GetRecipeInfo then
+            local ok,info=pcall(api.GetRecipeInfo,id)
+            if ok and type(info)=="table" and info.recipeID==id and info.learned==true then
+                if info.disabled==true or info.craftable==false then return false end
+                if info.disabled==false and info.craftable==true then return true end
+            end
+        end
+    end
     function src.bagsChanged()
         for id,prior in pairs(observed) do if (app.bagCount(id) or false)~=prior then return true end end
         return false
@@ -268,13 +278,114 @@ local function solve(page,goal,mode,src,timer,closing)
     end
     return m
 end
+-- One projection of a closed route. Never run another search, reserve items,
+-- or mix stochastic inventory into the +1 ledger. No persisted character ID.
+local function projectPlan(m,src)
+    local b=m.best
+    local v=src.access and src.access.visit
+    local d={schema=1,owner=src.access and src.access.owner,scope=m.scope,build=src.build,at=m.at,skill=m.skill,
+        rank=m.cap,start=m.start,modifier=m.page.modifier,effective=m.page.modifier and m.start+m.page.modifier,
+        goal=m.goal,mode=m.mode,simulation=src.policy and m.policy and m.policy.assumption,model="assumed+1",
+        reached=m.start>=m.goal,limit=m.limited,complete=m.complete or false,through=b and b.target or m.start,
+        route=b,rankEvents=m.rankEvents,rows=m.rows,prices=m.prices,short={},missing=0,immediate=0,
+        visit=v and not v.error and v,probability=m.forecast and m.forecast.status or "unknown"}
+    m.plan=d
+    local function nextStep(key,why,n,id,cost)
+        d.action,d.reason,d.amount,d.item,d.due=key,why,n,id,cost
+        if cost and m.money then d.shortCash=max(0,cost-m.money) end
+        if cost and cost>0 and (not m.money or d.shortCash>0) then d.action="funds" end
+    end
+    if d.reached then return nextStep("done","target") end
+    local rank=m.rankEvents[1]
+    if not b then
+        d.routeStatus='blocked'
+        if rank and rank.at<=m.start then return nextStep("rank_check",rank.reason or "rank") end
+        return nextStep("check",m.reason or "gap")
+    end
+    d.capital,d.funds,d.cash=b.capital,b.funds,not b.unpriced and b.cash or nil
+    d.material5=not b.unknown and b.material5 or nil
+    d.pricing=b.unpriced and "missing" or b.estimated and "estimate" or b.lowerBound and "floor" or b.unknown and "unknown" or "priced"
+    d.routeStatus=m.complete and "complete" or "partial"
+    local owned,spare=0,0
+    local comparable=b.resale and b.resale.npcProceeds and d.cash and not b.estimated and not next(b.learn)
+    local i=0
+    for id,l in pairs(b.lines) do
+        i=i+1;if i%16==0 then coroutine.yield() end
+        local p=m.prices[id]
+        local q=l.quote
+        l.reserved=p.reserved
+        l.purchase=q and q.auctionQuantity+q.vendorQuantity
+        if l.buy>0 then
+            d.missing=d.missing+l.buy
+            if d.single==nil then d.single=id else d.single=false end
+        end
+        if p.bags==nil then d.bagsUnknown=true end
+        local remainder=q and q.vendorRemainder or 0
+        if l.owned+remainder>0 and not p.floor then comparable=false end
+        if p.floor then owned=owned+p.floor*l.owned;spare=spare+p.floor*remainder end
+    end
+    if comparable then
+        d.npcOwned,d.npcSpare=owned,spare
+        d.npcDifference=owned+d.cash-b.resale.npcProceeds-spare
+    end
+    if rank and rank.confirmed and rank.at<=m.start then
+        d.offer=rank
+        return nextStep("rank","training",1,rank.spell,rank.cost)
+    end
+    local first=b.order[1]
+    if first.learn then
+        local a=first.learn
+        d.offer=a
+        return nextStep("learn",a.kind,1,a.id,a.fee+a.cost)
+    end
+    local id=first.extra or first.recipe
+    local info=m.rows[id]
+    if not info or not info.learned or info.restriction then return nextStep("check","recipe") end
+    d.recipe,d.product,d.intermediate=id,info.output,first.extra~=nil
+    local immediate=first.crafts
+    for _,item in ipairs(sorted(info.ingredients)) do
+        local p=m.prices[item]
+        if not p or not p.bags then return nextStep("check","bags",nil,item) end
+        local free=max(0,p.bags-p.reserved)
+        local need=info.ingredients[item]
+        immediate=min(immediate,floor(free/need))
+        if free<need then d.short[#d.short+1]={id=item,n=need-free} end
+    end
+    d.immediate=immediate
+    if #d.short>0 then
+        local a=d.short[1]
+        local p=m.prices[a.id]
+        local line=b.lines[a.id]
+        local q=line and line.quote
+        if not q or line.buy<a.n or p.vendorState=="reference" and q.vendorPacks>0 then
+            return nextStep("price",p.vendorState or p.reason or "depth",a.n,a.id)
+        end
+        -- Offer the actual bundle/tiers from this plan, not an incompatible
+        -- smaller quote. Do not promise funding for later steps.
+        d.purchase=line.purchase
+        if b.funds and b.funds>0 and not b.estimated then
+            return nextStep("funds","route",a.n,a.id,b.capital)
+        end
+        return nextStep("supply",q.vendorPacks==0 and "auction" or q.auctionQuantity>0 and "mixed" or "vendor",a.n,a.id,q.cost)
+    end
+    local live=src.status and src.status(id)
+    d.craftable=live
+    if live==false then return nextStep("check","disabled",immediate,id) end
+    if live==true and info.materialsFromClient then return nextStep("craft","ready",immediate,id) end
+    return nextStep("verify",info.materialsFromClient and "tools" or "catalog",immediate,id)
+end
+
 function P.job(page,goal,mode,src)
     local t={blocks=0,elapsed=0,peak=0,durations={}}
     local activeClock,blockStart
     local function timer() return t.elapsed+activeClock()-blockStart end
     t.thread=coroutine.create(function() t.result=solve(page,goal,mode,src,timer,function()
         return t.blocks>=490 or t.elapsed>=.55
-    end) end)
+    end)
+        local start=timer()
+        projectPlan(t.result,src)
+        t.result.plan.ms=(timer()-start)*1000
+    end)
     function t.cancel(why) t.thread=nil;t.result=nil;t.error=why or "cancelled" end
     function t.step(clock)
         if not t.thread then return true end

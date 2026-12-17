@@ -66,6 +66,9 @@ function Format-Session($s){
         if(!$rows.Count){continue}
         $label=@{header='Uebersicht';summary='Statistik und Auslassungen';errors='Fehler und Abbrueche';scan='AH und Rueckbau';trainer='Lehrer';vendor='Haendler und Material';history='Fruehere skillVisits';actions='Ausloeser und Bedienung';craft='Passive Herstellung und Nachweis';sales='Verkauf und Zahlung (Zuordnung pruefen)';compact='Planverlauf | runs = Anzahl, plans = Berechnungen, lastDetail = letzte Detail-ID, us = aktive Zeit';plans='Ergebnisse und Performance'}
         "--- $($label[$area]) ---"
+        if($area -eq 'plans' -and ($rows.body -match '^Skill \| advisor \|')){
+            'advisor = Schema | Planversion | Aktion | Grund | Rezept | sofort | Bedarf extern gesamt | Ziel-ID | Menge | Zahlung | Fehlbetrag. Modell +1 ohne Garantie. npc_compare = Eigene Materialien + Zukauf - Produkt - Gebinderest = Mehraufwand in Kupfer. Kein Zahlungseingang.'
+        }
         if($area -eq 'compact'){
             'npc = Haendler/Item:Ankauf je Stueck oder Grund:Taschen:Zukaufbedarf:geplant[:pack=Anzahl x Groesse + Rest]. gross5 in Fuenftelkupfer. Untergrenze ohne exakten Gewinn. Differenz nur bei Verwertung, kein Geldeingang.'
         }

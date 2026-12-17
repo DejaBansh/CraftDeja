@@ -172,8 +172,15 @@ function app.enableGuide(view,command,status,save)
     end
     local function build()
         f=panel(710,490,"CraftDeja   /   "..L("Übersicht","Overview").."    "..view.version)
-        f:SetScript("OnHide",function()visible=false;cancel();listen(false)end)
-        f:SetScript("OnEvent",refreshSoon)
+        f:SetScript("OnHide",function()
+            visible=false;cancel();listen(false)
+            f:UnregisterEvent("BAG_UPDATE_DELAYED");f:UnregisterEvent("PLAYER_MONEY")
+        end)
+        f:SetScript("OnEvent",function(_,event)
+            if event=="BAG_UPDATE_DELAYED" or event=="PLAYER_MONEY" then
+                if app.refreshSkillHome then app.refreshSkillHome() end
+            else refreshSoon() end
+        end)
         f.info=text(f,20,43,670,57)
         f.next=text(f,20,109,669,50,nil,"GameFontNormalLarge")
         f.book=text(f,20,162,664,65)
@@ -233,7 +240,8 @@ function app.enableGuide(view,command,status,save)
         elseif not fresh then advice=L("Nach mindestens 15 Minuten seit letztem Vollscan Übersicht aktualisieren.","Refresh overview at least 15 minutes after the last full scan.")
         elseif not p or p.yes==0 then advice=L("Eigenen Beruf öffnen oder nur Favoriten prüfen.","Open your profession or check favorites only.")
         else advice=L("Rezept wählen oder alle erlernten Rezepte persönlich prüfen.","Choose a recipe or check all learned recipes.") end
-        f.next:SetText(advice)
+        local skill=not view.running and not s.used and app.skillView and app.skillView.homeText and app.skillView.homeText()
+        f.next:SetText(skill or advice)
         local pick=p and p.byID[p.pick]
         f.book:SetText((p and p.yes..L(" erlernt · "," learned · ")..p.unknown..L(" offen"," unknown") or W.prior() or L("Beruf noch nicht erfasst","Profession not captured"))..
             "\n"..L("Rezept   ","Recipe   ")..(pick and pick.name or L("keine Priorität","no priority")).."\n"..
@@ -270,7 +278,19 @@ function app.enableGuide(view,command,status,save)
             if not key then setup();return end
             app.skillView.setDefault(key)
         end
-        retry=0;visible=true;f:Show();paint()
+        retry=0;visible=true;f:Show()
+        f:RegisterEvent("BAG_UPDATE_DELAYED");f:RegisterEvent("PLAYER_MONEY")
+        paint()
+    end
+    -- Invalidate a visible home summary at most once per input burst.
+    local checkHome
+    function app.refreshSkillHome()
+        if not visible or checkHome or view.running then return end
+        checkHome=true
+        C_Timer.After(.12,function()
+            checkHome=nil
+            if visible and not view.running then paint() end
+        end)
     end
     local function update()
         if visible then paint() end

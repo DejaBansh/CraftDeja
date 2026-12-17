@@ -67,6 +67,9 @@ local function geometry()
     print("GEOMETRY",locale,width,height,panel.scale,visible)
 end
 ]=]
+if arg[4]=="long" then
+    checks=checks.."\napp.recipeNames[7183]=string.rep('Alchimie-Test-',11)..'Elixier'\n"
+end
 local code=fixture:sub(1,start-1)..panel..fixture:sub(finish)
 code=code:gsub("        local counts=J.counts",function()return checks.."\n        local counts=J.counts"end,1)
 code=code:gsub('        local initial=counts.completed','        geometry()\n        local initial=counts.completed',1)

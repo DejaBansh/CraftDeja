@@ -242,12 +242,13 @@ local function describe(q,m)
     local path={}
     local node=q.trace
     while node do path[#path+1]=node;node=node.prior end
-    q.segments,q.steps,q.extras,q.events={},{},{},{}
+    q.segments,q.steps,q.extras,q.events,q.order={},{},{},{},{}
     local cash,ticks=0,0
     local split=false
     for j=#path,1,-1 do
         local p=path[j]
             pause(m)
+        if p.learn or p.extra then q.order[#q.order+1]=p end
         if p.learn then q.events[#q.events+1]=p
         elseif p.extra then
             q.extras[#q.extras+1]={id=p.extra,at=p.at,crafts=p.crafts,out=p.out}
@@ -256,6 +257,7 @@ local function describe(q,m)
             local last=q.segments[#q.segments]
             if split or not last or last.recipe~=p.recipe then
                 q.segments[#q.segments+1]={recipe=p.recipe,from=p.at,to=p.at+1,crafts=1}
+                q.order[#q.order+1]=q.segments[#q.segments]
                 q.steps[#q.steps+1]={recipe=p.recipe,startCash=cash,startTicks=ticks,yellow=0,green=0}
             else last.to=p.at+1;last.crafts=last.crafts+1 end
             split=false
@@ -276,7 +278,13 @@ local function record(m,s,q)
         if not p or q.target>p.target or q.target==p.target and better(q,p) then m.prefix=q end
         return
     end
-    if m.reference and m.reference.routeKey==q.routeKey then return end
+    -- Equal recipe strings alone do not prove equal acquisition, inventory or capital.
+    -- Compare every terminal quote immediately, including the protected seed.
+    if m.reference and m.reference.routeKey==q.routeKey and not better(q,m.reference) then return end
+    if m.mode=="profit" and q.funds==0 and not q.unknown and not q.resale.open then
+        local v=m.materialRoute
+        if not v or q.ticks<v.ticks or q.ticks==v.ticks and better(q,v) then m.materialRoute=q end
+    end
     m.first=m.first or m.expansions
     m.firstTime=m.firstTime or m.timer()
     m.compared=m.compared+1
@@ -650,10 +658,14 @@ function X.search(m,page,src,account,timer,closing)
             end
             -- Keep one liquidity hedge without widening the beam. A cheap
             -- economic prefix can consume the wallet before the final step.
-            local liquid,economic
+            local liquid,economic,material
             if m.mode=="profit" then
                 for _,s in ipairs(front) do
                     local cost=s.quote.capital
+                    -- A fixed-price commitment can fall away on the next step
+                    -- (e.g. the NPC exit overtakes a limited auction tier).
+                    if s.quote.funds==0 and not s.quote.unknown and not s.quote.resale.open
+                        and (not material or s.quote.ticks<material.quote.ticks) then material=s end
                     if cost and (not liquid or cost<liquid.quote.capital) then liquid=s end
                     -- Preserve one fully priced economic alternative even if its
                     -- prefix exceeds the wallet. Some goals have no funded route.
@@ -666,7 +678,10 @@ function X.search(m,page,src,account,timer,closing)
                 for _,old in ipairs(front) do if old==s then return end end
                 front[index]=s
             end
-            retain(learned,6);retain(extra,5);retain(liquid,4);retain(economic,3)
+            retain(learned,6);retain(extra,5);retain(liquid,4)
+            -- Do not overwrite a funded low-consumption prefix with an
+            -- unaffordable sale model. Reuse an existing slot, never widen.
+            retain(economic,material==front[3] and 5 or 3)
         end
         stage.kept=#front
         coroutine.yield()
