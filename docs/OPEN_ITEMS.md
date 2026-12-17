@@ -1,5 +1,9 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 17.12.2026 · Phase 5.14C.1 · Herstellung und Skillziel
+
+C-01 · Drei Farbkonflikte bei 75–77 bestätigt, Ursache offen. C-02 · Einzelgewinn live belegt. Serienfehler von C im Modell reproduziert und behoben. C1-01 · Ereignisfenster, Nullgewinn und Rechenabschluss live offen. C1-02 · Ziel und Statistik über Neustart im Modell bestätigt, Clientnachweis offen. C-03 · Modifikatoren und Stichprobenabbruch ungeklärt, keine empirischen Reserven. Ohne Freigabe bleibt der Charakter bei 77/150. [Technischer Bericht](PHASE514C1_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14C · Skillchancen und Reserven
 
 B2-01 und B2-02 im beobachteten Fall bestätigt, B2-03 Explorer-Markierung weiter offen. C-01 · Drei Farbkonflikte ohne alte Einzelbelege, neue Detailzeilen und UI live prüfen. C-02 · Ereignisfolge und Nachprüffenster für echte Herstellung und Serien offen, separate Freigabe nötig. C-03 · Ungeklärte Bonuswirkung und fehlende belastbare Forever-Verteilung sperren reale Prognosen. Keine Änderung an Alchimie 75/150.

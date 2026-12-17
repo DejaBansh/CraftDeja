@@ -1,5 +1,9 @@
 # CraftDeja — Testnachweise
 
+## 17.12.2026 · Phase 5.14C.1 · Herstellung und Skillziel
+
+Basis 51ce010c222dca9052d178f9fe8a1bc756e74608, Build 5f7737aef869e263560bedf9a54ab1d2a2cecd97. ZIP 256696AF40882E22F22CDE11BCD5FC422FB2CBAAE57F7EB53FF827FB167B6258 zweimal identisch, 26 Dateien. Seed 514031 mit 603 Einzelnachweisen, 200 Summen, 95 Beleglücken, 102 Unterbrechungen. Vier Lua-Prozesse, Export und UI DE/EN bestanden. Spieler 805, Queue 545, Adapter 165. Weitere getrennte Nachweise und Messgrenzen im Bericht. Kein Release. [Technischer Bericht](docs/PHASE514C1_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14C · Skillchancen und Reserven
 
 Build 0d71a35bab473f9ec303a94f7299f39b7c638ad1 auf 4b1a3fe. ZIP EE5426BAB77E2E8B8234FE6E89C60E0B504D623019AA955640D103132492AFB2 zweimal identisch, 26 Dateien geprüft. 500 Wahrscheinlichkeitsmodelle gegen unabhängige Rekursion, 500 bisherige Suchmodelle, Ereignisse, DE/EN, Export 5.1, Replay 5.13 und B.2 bestanden. Queue 545, Adapter 165, Spieler 805/805. Profile getrennt im Bericht. Keine C-Live-Abnahme.

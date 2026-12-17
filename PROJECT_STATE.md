@@ -1,5 +1,9 @@
 # CraftDeja — aktueller Projektstand
 
+## 17.12.2026 · Phase 5.14C.1 · Herstellung und Skillziel
+
+C.1 für Build 71427 ist lokal geprüft. C zeigte 75 → 76 sowie 76 → 77 bei drei weiteren Produkten. C.1 prüft die Bilanz vor der Neuberechnung und speichert bestätigte Ziele pro Charakter und Beruf. Echte Live-Daten des neuen Builds fehlen. Der Produktivstand bleibt unverändert. [Technischer Bericht](docs/PHASE514C1_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14C · Skillchancen und Reserven
 
 Die B.2-Livesitzung bestätigt fünf Szenariowege bis 85 über 7183, darunter 610 Expansionen am Lehrer und 40 Kupfer für zwei Fünfergebinde am Händler. Sie liefert keine beobachteten Skillchancen. Das isolierte C-Paket ergänzt passive Versuchszuordnung und getrennte Modellreserven. Echte Wahrscheinlichkeiten bleiben offen. Produktivstand unverändert.

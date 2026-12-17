@@ -1,5 +1,9 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 17.12.2026 · Phase 5.14C.1 · Herstellung und Skillziel
+
+Ab C.1 bezeichnet die Sitzung die Herkunft. Identische fachliche Kontexte dürfen über Sitzungen beschreibend verglichen werden. Unbekannte Modifikatoren und das Ende des Skillstands beim ersten Gewinn sperren eine Prognose. Schema 1 bleibt erhalten. Nur abgesicherte Einzelwerte gelangen in Schema 2 ins Histogramm. Serien gewinnen keine künstlichen Einzelwerte. Berechnen bestätigt ein Ziel. [Technischer Bericht](docs/PHASE514C1_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14C · Skillchancen und Reserven
 
 Farbe, canSkillUp und numSkillUps liefern keine freigegebene Prozentformel. Getrennte Beobachtungen je Kontext und Sitzung. Wilson-Intervalle rein diagnostisch. Nur zugeordnete Abschlüsse zählen. Unklare Serien und Abbrüche getrennt führen. Gesamtquantil und Materialdeckung unterscheiden. Beim Einkauf den gesamten Bedarf je Item bepreisen, einmalige Gebühren einmal belasten. Eine Reserve bleibt eine freiwillige Modellansicht.

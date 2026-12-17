@@ -1,5 +1,9 @@
 # CraftDeja — nächste Schritte
 
+## 17.12.2026 · Phase 5.14C.1 · Herstellung und Skillziel
+
+Vor einer weiteren Entwicklung die getrennte Einzel- und Serienauswertung, den stabilen Taschenstand und das bestätigte Ziel im gemeinsamen C.1-Spieltest nach Freigabe prüfen. Die Lernstatusabhängigkeit der drei Farbabweichungen ist offen. Keine 5.14D-Arbeiten begonnen. [Technischer Bericht](docs/PHASE514C1_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14C · Skillchancen und Reserven
 
 B.2 im beobachteten Alchimieszenario live abgenommen. C lokal geprüft. Zuerst Farbdiagnosen und Szenarioanzeige lesend abgleichen. Reale Versuche nur separat freigeben. Für 5.14D stochastische Wegwahl, Abhängigkeiten und Einkaufserwartungen auf qualifizierte Daten begrenzen. Keine Änderungen der Ersteinrichtung.

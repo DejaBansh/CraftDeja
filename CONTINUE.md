@@ -1,5 +1,9 @@
 # CraftDeja — hier beginnen
 
+## 17.12.2026 · Phase 5.14C.1 · Herstellung und Skillziel
+
+Aktuell 77/150. Der Einzelversuch aus C ist belegt, die Dreierserie erst im rekonstruierten C.1-Modell korrekt ausgewertet. Das geprüfte Paket liegt unter reports/tests/forever-phase5-14c1/final/. Kein Push und keine Installation. Nächster Schritt ist die Freigabe durch die Projektleitung. Der gemeinsame spätere Test steht im Bericht. [Technischer Bericht](docs/PHASE514C1_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14C · Skillchancen und Reserven
 
 Technische Basis 4b1a3fe, Build 0d71a35, ergänzende Prüfungen 166122d. B.2 ist im beobachteten Alchimiepfad bestätigt. C ist lokal getestet, weder installiert noch gepusht. Nächster Schritt erst nach Freigabe ist der gemeinsame Lesetest mit Alchimie 75/150, Ziel 85, Lehrer, Händler und TXT. Keine Herstellung.
