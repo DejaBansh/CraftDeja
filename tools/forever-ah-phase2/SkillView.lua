@@ -358,8 +358,25 @@ local function describe(m)
             local p=m.prices[item]
             if not p.bags or p.bags-p.reserved<first.inputs[item] then ready=false end
         end
-        add(1,ready and L("Erster Schritt aus Taschen gedeckt. Herstellbarkeit prüfen.","Bags cover first step. Check craftability.") or
-            L("Erster Schritt erfordert Material oder Lernen.","First step needs supplies or training."))
+        if ready then
+            add(1,L("Erster Schritt aus Taschen gedeckt. Herstellbarkeit prüfen.","Bags cover first step. Check craftability."))
+        elseif first.info.learned and supplies<0 then
+            add(1,L("Taschenstand für den ersten Schritt offen.","Bag stock for the first step is unknown."))
+        end
+        -- A single shortfall is useful in the heading, even when its price is unknown.
+        -- Several shortfalls belong on the materials page, not in an arbitrarily chosen example.
+        m.shortItem,m.bagsOnly=nil,nil
+        if ready and m.complete and #b.events==0 and #b.extras==0 then
+            m.bagsOnly=true
+            for id,a in pairs(b.lines) do
+                if not m.prices[id].bags then m.shortItem,m.bagsOnly=nil,nil;break end
+                if a.buy>0 then
+                    m.bagsOnly=false
+                    if m.shortItem then m.shortItem=nil;break end
+                    m.shortItem=id
+                end
+            end
+        end
         for _,event in ipairs(b.events) do
             add(1,L("Geplant vor Skill ","Planned before skill ")..event.at..L(" lernen · "," learn · ")..m.rows[event.learn.id].name.." · "..event.learn.location)
         end
@@ -466,8 +483,17 @@ local function redraw()
             local action=#b.events>0 and L("Lernen erforderlich. ","Learning required. ") or ""
             f.next:SetText(gap..action..(b.unpriced and L("Preisbedarf prüfen.","Check missing prices.") or b.funds and b.funds>0 and
                 L("Geld fehlt. Einkauf prüfen.","Insufficient funds. Review purchases.") or not b.funds and L("Budget prüfen","Check budget") or L("Material prüfen, dann ","Check supplies, then ")..m.rows[first.recipe].name))
-            f.info:SetText((L("Verbrauch %s   ·   pro Punkt %s   ·   Zukauf %s   ·   Geld %s   ·   fehlt %s","Value %s   ·   per point %s   ·   cash %s   ·   wallet %s   ·   short %s")):format(
-                value(not b.unknown and b.ticks),value(not b.unknown and b.ticks/(b.target-m.start)),money(not b.unpriced and b.cash),money(m.money),money(b.funds)).."\n"..
+            if m.shortItem then
+                local id=m.shortItem
+                f.next:SetText(m.rows[first.recipe].name.." · "..L("Bis ","To ")..b.target..
+                    L(" (+1) fehlt "," (+1) missing ")..b.lines[id].buy.." x "..name(id))
+            elseif m.bagsOnly and b.capital==0 then
+                f.next:SetText(m.rows[first.recipe].name..L(" · Kein Zukauf nötig (+1 je Aktion)"," · No purchases needed (+1 per craft)"))
+            end
+            local worth=b.unknown and L("Materialwert offen","Material value unknown") or
+                (L("Verbrauch %s · pro Punkt %s","Value %s · per point %s")):format(value(b.ticks),value(b.ticks/(b.target-m.start)))
+            f.info:SetText(worth..(L(" · Zukauf %s · Geld %s · fehlt %s"," · cash %s · wallet %s · short %s")):format(
+                money(b.capital),money(m.money),money(b.funds)).."\n"..
                 ("%d - %d   ·   %d x   ·   AH %s   ·   %s %s   ·   %s   ·   %s"):format(m.start,b.target,b.crafts,money(not b.unpriced and b.ah),
                 L("Händler","Vendor"),money(not b.unpriced and b.vendor),L("Kauf + Lernen + Rang ","Purchase + fee + rank ")..money(b.learning+b.acquisition+b.tuition),m.scope or "?"))
         elseif m.reason=="limited" then f.next:SetText(L("Suchgrenze erreicht. Kürzeres Ziel probieren.","Search limit reached. Try a nearer goal."))
