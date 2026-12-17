@@ -275,7 +275,7 @@ local function check(s)
     s.stable=g~=nil and g==s.previous
     if t.checks>=3 then
         if s.stable then seal(s,g);finish("stable");return end
-        if t.checks>=4 or g and s.previous~=nil then count("timeouts");finish(why or "unstable");return end
+        if t.checks>=4 or g and s.previous~=nil and not t.skillEvent then count("timeouts");finish(why or "unstable");return end
     end
     s.previous=g
     arm(s,t.checks==1 and .45 or 1,check)

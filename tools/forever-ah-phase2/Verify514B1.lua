@@ -192,7 +192,7 @@ A.install(log,"1.0.0-phase5.14B.1")
 visit("PLAYER_LOGIN")
 app.captureLearning("skill")
 app.skillView.show()
-if arg[4]=="series" then
+if arg[4]=="series" or arg[4]=="reportB" then
     local C=app.skillAttempts
     local function confirm(n)
         panel.target:SetText(tostring(n))
@@ -234,6 +234,22 @@ if arg[4]=="series" then
         C.event("BAG_UPDATE_DELAYED");emit("BAG_UPDATE_DELAYED")
         if after~=level then level=after;C.event("SKILL_LINES_CHANGED");emit("SKILL_LINES_CHANGED") end
         assert(panel.rows[1].text=="" and panel.info.text=="")
+    end
+    if arg[4]=="reportB" then
+        level=76;bags[765],bags[2447],bags[3371],bags[5997]=25,15,3,1
+        panel:Hide();app.captureLearning("skill");app.skillView.show()
+        assert(panel.target.text=="86" and not C.goal(171))
+        confirm(86);colorsCheck()
+        action(2,24,14,2,76)
+        action(3,23,13,1,77)
+        action(4,23,13,0,77)
+        assert(J.counts.started==1 and C.busy())
+        bags[765],bags[2447]=22,12
+        drain()
+        assert(J.counts.completed==2 and panel.target.text=="86" and C.last.gain==1)
+        assert(J.counts.nativeSends==0 and C.last.status=="aggregate")
+        print("PASS B 76->77 goal 86, 2 completed plans",locale,panel.next.text)
+        return
     end
     confirm(85);colorsCheck()
     action(1,25,15,3,76);drain();colorsCheck()

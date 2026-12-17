@@ -64,18 +64,33 @@ elseif arg[2]=="migrate" or arg[2]=="reload" or arg[2]=="again" then
     return
 end
 if arg[2]=="bench" then
-    local reads=0;local read=C_Item.GetItemCount
+    local reads,peak=0,0
+    local callbacks={}
+    local function record(t)callbacks[#callbacks+1]=(os.clock()-t)*1000 end
+    local send,arm=event,C_Timer.NewTimer
+    event=function(...)local t=os.clock();send(...);record(t) end
+    C_Timer.NewTimer=function(delay,fn)
+        local active=1
+        for _,k in ipairs(tasks) do if not k.off then active=active+1 end end
+        peak=math.max(peak,active)
+        return arm(delay,function()local t=os.clock();fn();record(t) end)
+    end
+    local read=C_Item.GetItemCount
     C_Item.GetItemCount=function(...)reads=reads+1;return read(...)end
     local function bench(label,k,fn)
-        reads=0;collectgarbage()
+        reads,peak,callbacks=0,0,{};collectgarbage()
         local before=gcinfo()
         local times={}
         local t=os.clock()
         for i=1,k do local a=os.clock();fn();times[i]=(os.clock()-a)*1000 end
         local dt=(os.clock()-t)*1000
         table.sort(times)
-        local temp=gcinfo();collectgarbage()
-        print(label,k,dt,times[math.ceil(k/2)],times[math.ceil(k*.95)],times[k],before,temp,gcinfo(),reads,#tasks)
+        local temp=gcinfo()
+        table.sort(callbacks)
+        local count=#callbacks
+        local median,p95,maximum=callbacks[math.ceil(count/2)],callbacks[math.ceil(count*.95)],callbacks[count]
+        callbacks=nil;collectgarbage()
+        print(label,k,dt,times[math.ceil(k/2)],times[math.ceil(k*.95)],times[k],before,temp,gcinfo(),reads,#tasks,peak,count,median,p95,maximum)
     end
     ProfessionsFrame.IsShown=function()return false end
     bench("closed",1000,function()advance(1)end)
@@ -155,6 +170,8 @@ start();done();make(1);bonus=1;assert(endBatch().status=="unknown");bonus=0
 start();done();make(1);epoch=epoch+1;event("TRADE_SKILL_DATA_SOURCE_CHANGING");assert(endBatch().status=="unknown")
 start();done();make(1);event("TRADE_SKILL_CLOSE");assert(endBatch().status=="unknown")
 start();done();productEvent(1);advance(1.2);use(1);assert(endBatch().gain==0)
+start();done();make(0);advance(.85);gain(1);assert(endBatch().gain==1)
+start();done();make(0);advance(.75);event("SKILL_LINES_CHANGED");assert(endBatch().gain==0)
 event("UNIT_SPELLCAST_START","player",nil,7183);assert(j.counts["craft.missingGuid"]==1)
 assert(endBatch().status=="unknown")
 -- Late, uniquely identified cast success while the next action is open.
@@ -212,8 +229,15 @@ for i=1,1000 do
     end
     local v=endBatch()
     local delta=d.totals.unchanged+d.totals.gain-before
+    for j=1,size do
+        local row=d.last[#d.last-size+j]
+        assert(row.pos==j and row.series==v.id)
+        if class>=3 then assert(not row.stat and row.gain==nil)
+        else assert(row.stat and row.gain==points) end
+    end
     if class==4 then assert(delta==0 and not v.gain)
-        if plan[1].order<2 then cancelled=cancelled+1 else unclear=unclear+1 end
+        if plan[1].order<2 then assert(d.last[#d.last].status=="cancelled");cancelled=cancelled+1
+        else assert(d.last[#d.last].status=="unclear");unclear=unclear+1 end
     elseif class==3 then
         assert(delta==0 and v.status=="aggregate" and v.gain==points and v.units==units and not v.positive)
         groups=groups+1;actions=actions+size

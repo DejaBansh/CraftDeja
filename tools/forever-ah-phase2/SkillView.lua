@@ -318,7 +318,7 @@ local function redraw()
     for i,control in ipairs(f.tabs) do control:SetText((i==tab and "> " or "")..tabs[i]) end
     f.scan:SetText(L("Preise prüfen","Scan prices").." ("..(m and math.min(#m.scan,29) or 0)..")")
     f.scan:SetEnabled(not dirty and not job and m and #m.scan>0 and not used() and not view.running or false)
-    f.info:SetText("")
+    f.info:SetText(subject and not m and not job and subject.level>=subject.maximum and f.message and subject.nextRank or "")
     f.next:SetText(f.message or (job and L("Suche läuft. Anzeige ggf. voriger Stand.","Planning. Showing previous results if available.") or not subject and L("Eigenen Beruf öffnen und erfassen.","Open and capture your profession.") or
         subject.level>=subject.maximum and subject.nextRank or L("Ziel eingeben und berechnen. Änderungen erfordern eine neue Berechnung.","Set a target and calculate. Recalculate after changes.")))
     if last and not m and not job then f.next:SetText((f.message or "")..L(" · Voriger Stand"," · Previous result")) end
