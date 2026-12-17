@@ -83,6 +83,28 @@ if role=="colors" then
     print("PASS bands, evidence and strategy comparison")
     return
 end
+if role=="transfer" then
+    V.show()
+    assert(#queue==1)
+    table.remove(queue,1).fn()
+    assert(counts.started==1 and counts.completed==0)
+    V.enterHome()
+    local d=done()
+    assert(d.immediate==6 and counts.started==1 and counts.cancelled==0)
+    V.show();V.leaveHome()
+    assert(V.current()==d)
+    local prior=api.GetRecipeInfo
+    api.GetRecipeInfo=function(id)local r=prior(id);r.craftable=nil;return r end
+    assert(not V.current())
+    emit("SKILL_LINES_CHANGED");local q=done()
+    assert(q.action=="verify" and q.immediate==6)
+    now=now+601;assert(not V.current())
+    panel:Hide();V.enterHome()
+    assert(done().version~=q.version)
+    V.leaveHome()
+    print("PASS pending handoff, client proof expires, timed invalidation")
+    return
+end
 if role=="context" then
     local db=CraftDejaForeverAHPhaseFiveTests
     local function history()

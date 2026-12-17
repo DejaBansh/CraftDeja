@@ -440,7 +440,6 @@ local function sales(m,add)
                 L(" · bedingt für "," · conditional for ")..r.free.." x = "..money(p.npc.unit*r.free)..
                 L(" · Händlerzugang prüfen"," · check vendor access") or L("Händlerankauf offen.","Vendor proceeds unknown."))
         end
-        if not p.curve then row(L("AH-Verkauf offen · ","AH sale unresolved · ")..reason(p.reason or "missing_price")) end
         local history=r.marketHistory
         if history then
             row(L("Angebote über 14 Tage · Beobachtungstage ","14-day asks · days observed ")..history.n..
@@ -684,6 +683,10 @@ local function describe(m)
                 end
             end
         end
+        add(2,L("Gesamtplan · Einkauf und Gebühren ","Whole plan · purchases and training ")..money(d.cash)..
+            L(" · Startkapital "," · upfront ")..money(d.capital)..L(" · ungedeckt "," · short ")..money(d.funds))
+        add(2,L("Nur Taschen. Reserven gelten für diese Sitzung. Preisstaffeln unter Preisbedarf.",
+            "Bags only. Reservations last this session. See Price gaps for tiers."))
         for _,detail in ipairs(extraLines) do add(2,detail) end
         if b.unpriced then
             add(2,(b.estimated and L("Geschätzte Teilzahlung ","Estimated subtotal ") or L("Bekannte Teilzahlung ","Known subtotal "))..money(b.cash)..L(" + offen für "," + unknown for ")..b.missingUnits..L(" Stück"," units"))
@@ -761,11 +764,15 @@ local function redraw()
     end
     local visible=not dirty and m
     local lines=visible and visible.display[tab] or {}
+    if visible and tab==2 and b then
+        f.info:SetText(L("Taschen ohne Bank · Startkapital ","Bags only · upfront ")..money(m.plan.capital)..
+            L(" · Reserven gelten für diese Sitzung"," · reservations only this session"))
+    end
     if visible and tab==4 then
         local why=used() and L("Detailauftrag bereits genutzt","Detail session already used") or
             #m.scan==0 and L("Keine prüfbaren Detailziele","No eligible detail targets") or
             L("Optional im AH manuell prüfen","Optional manual check at AH")
-        f.info:SetText(why..L(" · Preislücke bedeutet nicht Materialmangel."," · a price gap is not a shortage."))
+        f.info:SetText(L("Nur fehlende AH-Preise anfragen · ","Request missing AH prices only · ")..why..L(" · Preislücke bedeutet nicht Materialmangel."," · a price gap is not a shortage."))
     end
     local pages=math.max(1,math.ceil(#lines/6))
     if visible then page=math.max(1,math.min(page,pages));selectedPages[tab]=page end
@@ -895,6 +902,7 @@ local function startSaved()
     local profile=app.learningProfile()
     local sheet=profile and profile.pages[subject.skill]
     if sheet and sheet.status~="unready" and goal and goal>sheet.level and tonumber(f.target:GetText())==goal then
+        if home then f.listen() end
         schedule("initial")
     end
 end
@@ -1117,18 +1125,18 @@ local function record(m,t)
 end
 calculate=function(trigger)
     if type(trigger)~="string" then trigger="manual" end
-    f.editing=nil;f.reopened=nil
+    f.editing=nil;f.reopened=nil;f.holdHome=nil
     if waiting() then count("heldPlans");redraw();return end
-    if job then reset();f.message=L("Abgebrochen","Cancelled");redraw();return end
+    if job then reset();f.holdHome=true;f.message=L("Abgebrochen","Cancelled");redraw();return end
     reset()
-    if view.running then count("refused");log("Skill | scan_active");f.message=L("Scan zuerst abschließen.","Finish scan first.");redraw();return end
+    if view.running then f.holdHome=true;count("refused");log("Skill | scan_active");f.message=L("Scan zuerst abschließen.","Finish scan first.");redraw();return end
     local goal=tonumber(f.target:GetText())
     if trigger=="initial" and (not subject or goalFor(subject.skill)~=goal) then redraw();return end
     if trigger=="manual" then app.captureLearning("skill") end
     local profile=app.learningProfile()
     local sheet=profile and profile.pages[skills[index]]
     if not ownWindow() or not sheet or sheet.status=="unready" then
-        count("refused");audit("errors","plan_rejected | profile | "..trigger)
+        f.holdHome=true;count("refused");audit("errors","plan_rejected | profile | "..trigger)
         f.message=L("Eigenen Beruf öffnen und erfassen.","Open and capture your profession.");redraw();return
     end
     subject=skills[index] and app.skillData.page(skills[index])
@@ -1181,7 +1189,7 @@ calculate=function(trigger)
         local own=app.learningProfile()
         count("blocks",t.blocks);count("activeUs",math.floor(t.elapsed*1e6+.5))
         if t.error or src.bagsChanged() or not ownWindow() or not own or not sameProfile(stamp,own.pages[subject.skill]) then
-            count("failed");overview=nil
+            f.holdHome=true;count("failed");overview=nil
             f.message=L("Stand geändert oder Suchgrenze erreicht. Neu berechnen.","Data changed or search limit reached. Recalculate.")
             audit("errors","plan_discarded | "..token.." | "..trigger.." | "..(t.error or "changed"))
             log(("Skill | failed | %s | %d blocks | %.3f ms | %.3f peak"):format(t.error or "changed",t.blocks,t.elapsed*1000,t.peak*1000))
@@ -1303,7 +1311,10 @@ local function build()
         audit("actions","reserve "..choices[choice])
         redraw()
     end)
-    button(f,18,555,195,L("Zur Übersicht","Overview"),function()f:Hide();app.home()end)
+    button(f,18,555,195,L("Zur Übersicht","Overview"),function()
+        if used() or view.running then f:Hide() end
+        app.home()
+    end)
     button(f,224,555,247,L("Offenen Beruf erfassen","Capture open profession"),function()app.captureLearning("manual");V.show()end)
     f.scan=button(f,482,555,285,"",function()
         if waiting() or dirty or not report or used() or job or view.running or #report.scan==0 then return end
@@ -1377,6 +1388,8 @@ end
 -- subscriptions while home is actively displaying the shared plan.
 local function enter(asHome)
     if not f then build() end
+    if asHome and f.holdHome then return end
+    if not asHome then f.holdHome=nil end
     local profile=app.learningProfile()
     local current=app.skillProfession and app.skillProfession(C_TradeSkillUI or {})
     if current and not view.running and not waiting() and not (profile and profile.pages[current]) then
@@ -1386,8 +1399,7 @@ local function enter(asHome)
     if opening then f:Show() end
     if f.editing or checkQueued or job then return end
     local previous=report or overview
-    if previous and (not previous.savedGoal or previous.savedGoal==goalFor(previous.skill)) and (not current or current==previous.skill) and previous.mode==modes[mode]
-        and previous.goal==tonumber(f.target:GetText()) and V.current() then
+    if previous and previous.goal==tonumber(f.target:GetText()) and V.current() then
         report,overview=previous,nil
         if opening then f.reopened=true end
         count("reusedPlans");redraw();return
@@ -1402,9 +1414,14 @@ local function enter(asHome)
     selectSkill()
 end
 function V.enterHome()
+    if f and f:IsShown() then
+        -- Transfer a running plan without cancelling and restarting it.
+        home=not f.holdHome and not f.editing
+        f:Hide()
+    end
     home=true
     enter(true)
-    f.listen()
+    if report or job or checkQueued then f.listen() end
 end
 function V.leaveHome()
     home=nil

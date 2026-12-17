@@ -296,8 +296,9 @@ function app.enableGuide(view,command,status,save)
             if not key then setup();return end
             app.skillView.setDefault(key)
         end
-        retry=0;visible=true;f:Show()
-        if not view.running and not status().used and app.skillView and app.skillView.enterHome then app.skillView.enterHome() end
+        retry=0;visible=false
+        if not view.running and app.skillView and app.skillView.enterHome and not status().used then app.skillView.enterHome() end
+        visible=true;f:Show()
         f:RegisterEvent("BAG_UPDATE_DELAYED");f:RegisterEvent("PLAYER_MONEY")
         paint()
     end
