@@ -279,6 +279,12 @@ function app.enableGuide(view,command,status,save)
     end
     local frame=CreateFrame("Frame")
     local active,dirty,epoch=false,false,0
+    function app.refreshCraftProfile(reason)
+        if view.running or (not reason and not (dirty and active)) then return end
+        local stamp=epoch
+        dirty=false
+        return app.captureLearning(reason or "event",function()return stamp==epoch end)
+    end
     for _,event in ipairs({"TRADE_SKILL_SHOW","TRADE_SKILL_LIST_UPDATE","TRADE_SKILL_CLOSE","TRADE_SKILL_DATA_SOURCE_CHANGING",
         "TRADE_SKILL_DATA_SOURCE_CHANGED","NEW_RECIPE_LEARNED","AUCTION_HOUSE_SHOW","AUCTION_HOUSE_CLOSED","ADDON_LOADED"}) do
         frame:RegisterEvent(event)
@@ -298,7 +304,7 @@ function app.enableGuide(view,command,status,save)
         pending=true
         C_Timer.After(.12,function()
             pending=false
-            if dirty and active and not view.running then
+            if dirty and active and not view.running and not (app.skillAttempts and app.skillAttempts.busy()) then
                 local stamp=epoch
                 dirty=false
                 local p,reason=app.captureLearning("event",function()return epoch==stamp end)

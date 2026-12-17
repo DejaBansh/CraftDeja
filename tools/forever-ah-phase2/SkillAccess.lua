@@ -397,6 +397,10 @@ function J.finish()
     if app.skillAttempts then app.skillAttempts.close() end
     local s=J.active
     if not s or s.closed then return end
+    local attempts=J.counts["craft.started"]
+    if attempts then
+        J.counts["craft.unclearPer10000"]=math.floor(10000*(J.counts["craft.unclear"] or 0)/attempts+.5)
+    end
     local outstanding=J.counts.started-J.counts.completed-J.counts.cancelled-J.counts.failed
     if outstanding>0 then
         J.count("cancelled",outstanding)

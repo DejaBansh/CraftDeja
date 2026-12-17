@@ -192,6 +192,81 @@ A.install(log,"1.0.0-phase5.14B.1")
 visit("PLAYER_LOGIN")
 app.captureLearning("skill")
 app.skillView.show()
+if arg[4]=="series" then
+    local C=app.skillAttempts
+    local function confirm(n)
+        panel.target:SetText(tostring(n))
+        click(575,37);drain()
+        assert(C.goal(171)==n)
+    end
+    local api=C_TradeSkillUI
+    local read=api.GetBaseProfessionInfo
+    api.GetBaseProfessionInfo=function()local b=read();b.skillModifier=0;return b end
+    list[#list+1]=2335
+    local colors={[7183]=2,[2332]=1,[2334]=0,[2335]=0}
+    api.GetRecipeInfo=function(id)
+        return {recipeID=id,name=app.recipeNames[id],learned=not not learned[id],
+            relativeDifficulty=colors[id],canSkillUp=true,numSkillUps=1}
+    end
+    api.GetRecipeSchematic=function(id)
+        if id~=7183 then return end
+        local slots={}
+        for _,id in ipairs({765,2447,3371}) do slots[#slots+1]={required=true,reagentType=1,quantityRequired=1,reagents={{itemID=id}}} end
+        return {recipeID=id,outputItemID=5997,recipeType=1,quantityMin=1,quantityMax=1,reagentSlotSchematics=slots}
+    end
+    local function colorsCheck()
+        local seen=0
+        for _,r in ipairs(app.skillData.page(171).rows) do
+            if colors[r.id] and r.id~=7183 then
+                assert(r.conflict and not r.learned and r.catalogColor==(r.id==2332 and "green" or "yellow"),r.id.."/"..tostring(r.learned).."/"..tostring(r.conflict).."/"..tostring(r.catalogColor))
+                seen=seen+1
+            end
+        end
+        assert(seen==3)
+    end
+    local function action(i,a,b,c,after)
+        local k="model-"..i
+        C.event("UNIT_SPELLCAST_START","player",k,7183)
+        C.event("UNIT_SPELLCAST_SUCCEEDED","player",k,7183)
+        emit("UNIT_SPELLCAST_SUCCEEDED","player",k,7183)
+        C.event("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=5997,quantity=1})
+        bags[765],bags[2447],bags[3371],bags[5997]=a,b,c,i
+        C.event("BAG_UPDATE_DELAYED");emit("BAG_UPDATE_DELAYED")
+        if after~=level then level=after;C.event("SKILL_LINES_CHANGED");emit("SKILL_LINES_CHANGED") end
+        assert(panel.rows[1].text=="" and panel.info.text=="")
+    end
+    confirm(85);colorsCheck()
+    action(1,25,15,3,76);drain();colorsCheck()
+    assert(panel.target.text=="85" and J.counts.completed==2,panel.next.text)
+    panel:Hide();app.skillView.show()
+    assert(panel.target.text=="85")
+    confirm(85)
+    click(206,161)
+    local prior=J.counts.started
+    action(2,24,14,2,76)
+    action(3,23,13,1,77)
+    action(4,23,13,0,77)
+    for i=1,11 do emit("TRADE_SKILL_LIST_UPDATE") end
+    assert(J.counts.started==prior and C.busy())
+    bags[765],bags[2447]=22,12
+    drain();colorsCheck()
+    assert(J.counts.completed==prior+1 and panel.target.text=="85",panel.next.text)
+    assert(C.last.status=="aggregate" and C.last.gain==1 and panel.result.text:find("3 "))
+    tab(2,1)
+    npc=3348;visit("MERCHANT_SHOW");drain();visit("MERCHANT_CLOSED");drain()
+    assert(panel.target.text=="85")
+    confirm(100)
+    panel.target:SetText("1");panel.target.scripts.OnTextChanged(panel.target,true);drain()
+    assert(C.goal(171)==100)
+    for _,v in ipairs({77,100,101}) do
+        level=v;panel:Hide();app.captureLearning("skill");app.skillView.show()
+        assert(panel.target.text=="100")
+        if level>=100 then assert(panel.next.text:find(de and "erreicht" or "reached")) end
+    end
+    assert(J.counts.nativeSends==0)
+    print("PASS goals, A/B UI, one final replan, no mixed recommendation, colors 75/76/77",locale)
+    return
+end
 if arg[4]=="scenario" then
     app.skillAttempts.lookup=function()return app.skillChance.scenario(.5) end
     click(575,37);drain()
@@ -288,7 +363,7 @@ if app.skillAttempts then
     event(nil,"UNIT_SPELLCAST_SUCCEEDED","player","model",7183)
     event(nil,"BAG_UPDATE_DELAYED")
     drain()
-    assert(counts["craft.unchanged"]==1 and counts.started==t)
+    assert(counts["craft.unchanged"]==1 and counts.started==t+(app.skillAttempts.busy and 1 or 0),counts.started.." vs "..t)
 end
 visit("PLAYER_LOGOUT")
 local s=J.active

@@ -64,9 +64,10 @@ local function make(g,q)
     event("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=product(id),quantity=q})
 end
 local root=CraftDejaForeverAHPhaseFiveTests
+local field=A.busy and "skillSeries" or "skillTrials"
 local function last(status)
     advance(61)
-    local list=root.skillTrials.last
+    local list=root[field].last
     local x=list[#list]
     assert(x.status==status,x.status.." "..x.reason.." vs "..status)
     assert(#tasks==0)
@@ -75,10 +76,10 @@ end
 event("UNIT_SPELLCAST_START","target","x",7183)
 event("UNIT_SPELLCAST_START","player","y",999999)
 event("TRAINER_SHOW");event("MERCHANT_SHOW");event("BAG_UPDATE_DELAYED")
-assert(not root.skillTrials and not next(tasks))
+assert(not root[field] and not next(tasks))
 start();done();make(0)
 assert(last("unchanged").gain==0)
-done();assert(#root.skillTrials.last==1)
+done();assert(#root[field].last==1)
 start();make(1);event("UNIT_SPELLCAST_STOP","player",cast,id);done()
 assert(last("gain").gain==1)
 start(2329);done();advance(.2);make(2,3)
@@ -102,10 +103,10 @@ start();start();done();make(1);last("unclear")
 event("UNIT_SPELLCAST_SUCCEEDED","player","reverse",7183)
 event("UNIT_SPELLCAST_START","player","reverse",7183);last("unclear")
 event("TRADE_SKILL_CRAFT_BEGIN",7183);advance(5);assert(j.counts["craft.begin_only"]==1)
-local d=root.skillTrials
+local d=root[field]
 assert(d.totals.gain==3 and d.totals.unchanged==1 and d.totals.cancelled==1 and d.totals.failed==1)
 local function lookup()
-    return A.lookup({skill=171,cap=150,page={modifier=0}},{id=7183},75,"green")
+    return A.lookup({skill=171,start=75,cap=150,page={modifier=0}},{id=7183,output=5997,points=1,canSkillUp=true},75,"green")
 end
 local sample=lookup()
 assert(sample.k==1 and sample.n==2 and not sample.dist)
@@ -117,13 +118,14 @@ last("cancelled");assert(d.totals.unchanged==1)
 start();event("PLAYER_LEAVING_WORLD");last("unclear")
 j.finish();load("SkillAccess");load("SkillAttempts")
 j,A=app.skillSession,app.skillAttempts;event=A.event;j.start("model")
-assert(d.totals.gain==13 and not lookup())
+assert(d.totals.gain==13)
+if A.busy then assert(lookup().n==2 and not lookup().dist) else assert(not lookup()) end
 for _,bad in ipairs({false,"broken",{schema=1},{schema=999}}) do
-    root.skillTrials=bad
+    root[field]=bad
     start();done();make(0);advance(61)
-    assert(root.skillTrials==bad and not lookup())
+    assert(root[field]==bad and not lookup())
 end
-root.skillTrials=d
+root[field]=d
 print("PASS cast, materials, series, delayed events, identity, interruption, duplicates, restart, malformed DB")
 local function bench(name,k,fn)
     collectgarbage();local mem=gcinfo()

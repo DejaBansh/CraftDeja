@@ -42,6 +42,22 @@ local function forget()
     selectedPages={};tab,page=1,1
 end
 local generation=0
+local function waiting() return app.skillAttempts and app.skillAttempts.busy() end
+local function goalFor(skill,n)
+    if app.skillAttempts then return app.skillAttempts.goal(skill,n) end
+end
+local function reached(goal)
+    return L("Ziel ","Goal ")..goal..L(" erreicht. Neues Ziel eingeben."," reached. Choose another goal.")
+end
+local function resultText()
+    local a=app.skillAttempts and app.skillAttempts.last
+    if not a or not subject or a.prof~=subject.skill then return "" end
+    if a.status=="partial" then return L("Serie teilweise belegt","Partial batch") end
+    if not a.gain then return L("Vorgang ungeklärt oder abgebrochen","Unresolved or cancelled") end
+    return a.actions..(a.actions==1 and L(" Herstellung"," craft") or L(" Herstellungen"," crafts"))..
+        (a.gain>0 and " · +"..a.gain.." Skill" or L(" · kein Skillanstieg"," · no skill gain"))..
+        (a.status=="aggregate" and L(" · nur Summe"," · total only") or "")
+end
 local function summary(m)
     if not m.complete then
         if m.reason=="limited" then return L("Suchgrenze · Ziel offen","Search limited · goal unresolved") end
@@ -163,7 +179,7 @@ local function outlook(m,add)
     add(1,L("Szenario: +1 je Aktion. Keine Mengenzusage. ","Scenario: +1 per craft. Quantities uncertain. ")..
         (m.best.target-m.start)..L(" Punkte"," points"))
     if h and h.n then
-        add(1,("%d/%d · %.1f%% · Wilson 95%% [%.1f–%.1f%%]"):format(h.k,h.n,h.p*100,h.lo*100,h.hi*100))
+        add(1,L("Versuche mit Skillanstieg: ","Crafts gaining skill: ")..h.k.." / "..h.n..L(" · keine Prognose"," · no prediction"))
         add(1,L("Am Startskill beobachtet. Stichprobe oder Bonusnachweis reicht nicht.","At starting skill. Sample or modifier evidence insufficient."))
     end
     if r.status~="model" then
@@ -320,6 +336,25 @@ local function redraw()
         elseif m.reason=="limited" then f.next:SetText(L("Suchgrenze erreicht. Kürzeres Ziel probieren.","Search limit reached. Try a nearer goal."))
         elseif m.reason=="gap" then f.next:SetText(L("Kein vollständiger Weg belegt.","No complete route verified.")) end
     end
+    if b and not f.message then
+        local first=m.recipes[b.segments[1].recipe]
+        if first.info.learned and first.info.materialsFromClient then
+            for _,id in ipairs(first.list) do
+                local stock=m.prices[id]
+                if stock.bags and stock.bags<first.inputs[id] then
+                    f.next:SetText(L("Nächste Aktion · fehlt ","Next craft · missing ")..(first.inputs[id]-stock.bags).." x "..name(id))
+                    break
+                end
+            end
+        end
+    end
+    if f.result then f.result:SetText(resultText()) end
+    if waiting() then
+        f.next:SetText(L("Bestand wird aktualisiert …","Updating inventory …"))
+        f.info:SetText("");f.scan:SetEnabled(false)
+        for i=1,6 do f.rows[i]:SetText("") end
+        return
+    end
     local visible=m or last
     local lines=visible and visible.display[tab] or {}
     local pages=math.max(1,math.ceil(#lines/6))
@@ -355,6 +390,7 @@ local function schedule(reason)
     checkQueued=token
     C_Timer.After(.24,function()
         if token~=checkQueued then return end
+        if waiting() then checkQueued=nil;count("heldPlans");return end
         local changes=dirty
         dirty,checkQueued=nil,nil
         if not f:IsShown() or view.running then return end
@@ -383,6 +419,7 @@ local function schedule(reason)
     end)
 end
 function V.invalidate(event)
+    if waiting() then count("heldPlans");return end
     if not f or not f:IsShown() or not (job or report) then count("irrelevant");return end
     if event=="scan" or event=="expired" or event=="PLAYER_ENTERING_WORLD" then
         reset();last=nil
@@ -404,9 +441,11 @@ function V.invalidate(event)
     schedule()
 end
 local function selectSkill()
-    reset();forget()
+    reset();last=nil
     subject=skills[index] and app.skillData.page(skills[index])
-    f.target:SetText(tostring(subject and math.min(450,subject.level+10) or 1))
+    local saved=subject and goalFor(subject.skill)
+    f.target:SetText(tostring(saved or (subject and math.min(450,subject.level+10) or 1)))
+    if saved and saved<=subject.level then f.message=reached(saved) end
     redraw()
 end
 local function record(m,t)
@@ -491,16 +530,27 @@ end
 calculate=function(trigger)
     if type(trigger)~="string" then trigger="manual" end
     f.editing=nil
+    if waiting() then count("heldPlans");redraw();return end
     if job then reset();last=nil;f.message=L("Abgebrochen","Cancelled");redraw();return end
     reset()
     if view.running then count("refused");log("Skill | scan_active");f.message=L("Scan zuerst abschließen.","Finish scan first.");redraw();return end
     local goal=tonumber(f.target:GetText())
     if trigger=="manual" then app.captureLearning("skill") end
     subject=skills[index] and app.skillData.page(skills[index])
-    if not subject or not goal or goal<=subject.level or goal>450 then
+    if subject and goal and goal<=subject.level and goal==goalFor(subject.skill) then
+        last=nil;f.message=reached(goal);audit("actions","goal_reached "..goal);redraw();return
+    end
+    if not subject or not goal or goal%1~=0 or goal<=subject.level or goal>450 then
         count("refused");log("Skill | invalid_target_or_profile")
         f.message=subject and subject.level>=subject.maximum and subject.nextRank or L("Beruf öffnen und höheres Ziel bis 450 angeben.","Open profession and enter a higher target up to 450.")
         redraw();return
+    end
+    if trigger=="manual" and app.skillAttempts then
+        if not goalFor(subject.skill,goal) then
+            f.message=L("Ziel nicht gespeichert. Testdaten prüfen.","Goal not saved. Check test data.")
+            audit("errors","goal_storage");redraw();return
+        end
+        audit("actions","confirmed_goal "..subject.skill.." "..goal)
     end
     stamp=app.learningProfile().pages[subject.skill]
     learned=stamp.values
@@ -509,7 +559,8 @@ calculate=function(trigger)
     local t=P.job(subject,goal,modes[mode],src)
     job=t;inputs=src
     count("started")
-    audit("actions","calculate "..token.." | "..trigger)
+    if trigger~="manual" then count("replans") end
+    audit("actions","calculate "..token.." | "..trigger.." | "..GetServerTime())
     local function tick()
         if job~=t then return end
         timer=nil
@@ -522,12 +573,13 @@ calculate=function(trigger)
         job=nil
         local own=app.learningProfile()
         count("blocks",t.blocks);count("activeUs",math.floor(t.elapsed*1e6+.5))
-        if t.error or not own or not sameProfile(stamp,own.pages[subject.skill]) then
+        if t.error or trigger=="craft_stable" and src.bagsChanged() or not own or not sameProfile(stamp,own.pages[subject.skill]) then
             count("failed");last=nil
             f.message=L("Stand geändert oder Suchgrenze erreicht. Neu berechnen.","Data changed or search limit reached. Recalculate.")
             log(("Skill | failed | %s | %d blocks | %.3f ms | %.3f peak"):format(t.error or "changed",t.blocks,t.elapsed*1000,t.peak*1000))
         else
             count("completed")
+            if trigger~="manual" then count("replanUs",math.floor(t.elapsed*1e6+.5)) end
             count("expansions",t.result.expansions or 0)
             report=t.result;report.generation=token;last=nil
             report.trigger=trigger
@@ -580,8 +632,9 @@ local function build()
         local id,n=tonumber(item:GetText()),tonumber(qty:GetText())
         if id and id>0 and n and n~=(held[id] or 0) then local again=job or report or checkQueued;reset();held[id]=n;if again then schedule("reserved") end;f.message=name(id).." x "..n..L(" reserviert. Neu berechnen."," reserved. Recalculate.");redraw() end
     end)
-    text(f,20,475,520,62,L("Test: +1 je Aktion ist ein Szenario. Reserve nur mit Beleg. Nach Versuchen neu rechnen. AH-Zuordnung und Frische offen.",
-        "Test: +1 per craft is a scenario. Reserves need evidence. Replan after attempts. AH attribution and freshness unverified."))
+    text(f,20,470,522,40,L("+1 ist ein Szenario. Berechnen speichert das Ziel. AH-Frische offen.",
+        "+1 is a scenario. Calculate saves the goal. AH freshness unverified."))
+    f.result=text(f,20,513,520,35,"")
     local function caption() return L("Modell: ","Model: ")..planName() end
     f.reserve=button(f,555,485,210,caption(),function()
         choice=choice%#choices+1
@@ -593,7 +646,7 @@ local function build()
     button(f,18,555,195,L("Zur Übersicht","Overview"),function()f:Hide();app.home()end)
     button(f,224,555,247,L("Offenen Beruf erfassen","Capture open profession"),function()app.captureLearning("manual");V.show()end)
     f.scan=button(f,482,555,285,"",function()
-        if dirty or not report or used() or job or view.running or #report.scan==0 then return end
+        if waiting() or dirty or not report or used() or job or view.running or #report.scan==0 then return end
         local ok,state=pcall(app.guideReadiness)
         if not ok or state~="ready" then
             f.next:SetText(L("AH-Bereitschaft auf der Übersicht prüfen. Kein Auftrag gestartet.","Check AH status on Overview. No order started."));return
@@ -604,6 +657,38 @@ local function build()
         P.pending=report
         f:Hide();command("skillscan");P.pending=nil;app.home()
     end)
+end
+local resumePlan=false
+function V.craftState(started,rec)
+    if not f or not f:IsShown() then resumePlan=false;return end
+    if started then
+        resumePlan=not not (resumePlan or job or report or checkQueued)
+        reset();last=nil;redraw()
+        return
+    end
+    local resume=resumePlan
+    resumePlan=false
+    if resume and rec.gain and not view.running then
+        f.message=L("Bestand wird aktualisiert …","Updating inventory …")
+        local token={}
+        checkQueued=token
+        C_Timer.After(.24,function()
+            if token~=checkQueued then return end
+            checkQueued=nil
+            if waiting() or not f:IsShown() or view.running then return end
+            local profile,reason=(app.refreshCraftProfile or app.captureLearning)("series")
+            local sheet=profile and profile.pages[rec.prof]
+            if reason=="open_profession" or not sheet or sheet.level~=rec.after then
+                f.message=L("Beruf erneut erfassen.","Capture profession again.");redraw();return
+            end
+            audit("actions","after series "..rec.id)
+            calculate("craft_stable")
+        end)
+        redraw();return true
+    elseif resume then
+        f.message=L("Bestand ungeklärt. Prüfen und neu berechnen.","Inventory unresolved. Check and recalculate.")
+    end
+    redraw()
 end
 function V.trialRecorded(t)
     if not report or dirty or job or not f or not f:IsShown() then return end
