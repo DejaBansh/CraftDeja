@@ -60,20 +60,61 @@ end
 
 -- Only a prospective plain stackable item, never a concrete bag instance
 -- with unknown restrictions. 71427 ItemDocumentation, fields 2/8/9/11/14.
-function R.vendor(id,src)
-    local f=C_Item and C_Item.GetItemInfo
-    if C_Item and C_Item.IsItemDataCachedByID then
-        local ok,cached=pcall(C_Item.IsItemDataCachedByID,id)
-        if not ok or cached~=true then return end
+-- Only plain template links. Ignore display level and specialization (9,10),
+-- never enchantments, gems, suffixes, unique instances or bonus fields.
+local function template(link,id)
+    if type(link)~="string" or #link>1024 then return "item_link_mismatch" end
+    local raw=link:gsub("^|c%x%x%x%x%x%x%x%x",""):gsub("^|cn[%w_]+:","")
+    local text=raw:match("^|H(item:[^|]+)|h") or raw:match("^(item:[^|]+)$")
+    if raw:find("|H",3,true) then return "item_link_mismatch" end
+    if not text or not text:match("^item:%d+[%d:]*$") or tonumber(text:match("^item:(%d+)"))~=id then
+        return "item_link_mismatch"
     end
-    if not f or src.build~="71427" then return end
+    local i=0
+    for field in text:gmatch(":([^:]*)") do
+        i=i+1
+        if i>1 and i~=9 and i~=10 and field~="" and field~="0" then return "variant_conflict" end
+    end
+end
+local function accessStatus(src)
+    local a=src.access
+    local v=a and a.visit
+    if not v or v.kind~="vendor" then return a and a.visitReason or "vendor_closed" end
+    if v.error or not int(v.npc) or v.npc<1 then return "vendor_invalid" end
+    if v.build~=src.build then return "unsupported_build" end
+    if type(a.owner)~="string" or a.owner=="" or v.owner~=a.owner then return "vendor_owner_mismatch" end
+    if v.scope~=src.scope or v.faction~=src.faction or v.marketReason~=src.marketReason or
+        src.marketReason=="market_conflict" or src.marketReason=="ruleset_conflict" then return "vendor_market_mismatch" end
+    if not int(src.at) or not int(v.at) or v.at>src.at or src.at-v.at>600 then return "vendor_stale" end
+    return "accepted"
+end
+function R.vendor(id,src)
+    if not int(id) or id<1 then return nil,"invalid_item" end
+    if src.build~="71427" then return nil,"unsupported_build" end
+    local f=C_Item and C_Item.GetItemInfo
+    if type(f)~="function" then return nil,"item_info_unavailable" end
+    local cache="absent"
+    if C_Item.IsItemDataCachedByID~=nil then
+        local ok,cached=pcall(C_Item.IsItemDataCachedByID,id)
+        if not ok or type(cached)~="boolean" then return nil,"item_cache_invalid" end
+        if not cached then return nil,"item_cache_missing",{cached=false} end
+        cache=true
+    end
     local ok,name,link,_,_,_,_,_,stack,slot,_,unit,_,_,binding=pcall(f,id)
-    if not ok or not name or type(link)~="string" or tonumber(link:match("item:(%d+)"))~=id or
-        not int(unit) or not int(stack) or stack<=1 or slot~="" or binding~=0 then return end
-    local v=src.access and src.access.visit
-    local active=v and v.kind=="vendor" and v.npc and not v.error and v.build==src.build and
-        v.owner and v.owner==src.access.owner and int(v.at) and v.at<=src.at and src.at-v.at<=600
-    return {unit=unit,id=id,source="itemInfo11",at=src.at,build=src.build,plain=true,available=not not active}
+    if not ok or type(name)~="string" or name=="" then return nil,"item_info_unavailable",{cached=cache} end
+    -- Do not journal exception text, arbitrary API strings, names or links.
+    local meta={cached=cache,stack=int(stack) and stack or type(stack),bind=int(binding) and binding or type(binding),
+        slot=slot=="" and "empty" or type(slot)=="string" and #slot<=64 and slot:match("^INVTYPE_[A-Z_]+$") or type(slot),
+        unit=int(unit) and unit or type(unit)}
+    local why=template(link,id)
+    if why then return nil,why,meta end
+    if not int(stack) or stack<=1 then return nil,"invalid_stack",meta end
+    if slot~="" and slot~="INVTYPE_NON_EQUIP_IGNORE" then return nil,"unsupported_equip_location",meta end
+    if binding~=0 then return nil,"unsupported_binding",meta end
+    if unit==nil then return nil,"missing_vendor_price",meta end
+    if not int(unit) then return nil,"invalid_vendor_price",meta end
+    local status=accessStatus(src)
+    return {unit=unit,id=id,source="itemInfo11",at=src.at,build=src.build,plain=true,available=status=="accepted"},status,meta
 end
 
 -- Sealed per-projection basis. No live AH provider is registered. A past sale
@@ -95,6 +136,9 @@ end
 
 function R.prepare(p,id,m,src)
     p.floor=nil
+    if p.reason=="variant" or p.reason=="multi_price_unknown" then
+        p.npc,p.npcStatus=nil,"variant_conflict"
+    end
     local v=p.npc
     if p.reason~="variant" and p.reason~="multi_price_unknown" and v and v.id==id and v.build==m.context.build and v.plain==true and int(v.unit) and
         int(v.at) and int(m.at) and v.at<=m.at and m.at-v.at<=600 and v.available==true and
@@ -168,7 +212,10 @@ end
 -- never sum the two. A reserved unit never enters either ledger.
 function R.basis(p,own,buy,replace,purchase)
     if own==0 or not p.floor or not purchase then return replace end
-    return max(replace or 0,purchase+own*p.floor)
+    -- A live NPC quote gives a lower bound when replacement depth is
+    -- missing. An explicitly valued synthetic opportunity (E case N)
+    -- remains an exact cost within that model.
+    return max(replace or 0,purchase+own*p.floor),replace==nil and p.npc.source=="itemInfo11"
 end
 function R.close(m,q,s,detail,direct)
     local total={net=0,low=0,high=0,gross=0,fees=0,loss=0,capital=0,unknown=0,rows={},count=0,kinds=0}
@@ -248,6 +295,17 @@ function R.details(m,q,src)
     R.close(m,q,{stock=q.remaining,used=used,noProduct=q.noProduct},true)
     local t=q.resale
     if app.skillSales then t.book=app.skillSales.snapshot() end
+    local npc,all=0,true
+    for id,row in pairs(t.rows) do
+        if row.free>0 then
+            if not m.prices[id].floor or row.npc~=row.free then all=false
+            else npc=npc+row.npc*m.prices[id].floor end
+        end
+    end
+    if all and t.count>0 and not q.noProduct then
+        t.npcProceeds=npc
+        if not q.unpriced and not q.estimated then t.cashDelta=npc-q.cash end
+    end
     if t.cost then
         t.headroom=-t.cost
         if t.count>0 and t.kinds==1 then

@@ -185,7 +185,9 @@ local function split(c,node,r,b,dist,visit)
         local cost,index=replacement(p,prior.basis[id] or 0,need)
         if m.mode=="profit" and amount<need and p.floor then
             local boughtValue=replacement(p,prior.basis[id] or 0,amount)
-            cost=app.skillResale.basis(p,need-amount,amount,cost,boughtValue)
+            local bound
+            cost,bound=app.skillResale.basis(p,need-amount,amount,cost,boughtValue)
+            if bound then reject(c,"valuation");return end
         end
         s.basis[id]=index
         local rest=(prior.spare[id] or 0)-amount

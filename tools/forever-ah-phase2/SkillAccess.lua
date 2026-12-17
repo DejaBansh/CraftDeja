@@ -126,6 +126,9 @@ local function begin(kind)
     local _,build=read(GetBuildInfo)
     local v={kind=kind,npc=npc,owner=read(UnitGUID,"player"),count=count,at=read(GetServerTime),build=build,rows={},location=read(UnitName,"npc") or "?",
         zone=read(GetRealZoneText) or "?",level=read(UnitLevel,"player"),faction=read(UnitFactionGroup,"player")}
+    if kind=="vendor" and CraftDejaForeverAHPhaseFivePrices and app.resolveMarket then
+        v.scope,v.marketReason=read(app.resolveMarket,CraftDejaForeverAHPhaseFivePrices)
+    end
     if not num(count) or count>512 then v.error="list";return v end
     if not npc then v.error="identity" end
     return v
@@ -154,8 +157,14 @@ end
 function A.snapshot()
     local store=CraftDejaForeverAHPhaseFiveTests
     local v=A.visit
-    if v and (not num(v.at) or GetServerTime()-v.at>600 or v.npc~=identity() or v.owner~=read(UnitGUID,"player")) then v=nil end
-    return {revision=A.revision,visit=v,owner=read(UnitGUID,"player"),
+    local owner,now,why=read(UnitGUID,"player"),GetServerTime()
+    if v then
+        if not num(v.at) or v.at>now or now-v.at>600 then why="vendor_stale"
+        elseif not owner or v.owner~=owner then why="vendor_owner_mismatch"
+        elseif v.npc~=identity() then why="vendor_changed" end
+        if why then v=nil end
+    end
+    return {revision=A.revision,visit=v,visitReason=why,owner=owner,
         prior=type(store)=="table" and store.skillVisits or nil}
 end
 function A.current(s)
@@ -203,6 +212,7 @@ function A.material(src,id)
     if v and v.kind=="vendor" then
         local o,err=match(v)
         if err or v.error then return nil,err or v.error end
+        if v.scope~=src.scope or v.marketReason~=src.marketReason then return nil,"context" end
         if o then
             if not valid(v,src) then return nil,"context" end
             if o.state~="listed" then return nil,o.state end
@@ -326,7 +336,7 @@ end
 -- without executing a SavedVariables file. Do not copy player GUIDs into TXT.
 local J={counts={started=0,completed=0,cancelled=0,failed=0,coalesced=0,irrelevant=0,nativeSends=0,events=0},serial=0}
 app.skillSession=J
-local limits={sales=48,craft=64,header=1,trainer=5,vendor=5,plans=16,actions=64,errors=32,history=2,scan=16}
+local limits={compact=48,sales=48,craft=64,header=1,trainer=5,vendor=5,plans=16,actions=64,errors=32,history=2,scan=16}
 function J.count(key,n)
     J.counts[key]=(J.counts[key] or 0)+(n or 1)
 end
@@ -340,13 +350,25 @@ end
 function J.write(area,text)
     local s=J.active
     if not s or s.closed then return end
-    if area=="errors" then J.count("alerts") end
+    if area=="errors" then J.count("alerts");J.previous=nil end
     J.serial=J.serial+1
     local prefix="CDJS|"..s.id.."|"..area.."|"..J.serial.."|"
     local bucket=s[area] or {}
     s[area]=bucket
     if #bucket>=limits[area] then
-        local old=table.remove(bucket,1)
+        local drop=1
+        if area=="compact" then
+            -- Pin the first run. Prefer losing ordinary repetitions over
+            -- recent changes of merchant or of economic evidence.
+            drop=2
+            for i=2,#bucket-8 do
+                if bucket[i][1]:find("|regular|",1,true) then drop=i;break end
+            end
+            J.count("compactLostPlans",tonumber(bucket[drop][1]:match("|runs=(%d+)")) or 1)
+        elseif area=="plans" then
+            J.count("plansRotated")
+        end
+        local old=table.remove(bucket,drop)
         J.count("omitted."..area,#old)
     end
     local block={}
@@ -355,6 +377,27 @@ function J.write(area,text)
         if #block<520 and #line<=1024 then block[#block+1]=prefix..encode(line)
         else J.count("omitted."..area) end
     end
+end
+-- Separate from the rolling full plan records. No player or market names.
+function J.compact(m,t,key,important)
+    local s=J.active
+    if not s or s.closed then return end
+    local prev=J.previous
+    local n=J.counts.completed
+    local block=s.compact and s.compact[#s.compact]
+    if prev and block and prev.key==key and prev.last+1==n and not important then
+        prev.last=n
+        prev.total=prev.total+math.floor(t.elapsed*1e6+.5)
+        table.remove(s.compact)
+        J.count("compactMerged")
+    else
+        local changed=not prev or important or prev.vendor~=m.vendorSignature
+        prev={key=key,first=n,last=n,at=m.at,total=math.floor(t.elapsed*1e6+.5),
+            vendor=m.vendorSignature,kind=changed and "change" or "regular"}
+        J.previous=prev
+    end
+    J.write("compact",prev.kind.."|runs="..(n-prev.first+1).."|plans="..prev.first.."-"..n..
+        "|time="..prev.at.."-"..m.at.."|lastDetail="..J.serial.."|us="..prev.total.."|"..key)
 end
 local function field(x) if x==nil then return "?" end return tostring(x) end
 local function visitText(v,label)
@@ -429,7 +472,7 @@ end
 A.equal=equal
 local function sameVisit(old,v)
     return old and v.at and old.at and v.at-old.at>=0 and v.at-old.at<600 and old.kind==v.kind and old.owner==v.owner and
-        old.npc==v.npc and old.build==v.build and old.level==v.level and old.faction==v.faction and old.error==v.error
+        old.scope==v.scope and old.marketReason==v.marketReason and old.npc==v.npc and old.build==v.build and old.level==v.level and old.faction==v.faction and old.error==v.error
 end
 local function publish(v,log,unchanged)
     if unchanged and sameVisit(A.visit,v) and #A.visit.rows==#v.rows then
@@ -442,7 +485,7 @@ local function publish(v,log,unchanged)
     if type(store.skillVisits)~="table" then store.skillVisits={} end
     -- Do not serialize duplicate indexes or the owner token.
     local saved={}
-    for k,value in pairs(v) do if k~="bySpell" and k~="byMaterial" and k~="owner" then saved[k]=value end end
+    for k,value in pairs(v) do if k~="scope" and k~="marketReason" and k~="bySpell" and k~="byMaterial" and k~="owner" then saved[k]=value end end
     store.skillVisits[v.kind]=saved
     J.count(v.kind..".snapshots")
     for _,r in ipairs(v.rows) do if r.mapping then J.count("mapping."..r.mapping) end end

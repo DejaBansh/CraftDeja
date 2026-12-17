@@ -61,11 +61,14 @@ function Format-Session($s){
     "=== Sitzung $($s.id) | Abschluss=$($s.complete) ==="
     if(!$s.complete){'UNVOLLSTAENDIG - kein eindeutiger Start/Abschluss'}
     'Skill offer: Slot | Spell | Vorlage/Material | Status | Preis/Gebuehr | Gebinde | Bestand | Rest | Beruf | Rang | Skill | Berufstext | Name | Bindung | Zusatzkosten | Linktyp | Produkt | Bedingung | API-Form | Zuordnung | Materialberufe | kaufbar'
-    foreach($area in 'header','summary','errors','scan','trainer','vendor','history','actions','craft','sales','plans'){
+    foreach($area in 'header','summary','errors','scan','trainer','vendor','history','actions','craft','sales','compact','plans'){
         $rows=@($s.rows|Where-Object {$_.area -ceq $area}|Sort-Object seq,pos)
         if(!$rows.Count){continue}
-        $label=@{header='Uebersicht';summary='Statistik und Auslassungen';errors='Fehler und Abbrueche';scan='AH und Rueckbau';trainer='Lehrer';vendor='Haendler und Material';history='Fruehere skillVisits';actions='Ausloeser und Bedienung';craft='Passive Herstellung und Nachweis';sales='Verkauf und Zahlung (Zuordnung pruefen)';plans='Ergebnisse und Performance'}
+        $label=@{header='Uebersicht';summary='Statistik und Auslassungen';errors='Fehler und Abbrueche';scan='AH und Rueckbau';trainer='Lehrer';vendor='Haendler und Material';history='Fruehere skillVisits';actions='Ausloeser und Bedienung';craft='Passive Herstellung und Nachweis';sales='Verkauf und Zahlung (Zuordnung pruefen)';compact='Planverlauf | runs = Anzahl, plans = Berechnungen, lastDetail = letzte Detail-ID, us = aktive Zeit';plans='Ergebnisse und Performance'}
         "--- $($label[$area]) ---"
+        if($area -eq 'compact'){
+            'npc = Haendler/Item:Ankauf je Stueck oder Grund:Taschen:Zukaufbedarf:geplant[:pack=Anzahl x Groesse + Rest]. gross5 in Fuenftelkupfer. Untergrenze ohne exakten Gewinn. Differenz nur bei Verwertung, kein Geldeingang.'
+        }
         foreach($row in $rows){"$($row.seq) [$($row.area)] $($row.body)"}
     }
 }

@@ -62,7 +62,8 @@ local function inputs(skill,reserved)
     local now=GetServerTime()
     local root=CraftDejaForeverAHPhaseFivePrices
     local book=root and app.newNativeAHPriceStore(root)
-    local scope=book and app.resolveMarket(root)
+    local scope,marketReason
+    if book then scope,marketReason=app.resolveMarket(root) end
     local o=root and root.overview
     local active=scope and o and o.scope==scope and o.build==select(2,GetBuildInfo()) and o.source=="replicate" and type(o.at)=="number" and o.at<=now and now-o.at<=900
     local keys
@@ -70,6 +71,13 @@ local function inputs(skill,reserved)
     local wallet=GetMoney()
     local access=app.skillAccess and app.skillAccess.snapshot()
     local function fresh()
+        if access and access.visit and access.visit.kind=="vendor" then
+            if select(2,GetBuildInfo())~=access.visit.build then return false end
+            if book then
+                local current,why=app.resolveMarket(root)
+                if current~=scope or why~=marketReason then return false end
+            end
+        end
         return not access or app.skillAccess.current(access)
     end
     local expires=active and o.at+900 or now+600
@@ -78,7 +86,7 @@ local function inputs(skill,reserved)
         return fresh() and current>=now and current<=expires and root==CraftDejaForeverAHPhaseFivePrices and (not root or (root.overview==o and root.lastRun==run)) and GetMoney()==wallet
     end
     local faction=UnitFactionGroup("player")
-    local src={access=access,scope=scope,at=now,stamp=active and o.at,money=wallet,skill=skill,valid=valid,
+    local src={access=access,scope=scope,marketReason=marketReason,at=now,stamp=active and o.at,money=wallet,skill=skill,valid=valid,
         level=UnitLevel and UnitLevel("player"),faction=faction,build=select(2,GetBuildInfo())}
     local observed={}
     local function trend(key)
@@ -100,7 +108,11 @@ local function inputs(skill,reserved)
         local k=keys[id]
         local value={bags=app.bagCount(id),reserved=reserved[id] or 0,scope=scope,cache={}}
         observed[id]=value.bags or false
-        if app.skillResale then value.npc=app.skillResale.vendor(id,src) end
+        if app.skillResale then
+            value.npc,value.npcStatus,value.npcMeta=app.skillResale.vendor(id,src)
+            src.npcChecks=(src.npcChecks or 0)+1
+            if value.npcStatus=="item_cache_missing" then src.npcMiss=(src.npcMiss or 0)+1 end
+        end
         if access then value.vendor,value.vendorState=app.skillAccess.material(src,id) end
         if value.vendorState then
             value.vendorUnknown=not value.vendor
@@ -147,7 +159,7 @@ local function account(m,s)
     local cash,ticks,ah,vendor=0,0,0,0
     local incomplete,unknown,estimated=false,false,false
     local lines={}
-    local work,missingUnits=0,0
+    local work,missingUnits,lowerBound=0,0,false
     for id,n in pairs(s.buy) do
         work=work+1
         if work%12==0 then coroutine.yield() end
@@ -161,7 +173,9 @@ local function account(m,s)
         if p.bags==nil then reason="bags" end
         local basis=economic and economic.consumedCopper
         if m.mode=="profit" then
-            basis=app.skillResale.basis(p,s.owned[id] or 0,n,basis,q and q.consumedCopper)
+            local bound
+            basis,bound=app.skillResale.basis(p,s.owned[id] or 0,n,basis,q and q.consumedCopper)
+            if bound then lowerBound=true;unknown=true end
         end
         if not basis then unknown=true else ticks=ticks+floor(basis*5+.5) end
         if q then
@@ -172,7 +186,7 @@ local function account(m,s)
         end
         lines[id]={total=s.need[id],owned=s.owned[id],self=s.used[id],buy=n,quote=q,value=economic,reason=reason}
     end
-    return {cash=cash,estimated=estimated,missingUnits=missingUnits,ticks=ticks,vendor=vendor,ah=ah,lines=lines,unpriced=incomplete,unknown=unknown}
+    return {cash=cash,lowerBound=lowerBound,estimated=estimated,missingUnits=missingUnits,ticks=ticks,vendor=vendor,ah=ah,lines=lines,unpriced=incomplete,unknown=unknown}
 end
 local function solve(page,goal,mode,src,timer,closing)
     local m={start=page.level,cap=page.maximum,target=min(goal,page.maximum),goal=goal,mode=mode,skill=page.skill,

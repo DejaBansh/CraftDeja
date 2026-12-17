@@ -360,6 +360,14 @@ local function sales(m,add)
     else
         row(L("Verwertung oder Materialwert offen. Kein Gewinn belegt.","Proceeds or material value unknown. No demonstrated profit."))
     end
+    if b.lowerBound then
+        row(L("Händlerwerte sind nur Untergrenzen. Wiederbeschaffung offen.",
+              "Vendor values are lower bounds. Replacement cost unknown."))
+    end
+    if t.cashDelta then
+        row(L("Bei Verkauf abzüglich Zukauf ","Sale less cash purchases ")..
+            (t.cashDelta>0 and "+" or "")..money(t.cashDelta)..L(" · kein Gewinnbeleg"," · not realized profit"))
+    end
     if m.alt and m.mode=="profit" then
         row(L("Alternative beginnt mit ","Alternative starts with ")..m.rows[m.alt.segments[1].recipe].name)
         row(L("Startkapital der Alternative ","Alternative capital ")..money(m.alt.capital)..
@@ -392,8 +400,10 @@ local function sales(m,add)
     for _,id in ipairs(P.ids(t.rows)) do
         local r,p=t.rows[id],m.prices[id]
         row(name(id)..L(" · geplant "," · planned ")..r.produced..L(" · weiterverarbeitet "," · reused ")..r.used)
-        row(L("Reserviert ","Held ")..r.held..L(" · verfügbar "," · available ")..r.free..
-            L(" · davon ohne Preis "," · unpriced ")..r.left..L(" · schon in Taschen "," · already in bags ")..tostring(p.bags or "?"))
+        row(L("Zur Verwertung geplant ","Planned for sale ")..r.free..L(" · davon ohne Preis "," · unpriced ")..r.left..
+            L(" · reserviert "," · held ")..r.held)
+        row(L("Bereits in Taschen ","Already in bags ")..tostring(p.bags or "?")..
+            (p.floor and p.bags and L(" · separater Händlerwert "," · separate vendor value ")..money(p.bags*p.floor) or ""))
         local old=t.book and t.book.history[id]
         if old then
             row(L("Früherer Zufluss nach Abzügen ","Past proceeds after costs ")..money(old.net)..
@@ -405,7 +415,7 @@ local function sales(m,add)
         end
         if p.floor then
             row(L("Händlerankauf je Stück ","Vendor pays per unit ")..money(p.floor)..
-                L(" · für den Rest "," · surplus ")..money(p.floor*r.npc))
+                L(" · für geplante Stücke "," · planned units ")..money(p.floor*r.npc))
         else
             row(p.npc and L("Händlerwert je Stück ","Vendor quote per unit ")..money(p.npc.unit)..
                 L(" · Händlerzugang prüfen"," · check vendor access") or L("Händlerankauf offen.","Vendor proceeds unknown."))
@@ -448,11 +458,22 @@ local function saleLog(m,line)
         line("policy_net","one_surplus_per_gain",o.status,o.cut,o.cost,o.netValue,o.proceeds,o.penalty,o.exposure,o.unpricedSales,o.forecastOpen,
             "fallback",not m.adaptive,"first",o.first,"second",o.alternative,o.other,"wallet_mass",o.withinWallet)
     end
+    line("npc_flow","incremental",t.npcProceeds,"cash_difference",t.cashDelta,"not_profit",true,
+        "lower_bound",b.lowerBound,"checks",m.npcChecks,"cold",m.npcMiss)
+    local logged={}
+    local function metadata(id,p)
+        if logged[id] then return end
+        logged[id]=true
+        local a=p.npcMeta or {}
+        line("npc",id,p.npcStatus or "unavailable","cached",a.cached,"stack",a.stack,"equip",a.slot,
+            "bind",a.bind,"field11",a.unit,"active",p.floor,"build",m.context and m.context.build)
+    end
     local book=t.book
     if book then line("market_book",book.pending,book.unlinked,book.sold,book.locked,book.due,book.cash,book.net,book.rotated,"not_project_income") end
     for i,id in ipairs(P.ids(b.lines)) do
         if i>24 then line("basis_limit",24);break end
         local p=m.prices[id]
+        metadata(id,p)
         line("basis",id,"owned",b.lines[id].owned,p.reserved,"npc_buys",p.floor,"pack",p.vendor and p.vendor.packQuantity,
             p.vendor and p.vendor.packCopper,p.vendorState,"max_unit_fixed",b.lines[id].maxUnit)
     end
@@ -460,6 +481,9 @@ local function saleLog(m,line)
     for i,id in ipairs(P.ids(t.rows)) do
         if i>24 then line("resale_detail_limit",24);break end
         local r,p=t.rows[id],m.prices[id]
+        metadata(id,p)
+        line("npc_inventory",id,"bags_separate",p.bags and p.floor and p.bags*p.floor,
+            "planned",p.floor and r.npc*p.floor,"combined_only",p.bags and p.floor and (p.bags+r.npc)*p.floor)
         line("output",id,r.produced,r.used,r.held,r.free,r.left,"bags",p.bags,"npc",p.floor,r.npc,p.npc and p.npc.source,
             p.npc and p.npc.unit,p.npc and p.npc.at,"auction",r.auction,r.sold,"gross",r.gross,"net",r.net,r.grade,
             "ask",p.curve and p.curve.lowest,p.source,p.at,p.at and m.at-p.at,p.key,p.reason,p.ownRows,p.ownUnits,
@@ -757,7 +781,7 @@ function V.invalidate(event)
     if event=="BAG_UPDATE_DELAYED" then change.bags=true
     elseif event=="UNIT_SPELLCAST_SUCCEEDED" then change.bags=true;change.capture=true;change.profile=true
     elseif event=="SKILL_LINES_CHANGED" then change.profile=true;change.capture=true
-    elseif event=="access" then change.force=true
+    elseif event=="access" or event=="item_ready" then change.force=true
     elseif event~="PLAYER_MONEY" then change.profile=true end
     if not checkQueued then redraw() end
     schedule()
@@ -789,6 +813,68 @@ function V.captured()
         index=1;for i,k in ipairs(skills) do if k==active then index=i end end
         selectSkill()
     else startSaved() end
+end
+-- Cache work is tied to this view and a single current visit. A load event
+-- can be synchronous. Arm before requesting and coalesce through schedule().
+local requests={seen={},n=0}
+local function warm(m,src)
+    local v=src.access and src.access.visit
+    if not v or v.kind~="vendor" or v.error or not src.npcMiss or not m.best then return end
+    if requests.visit~=v then requests={visit=v,seen={},n=0} end
+    local function request(id)
+        local p=m.prices[id]
+        if not p or p.npcStatus~="item_cache_missing" or requests.seen[id] or requests.n>=12 then return end
+        requests.n=requests.n+1
+        requests.seen[id]="pending"
+        if C_Item.RequestLoadItemDataByID then
+            count("npcRequests")
+            if not pcall(C_Item.RequestLoadItemDataByID,id) then
+                requests.seen[id]="failed";count("npcRequestErrors")
+            end
+        end
+    end
+    for _,q in ipairs({m.best,m.alt}) do
+        for _,id in ipairs(P.ids(q.remaining)) do request(id) end
+        for _,id in ipairs(P.ids(q.lines)) do request(id) end
+    end
+end
+local function brief(m,t)
+    local j=app.skillSession
+    if not j or not j.compact then return end
+    local b=m.best or {}
+    local first=b.segments and b.segments[1]
+    local r=b.resale or {}
+    local names={}
+    local function val(n) return n~=nil and tostring(n) or "?" end
+    local function add(id)
+        local p=m.prices[id]
+        if not p then return end
+        local state=p.npcStatus=="accepted" and val(p.floor) or p.npcStatus or "?"
+        local item=b.lines[id]
+        local q=item and item.quote
+        local output=r.rows and r.rows[id]
+        names[id]=state..":"..val(p.bags)..":"..val(item and item.buy)..":"..val(output and output.free)
+        if q and q.vendorPacks>0 then
+            names[id]=names[id]..":pack="..q.vendorPacks.."x"..p.vendor.packQuantity.."+"..q.vendorRemainder
+        end
+    end
+    for id in pairs(r.rows or {}) do add(id) end
+    for id in pairs(b.lines or {}) do add(id) end
+    local w={}
+    for i,id in ipairs(P.ids(names)) do
+        if i>6 then w[i]="...";break end
+        w[i]=id..":"..names[id]
+    end
+    local visit=inputs.access and inputs.access.visit
+    local vendor=visit and visit.kind=="vendor" and visit.npc or "-"
+    m.vendorSignature=vendor.."/"..table.concat(w,",")
+    local key=table.concat({m.skill,m.start,m.goal,m.mode,m.trigger:sub(1,80),"model="..scenario,
+        "route="..val(first and first.recipe),"crafts="..val(b.crafts),"wallet="..val(m.money),
+        "cash="..val(not b.unpriced and b.cash or nil),"capital="..val(b.capital),
+        "gross5="..val(not b.unknown and b.ticks or nil),"npc="..m.vendorSignature,
+        "floorOnly="..val(b.lowerBound),"npcPlan="..val(r.npcProceeds),"netCost="..val(r.cost),"open="..val(r.unknown),
+        "status="..(m.reason or (m.complete and "complete" or "partial"))},"|")
+    j.compact(m,t,key,#w>6 or m.trigger=="access" or m.trigger=="item_ready" or not m.complete)
 end
 local function record(m,t)
     local b=m.best
@@ -906,6 +992,7 @@ local function record(m,t)
     end
     for i=1,math.min(29,#m.missing) do line("gap",m.missing[i].id,m.missing[i].reason) end
     log(table.concat(out,"\n"))
+    brief(m,t)
 end
 calculate=function(trigger)
     if type(trigger)~="string" then trigger="manual" end
@@ -972,9 +1059,11 @@ calculate=function(trigger)
             count("expansions",t.result.expansions or 0)
             report=t.result;report.generation=token;last=nil
             report.trigger=trigger
+            report.npcChecks,report.npcMiss=src.npcChecks or 0,src.npcMiss or 0
             track(report)
             report.display=describe(report)
             record(report,t)
+            warm(report,src)
         end
         redraw()
     end
@@ -988,13 +1077,21 @@ local function field(x,y,w,digits)
 end
 local function build()
     f=app.widgets.panel(790,606,"CraftDeja   /   "..L("Beruf skillen","Level profession"))
-    local events={"BAG_UPDATE_DELAYED","PLAYER_MONEY","SKILL_LINES_CHANGED","UNIT_SPELLCAST_SUCCEEDED","PLAYER_LEVEL_UP","PLAYER_ENTERING_WORLD"}
+    local events={"ITEM_DATA_LOAD_RESULT","BAG_UPDATE_DELAYED","PLAYER_MONEY","SKILL_LINES_CHANGED","UNIT_SPELLCAST_SUCCEEDED","PLAYER_LEVEL_UP","PLAYER_ENTERING_WORLD"}
     f:SetScript("OnHide",function()
         for _,k in ipairs(events) do f:UnregisterEvent(k) end
         reset()
     end)
     f:SetScript("OnShow",function()for _,k in ipairs(events) do f:RegisterEvent(k) end end)
     f:SetScript("OnEvent",function(_,event,unit,cast,spell)
+        if event=="ITEM_DATA_LOAD_RESULT" then
+            if requests.seen[unit]~="pending" or requests.visit~=app.skillAccess.visit then return end
+            requests.seen[unit]="handled"
+            if cast==true and not view.running and inputs and inputs.access and inputs.access.visit==requests.visit then
+                count("npcLoaded");V.invalidate("item_ready")
+            end
+            return
+        end
         if app.skillSession then app.skillSession.event(event) end
         if event=="UNIT_SPELLCAST_SUCCEEDED" and (unit~="player" or not learned or not learned[spell]) then count("irrelevant");return end
         V.invalidate(event)
