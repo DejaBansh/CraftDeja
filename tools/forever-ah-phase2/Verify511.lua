@@ -232,7 +232,10 @@ check("event-driven profile, stale source, login metadata, category lifecycle an
         for i=1,50 do if alarm then tick() end end
         assert(last and last:match("Skill | step | 1 | 11 | 7183"),last)
         click("Material");assert(find("Taschen ohne Bank"))
-        click("Vergleich");assert(find("Gleicher Zielskill"))
+        click("Vergleich")
+        if origSkill.pages then
+            assert(find("Hauptweg") and find("Verbrauch") and find("Zahlung"))
+        else assert(find("Gleicher Zielskill")) end
         click("Preisbedarf");assert(find("Nur fehlende"))
         for i=1,40 do emit("BAG_UPDATE_DELAYED") end
         assert(find("Daten geändert") and not alarm)

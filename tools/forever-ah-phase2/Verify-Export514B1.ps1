@@ -19,7 +19,8 @@ foreach($s in '5000-1 | Abschluss=True','trainer | 3347','vendor | 3348','event.
 }
 if($raw.Contains('craft.unchanged=1') -and (!$txt.Contains('[craft] Craft | id=') -or !$txt.Contains('status=unchanged') -or !$txt.Contains('Skill | forecast'))){throw 'Missing C session fields'}
 if($raw.Contains('Skill | policy')){
-    foreach($s in 'Skill | policy','Skill | actual','Skill | consumed','Skill | trigger','paid_unknown'){
+    $payment=if($raw.Contains('Skill | project |')){'Skill | wallet |','Skill | project |','actual_net_unknown'}else{'paid_unknown'}
+    foreach($s in @('Skill | policy','Skill | actual','Skill | consumed','Skill | trigger') + @($payment)){
         if(!$txt.Contains($s)){throw "Missing D export field $s"}
     }
 }

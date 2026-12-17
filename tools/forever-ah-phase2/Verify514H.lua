@@ -49,7 +49,7 @@ local function joined()
     for _,v in ipairs(last.display) do for _,row in ipairs(v) do t[#t+1]=row end end
     return table.concat(t,"\n")
 end
-if role=="teacher" or profile then
+if role=="teacher" or role=="pages" or profile then
     -- Four known recipes. Only the two relevant spells contribute above 78.
     for _,id in ipairs({2330,2337}) do list[#list+1]=id;learned[id]=true end
     GetTrainerServiceSkillReq=function(i)return prof,skills[pos(i)],i<=7 end
@@ -109,6 +109,44 @@ if role=="teacher" or profile then
         collectgarbage()
         file:write(table.concat({i,name,runs,active.blocks*runs,a.expansions*runs,merged,plan(a.best),plan(a.alt),plan(a.newRoute),a.newRoute and a.newRoute.learning or "-",
             elapsed*1000,active.elapsed*1000*runs,capture*1000,a.plan.ms*runs,prints*1000,writing*1000,sum*1000,heap,used,gcinfo(),tostring(a.limited),table.concat(durations,","),(a.hits or 0)*runs,bagReads,#queue,counts.nativeSends,post},"\t"),"\n")
+        if role=="pages" and name~="TRAINER_UPDATE" then
+            local out=assert(io.open(output.."."..name..".ui","w"))
+            local max=0
+            for i,rows in ipairs(a.display) do
+                local grid=V.pages and V.pages(rows,function(t)
+                    local s=t:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","")
+                    return 15*math.max(1,math.ceil(#s/85))
+                end)
+                local total=grid and #grid or math.ceil(#rows/6)
+                if i==3 or i==6 then
+                    print("GROUP",name,i,#rows,total,grid and #grid[total] or (#rows-1)%6+1)
+                    max=max+total
+                end
+                out:write("SECTION "..i.."\n"..table.concat(rows,"\n").."\n")
+                if grid then
+                    local count=0
+                    for _,part in ipairs(grid) do
+                        for _,spec in ipairs(part) do
+                            count=count+1
+                            assert(count==spec.index and spec.y+spec.h<=224)
+                        end
+                    end
+                    assert(count==#rows)
+                end
+            end
+            out:close()
+            if V.pages then
+                local text=joined()
+                assert(not text:find("Trainer / available",1,true) and not text:find("Rang ab ?",1,true))
+                if name=="TRAINER_CLOSED" then assert(text:find(de and "letzter Besuch" or "last visit",1,true)) end
+                local before=counts.completed
+                click(tabX(3),161)
+                if panel.sources then click(335,485) end
+                click(335,485);assert(panel.sources)
+                click(335,485);assert(not panel.sources)
+                assert(done()==d and counts.completed==before)
+            end
+        end
         if name=="TRAINER_SHOW" then
             assert(a.expansions==1527 and a.newRoute.learning==50)
             if bags[2449]==2 then assert(plan(a.alt)=="2329x2,7183x5") end
@@ -232,6 +270,45 @@ if role=="restore" then
     print("PASS new process no duplicate")
     return
 end
+if role=="batch" then
+    local branch=arg[5]
+    V.show();local d=done()
+    local x=assert(d.project)
+    local prior=counts.completed
+    if branch=="mixed" or branch=="same" then
+        local gain=branch=="mixed" and 1 or 0
+        action(17,17,7,5,78)
+        action(18,16,6,4,78+gain)
+        action(19,15,5,3,78+gain)
+        d=done()
+        assert(C.last.status=="aggregate" and not C.last.positive and x.actions==3 and x.units==3 and x.gain==gain)
+        assert(x.used[765]==3 and x.used[2447]==3 and x.used[3371]==3 and x.aggregate==3 and x.resolved==0)
+        assert(d.route.crafts==7-gain and d.missing>=4-gain and counts.completed==prior+1)
+        expect("actual | 78 | "..(78+gain).." | 85 | 7 | 3 | "..gain.." | 0 | 3")
+        V.craftState(false,C.last);drain()
+        assert(x.units==3 and x.actions==3 and counts.completed==prior+1)
+    else
+        local function cast(ev) C.event("UNIT_SPELLCAST_"..ev,"player","interrupted",7183) end
+        cast("START");cast("SUCCEEDED")
+        if branch=="missing" then drain()
+        else
+            C.event("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=5997,quantity=1})
+            if branch=="close" then C.event("TRADE_SKILL_CLOSE")
+            elseif branch=="logout" then C.event("PLAYER_LEAVING_WORLD")
+            else error("unknown batch test") end
+        end
+        drain()
+        assert(not C.busy() and not C.last.gain and not C.last.units and x.actions==0 and x.gap)
+        cast("SUCCEEDED");drain()
+        assert(x.units==0 and x.gain==0 and x.plausible==0)
+        panel:Hide();app.captureLearning("skill");V.show()
+        assert(done().project==x and x.gap)
+    end
+    assert(counts.nativeSends==0 and #queue==0 and app.skillSales.snapshot().net==0)
+    print("BATCH",branch,x.actions,x.units,x.aggregate,x.gain,x.gap,counts.completed,C.last.status)
+    panel:Hide();visit("PLAYER_LOGOUT");dump(output..".batch-"..branch..".lua")
+    return
+end
 if role=="negative" then
     -- Each trial starts from the same pristine synthetic market and scope.
     V.show();done()
@@ -262,8 +339,13 @@ if role=="negative" then
             assert(#x.moves==1)
             checkMove(d,"open",0)
         end
-        visit("MERCHANT_CLOSED");drain()
+        if arg[5] then
+            local r=x.moves[1]
+            print("PROOF",kind,r and r.reason or "cancel",r and r.delta,x.cash,x.plausible,x.open)
+            panel:Hide();visit("PLAYER_LOGOUT");dump(output.."."..kind..".lua")
+        else visit("MERCHANT_CLOSED");drain() end
     end
+    if arg[5] then trial(arg[5]);return end
     for _,k in ipairs({"LOOT_OPENED","MAIL_SHOW","TRADE_SHOW","BANKFRAME_OPENED","onlyMoney","sale","two",
         "npc","price","pack","discount","stock","currency","cancel","missing","late","switch","loot"}) do trial(k) end
     visit("MERCHANT_SHOW");local x=done().project
