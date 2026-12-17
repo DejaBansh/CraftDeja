@@ -15,7 +15,7 @@ $name = if ($Phase5) { 'CraftDejaForeverAHPhaseFive' } elseif ($Phase4) { 'Craft
 $source = "tools/forever-ah-phase2/$sourceName"
 $manual = $Activation -or $Phase3 -or $Phase4
 $reviewVersion = '1.0.0-review.4'
-$version = if ($Phase5) { '1.0.0-phase5.14C.1' } elseif ($Phase4) { '1.0.0-phase4.3' } elseif ($Phase3) { '1.0.0-phase3.2' } elseif ($Activation) { '1.0.0-activation.4' } else { $reviewVersion }
+$version = if ($Phase5) { '1.0.0-phase5.14D' } elseif ($Phase4) { '1.0.0-phase4.3' } elseif ($Phase3) { '1.0.0-phase3.2' } elseif ($Activation) { '1.0.0-activation.4' } else { $reviewVersion }
 $reviewCommit = '34633ccb0ef9b106bebfef1701e385866c1a7119'
 $reviewSHA256 = '32D1F4056FF6C17E3BBFE8CF2050E48F53382FBA737543EB3DB4B76FCFE96A07'
 $activationBlobs = @{
@@ -41,13 +41,14 @@ $phase5Blobs = @{
     'Licenses/AllTheThings-MIT.txt' = '8c87dc3b43c3fa36652093b325fbbc0910cd57d8'
     'Licenses/ProfessionDB-MIT.txt' = '728b5b0047107a2cbd70176d70ac7840a23ecff1'
     'tools/forever-ah-phase2/SkillChance.lua' = 'c368946c358fbdf1ecf552515423f5d430b5f042'
-    'tools/forever-ah-phase2/SkillAttempts.lua' = 'adf4acad372bde35448ca7a3b76d6962317cd808'
-    'tools/forever-ah-phase2/SkillData.lua' = '19e0ed367860ed1fa21a1901db738660bf46635a'
-    'tools/forever-ah-phase2/SkillPaths.lua' = '477ee5ab1850f7a8b980732f91c57e627510622c'
-    'tools/forever-ah-phase2/SkillPlan.lua' = '73bcce91a78f5835967e9493f3abdfead97aa48f'
-    'tools/forever-ah-phase2/SkillView.lua' = 'de3f3b88a393d8619e256a737a51a464b52a6e10'
+    'tools/forever-ah-phase2/SkillPolicy.lua' = '76506e7deaf441b0b9eac1783398e94891194689'
+    'tools/forever-ah-phase2/SkillAttempts.lua' = 'df7812721829d4741cf405ee510b9c1d50f43850'
+    'tools/forever-ah-phase2/SkillData.lua' = '6c59c432a017e4ceb5112c2404be952f8caf723b'
+    'tools/forever-ah-phase2/SkillPaths.lua' = 'bf2250f0a446667b82af0b0469fbc8e47d90defb'
+    'tools/forever-ah-phase2/SkillPlan.lua' = '53e26f721dbb55534d34323aa73fd7a6fa2ffd88'
+    'tools/forever-ah-phase2/SkillView.lua' = 'd34bab540a89748dfd8bff6bf7666449b3bc5c5b'
     'tools/forever-ah-phase2/Trends.lua' = '7be0cf0f830e232b9d86d22a1646104574fbb7af'
-    'tools/forever-ah-phase2/Guide.lua' = 'cb7514fffd74384e625fe3a0a7ee61ad56de462c'
+    'tools/forever-ah-phase2/Guide.lua' = '995aec3d7be70dad9cd9866f26426e85a2fa85ac'
     'tools/forever-ah-phase2/CraftDejaForeverAHPhaseTwo/CraftDejaForeverAHPhaseTwo.toc' = '948b367c410fe89d5d2cf68841cf303c6b36bdf0'
     'tools/forever-ah-phase2/Watch.lua' = '2f970c8054c808efac21099fb7aaced1bc27c85a'
     'tools/forever-ah-phase2/WatchView.lua' = '8b3bcc3972dfc833bfab329b9ce667168d394abd'
@@ -81,7 +82,7 @@ $inputs = @("$source/$sourceName.toc","$source/Client.lua","$source/Diagnostic.l
     'src/NativeAHProbe.lua','tools/NativeAHQueue.lua','tools/ForeverAHAdapter.lua')
 if ($Phase4) { $inputs += @('tools/OfflineAHPriceBook.lua','tools/forever-ah-phase2/NativeAHPriceStore.lua','tools/forever-ah-phase2/Market.lua') }
 if ($Phase5) {
-    $inputs += @('src/Data/FactionAccess.lua','src/Data/ForeverTrainers.lua','tools/forever-ah-phase2/SkillAccess.lua','src/Data/ForeverRecipeSources.lua','src/Data/Names_en.lua','src/Data/TrainerLocations.lua','src/RoutePlanner.lua','Licenses/AllTheThings-MIT.txt','Licenses/ProfessionDB-MIT.txt','tools/forever-ah-phase2/SkillData.lua','tools/forever-ah-phase2/SkillPaths.lua','tools/forever-ah-phase2/SkillChance.lua','tools/forever-ah-phase2/SkillAttempts.lua','tools/forever-ah-phase2/SkillPlan.lua','tools/forever-ah-phase2/SkillView.lua','src/Data/VendorReagents.lua','src/Data/Names_de.lua','src/Data/Catalog.lua','tools/NativeAHScanPlan.lua','tools/OfflineAHProfit.lua','tools/forever-ah-phase2/ForeverOutputs.lua','tools/forever-ah-phase2/ProfitTest.lua','tools/forever-ah-phase2/Workshop.lua','tools/forever-ah-phase2/Trends.lua','tools/forever-ah-phase2/Guide.lua','tools/forever-ah-phase2/Watch.lua','tools/forever-ah-phase2/WatchView.lua','tools/forever-ah-phase2/ItemProbe.patch','tools/forever-ah-phase2/ItemAuctions.lua')
+    $inputs += @('src/Data/FactionAccess.lua','src/Data/ForeverTrainers.lua','tools/forever-ah-phase2/SkillAccess.lua','src/Data/ForeverRecipeSources.lua','src/Data/Names_en.lua','src/Data/TrainerLocations.lua','src/RoutePlanner.lua','Licenses/AllTheThings-MIT.txt','Licenses/ProfessionDB-MIT.txt','tools/forever-ah-phase2/SkillData.lua','tools/forever-ah-phase2/SkillPaths.lua','tools/forever-ah-phase2/SkillChance.lua','tools/forever-ah-phase2/SkillAttempts.lua','tools/forever-ah-phase2/SkillPolicy.lua','tools/forever-ah-phase2/SkillPlan.lua','tools/forever-ah-phase2/SkillView.lua','src/Data/VendorReagents.lua','src/Data/Names_de.lua','src/Data/Catalog.lua','tools/NativeAHScanPlan.lua','tools/OfflineAHProfit.lua','tools/forever-ah-phase2/ForeverOutputs.lua','tools/forever-ah-phase2/ProfitTest.lua','tools/forever-ah-phase2/Workshop.lua','tools/forever-ah-phase2/Trends.lua','tools/forever-ah-phase2/Guide.lua','tools/forever-ah-phase2/Watch.lua','tools/forever-ah-phase2/WatchView.lua','tools/forever-ah-phase2/ItemProbe.patch','tools/forever-ah-phase2/ItemAuctions.lua')
 }
 $utf8 = New-Object Text.UTF8Encoding($false)
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -185,7 +186,7 @@ try {
                 foreach ($license in 'AllTheThings-MIT.txt','ProfessionDB-MIT.txt') {
                     $files[$license] = Read-Entry "Licenses/$license"
                 }
-                foreach ($module in 'SkillData.lua','SkillAccess.lua','SkillPaths.lua','SkillChance.lua','SkillAttempts.lua','SkillPlan.lua','SkillView.lua') {
+                foreach ($module in 'SkillData.lua','SkillAccess.lua','SkillPaths.lua','SkillChance.lua','SkillAttempts.lua','SkillPolicy.lua','SkillPlan.lua','SkillView.lua') {
                     $files[$module] = Read-Entry "tools/forever-ah-phase2/$module"
                 }
                 # Bind the original route search to the test ledger only.
@@ -258,7 +259,7 @@ end)()
             $client = $client.Replace('CraftDejaForeverAHPhaseFourPrices','CraftDejaForeverAHPhaseFivePrices').Replace('CDJFOREVERPHFOUR','CDJFOREVERPHFIVE').Replace('/cdj-ahphasefour','/cdj-ahphasefive').
                 Replace('price <ItemKey> | market','price <ItemKey> | market | profit [Kupfer Prozent] | cache | replicate 15 | hybrid all | hybrid items all')
             $toc = $toc.Replace('CraftDejaForeverAHPhaseFourPrices','CraftDejaForeverAHPhaseFivePrices, CraftDejaForeverAHPhaseFiveTests, CraftDejaForeverAHObservations').Replace('Phase 4','Phase 5').Replace('five profession materials','full profession catalogue').
-                Replace('Client.lua',"VendorReagents.lua$([char]10)Economy.lua$([char]10)ProfitTest.lua$([char]10)ItemAuctions.lua$([char]10)Trends.lua$([char]10)Watch.lua$([char]10)Guide.lua$([char]10)Workshop.lua$([char]10)WatchView.lua$([char]10)SkillSearch.lua$([char]10)SkillData.lua$([char]10)SkillAccess.lua$([char]10)SkillPaths.lua$([char]10)SkillChance.lua$([char]10)SkillAttempts.lua$([char]10)SkillPlan.lua$([char]10)SkillView.lua$([char]10)Client.lua")
+                Replace('Client.lua',"VendorReagents.lua$([char]10)Economy.lua$([char]10)ProfitTest.lua$([char]10)ItemAuctions.lua$([char]10)Trends.lua$([char]10)Watch.lua$([char]10)Guide.lua$([char]10)Workshop.lua$([char]10)WatchView.lua$([char]10)SkillSearch.lua$([char]10)SkillData.lua$([char]10)SkillAccess.lua$([char]10)SkillPaths.lua$([char]10)SkillChance.lua$([char]10)SkillAttempts.lua$([char]10)SkillPolicy.lua$([char]10)SkillPlan.lua$([char]10)SkillView.lua$([char]10)Client.lua")
         }
         $files['Client.lua'] = $utf8.GetBytes($client)
         $files["$name.toc"] = $utf8.GetBytes($toc)
@@ -307,7 +308,7 @@ end)()
             $manifest.normalScanMaxSends = 29
             $manifest.benchmarkLimitSeconds = 0
             $manifest.profilesSeconds = @(0.50)
-            $manifest.liveBaseline = '1.0.0-phase5.14C'
+            $manifest.liveBaseline = '1.0.0-phase5.14C.1'
         }
         $manifest.requiresExplicitLiveApproval = $true
     }

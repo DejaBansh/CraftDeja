@@ -40,6 +40,7 @@ if phase5Package then
         if loadfile(dir.."/SkillChance.lua") then
             table.insert(modules,5,"SkillChance")
             table.insert(modules,6,"SkillAttempts")
+            if loadfile(dir.."/SkillPolicy.lua") then table.insert(modules,7,"SkillPolicy") end
         end
         for _,name in ipairs(modules) do
             assert(loadfile(dir.."/"..name..".lua"))("PhaseTwo",app)

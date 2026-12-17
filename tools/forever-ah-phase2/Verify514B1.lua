@@ -17,6 +17,7 @@ GetMoney=function()return money end
 local bags={[765]=26,[2447]=16,[3371]=4}
 C_Item={GetItemCount=function(id)return bags[id] or 0 end}
 for _,k in ipairs({"Economy","ProfitTest","VendorReagents","PriceStore","SkillSearch","SkillData","SkillPaths","SkillPlan","Guide"}) do load(k) end
+if loadfile(dir.."/SkillPolicy.lua") then load("SkillPolicy") end
 local c=io.open(dir.."/SkillChance.lua")
 if c then c:close();load("SkillChance");load("SkillAttempts") end
 local function bench(label,n,fn)
@@ -192,7 +193,7 @@ A.install(log,"1.0.0-phase5.14B.1")
 visit("PLAYER_LOGIN")
 app.captureLearning("skill")
 app.skillView.show()
-if arg[4]=="series" or arg[4]=="reportB" then
+if arg[4]=="timing" or arg[4]=="phaseD" or arg[4]=="series" or arg[4]=="reportB" then
     local C=app.skillAttempts
     local function confirm(n)
         panel.target:SetText(tostring(n))
@@ -234,6 +235,102 @@ if arg[4]=="series" or arg[4]=="reportB" then
         C.event("BAG_UPDATE_DELAYED");emit("BAG_UPDATE_DELAYED")
         if after~=level then level=after;C.event("SKILL_LINES_CHANGED");emit("SKILL_LINES_CHANGED") end
         assert(panel.rows[1].text=="" and panel.info.text=="")
+    end
+    if arg[4]=="timing" then
+        local function bench78(visit)
+            A.visit=visit
+            bench(visit and "78-vendor" or "78-history",50,function()
+                local m,t=solve()
+                assert(m.complete and m.best.crafts==7)
+                print("EACH",visit and "visit" or "prior",t.elapsed*1000,t.blocks,t.p50*1000,t.p95*1000,t.peak*1000,m.expansions)
+            end)
+        end
+        panel:Hide()
+        npc=3348;level=78;bags[765],bags[2447],bags[3371],money=18,8,6,99680
+        visit("MERCHANT_SHOW");drain()
+        local snapshot=A.visit
+        visit("MERCHANT_CLOSED");drain()
+        bench78(nil);bench78(snapshot)
+        print("PASS 78 timing")
+        return
+    end
+    if arg[4]=="phaseD" then
+        local function plan()
+            return table.concat(J.active.plans[#J.active.plans],"\n")
+        end
+        local function expect(t)
+            assert(plan():find(t,1,true),t.."\n"..plan():sub(1,1400))
+        end
+        local counts=J.counts
+        drain()
+        assert((counts.started or 0)==0 and not C.goal(171))
+        panel:Hide()
+        -- Two independently attested receipt amounts. No inference about
+        -- the order of game messages across the disconnect.
+        npc=3348;bags[3371]=0
+        for i=1,2 do
+            local record=A.scan("vendor")
+            local offer=record.rows[1]
+            assert(offer.item==3371 and offer.pack==5 and offer.cost==20)
+            money=money-offer.cost;bags[3371]=bags[3371]+offer.pack
+            assert(bags[3371]==i*5 and money==99720-i*20)
+        end
+        level=77;bags[765],bags[2447],bags[5997]=22,12,0
+        npc=3348;visit("MERCHANT_SHOW");drain();visit("MERCHANT_CLOSED");drain()
+        C.goal(171,85)
+        app.captureLearning("skill");app.skillView.captured();drain()
+        assert((counts.started or 0)==0)
+        app.skillView.show()
+        for i=1,9 do app.skillView.captured() end
+        drain()
+        assert(counts.completed==1 and panel.target.text=="85")
+        expect("trigger | initial")
+        click(206,161);click(151,435);tab(2,2)
+        action(1,21,11,9,77)
+        action(2,20,10,8,77)
+        action(3,19,9,7,78)
+        assert(counts.started==1);drain()
+        assert(counts.completed==2 and C.last.status=="aggregate" and C.last.gain==1 and C.last.resolved==0)
+        expect("actual | 77 | 78 | 85 | 8 | 3 | 1 | 0 | 3")
+        tab(2,2);colorsCheck()
+        action(4,18,8,6,78);drain()
+        assert(counts.completed==3 and C.last.actions==1 and C.last.gain==0)
+        expect("actual | 77 | 78 | 85 | 8 | 4 | 1 | 1 | 3")
+        expect("consumed | 3371 | 4 | 6")
+        expect("step | 78 | 85 | 7183 | 7")
+        expect("payment | 0 | true | 1")
+        expect("forecast | insufficient")
+        expect("policy | value | D")
+        tab(2,2)
+        local m=solve()
+        assert(m.best.unpriced and not m.best.capital and m.prices[3371].vendorState=="historical")
+        assert(m.forecast.first.n==1 and m.forecast.first.k==0 and not m.forecast.mean)
+        assert(m.best.lines[3371].buy==1 and m.best.lines[3371].owned==6)
+        visit("MERCHANT_SHOW");drain()
+        expect("payment | 20 | false | 0")
+        local p,k=solve()
+        local a=p.best.lines[3371].quote
+        assert(a.vendorQuantity==5 and a.vendorRemainder==4 and p.best.capital==20 and p.money==99680)
+        print("MODEL 78-85",k.elapsed*1000,k.blocks,k.p50*1000,k.p95*1000,k.peak*1000,p.expansions)
+        click(555,518);drain()
+        expect("policy | value | C")
+        expect("illustration | unlimited_materials | 7183 | 14")
+        expect("payment | 20 | false | 0")
+        click(555,518);drain();expect("assumed+1 | 0.75")
+        click(555,518);drain();expect("policy | value | D")
+        local initial=counts.completed
+        for i=1,4 do click(353,37);drain() end
+        assert(counts.completed==initial+4 and CraftDejaForeverAHPhaseFiveTests.levelPreference=="value")
+        panel:Hide();app.skillView.show()
+        panel.target:SetText("89");panel.target.scripts.OnTextChanged(panel.target,true)
+        app.skillView.captured();drain()
+        assert(panel.target.text=="89" and C.goal(171)==85 and counts.completed==initial+4)
+        panel:Hide()
+        view.running=true;app.skillView.show();drain();assert(counts.completed==initial+4)
+        view.running=false;app.skillView.captured();drain()
+        assert(counts.completed==initial+5 and #queue==0 and counts.nativeSends==0)
+        print("PASS P | 77-78 aggregate, 78-78 zero, initial + edits, tabs, reserved budget, modes, history vs vendor, no transport",locale)
+        return
     end
     if arg[4]=="reportB" then
         level=76;bags[765],bags[2447],bags[3371],bags[5997]=25,15,3,1

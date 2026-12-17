@@ -47,7 +47,7 @@ function S.observe(page,id,info)
     if type(info)~="table" or info.recipeID~=id or type(info.learned)~="boolean" then return end
     page.observed=page.observed or {}
     page.observed[id]={negative=info.learned==false,name=info.name,color=bands[info.relativeDifficulty],canSkillUp=info.canSkillUp,difficulty=info.relativeDifficulty,
-        points=info.numSkillUps,disabled=info.disabled,reason=info.disabledReason,
+        points=info.numSkillUps,clientRequired=info.requiredSkillRank,disabled=info.disabled,reason=info.disabledReason,
         limited=info.canCreateMultiple==false,
         unsupported=info.isDummyRecipe or info.isGatheringRecipe or info.isRecraft or info.isSalvageRecipe,
         enchant=info.isEnchantingRecipe,quality=info.supportsQualities}
@@ -146,6 +146,7 @@ local function rowFor(sheet,id,r)
     if weaponsmith[id] or id==10630 or id==10632 then row.source={"trainer"} end
     if camping[id] then row.required,row.yellow,row.green,row.gray=20,20,20,20;row.rangeSource="correction" end
     row.difficulty,row.canSkillUp=o.difficulty,o.canSkillUp
+    row.clientRequired=o.clientRequired
     row.catalogColor=band(row.yellow,row.green,row.gray,sheet.level)
     if o.color and band(row.yellow,row.green,row.gray,sheet.level)~=o.color then
         local raw=r.raw

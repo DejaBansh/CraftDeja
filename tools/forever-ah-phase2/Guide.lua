@@ -308,6 +308,7 @@ function app.enableGuide(view,command,status,save)
                 local stamp=epoch
                 dirty=false
                 local p,reason=app.captureLearning("event",function()return epoch==stamp end)
+                if p and (reason=="catalog_complete" or reason=="partial") and app.skillView and app.skillView.captured then app.skillView.captured() end
                 if visible==false and p and view.picking and view.frame and view.frame:IsShown() and not status().used then
                     view:profile(p,reason,view.preview)
                 end

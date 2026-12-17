@@ -171,6 +171,17 @@ local function materials(m,s,r,at,batches,stack,depth,visit)
     take(s,1)
 end
 
+-- Use the very same access checks, template accounting and grey subcrafts
+-- for a single stochastic action. Only persistent balances cross decisions.
+X.origin=initial
+function X.branches(ctx,prior,r,at,visit)
+    local s=initial()
+    for _,k in ipairs({"owned","stock","templates","offers","learn"}) do s[k]=copy(prior[k]) end
+    acquire(ctx,s,r,at,function(t)
+        materials(ctx,t,r,at,1,{},0,visit)
+    end)
+end
+
 local function better(a,b)
     if not b then return true end
     return app.skillEngine.routeBetter(a,b)
@@ -447,6 +458,7 @@ local function project(m,page,src)
         return a.id<b.id
     end)
     m.read=nil
+    m.requiredItems=request
 end
 
 -- Interval cover: direct procurement is always a structural branch (its

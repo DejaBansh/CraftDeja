@@ -18,6 +18,11 @@ foreach($s in '5000-1 | Abschluss=True','trainer | 3347','vendor | 3348','event.
     if(!$txt.Contains($s)){throw "Missing $s"}
 }
 if($raw.Contains('craft.unchanged=1') -and (!$txt.Contains('[craft] Craft | id=') -or !$txt.Contains('status=unchanged') -or !$txt.Contains('Skill | forecast'))){throw 'Missing C session fields'}
+if($raw.Contains('Skill | policy')){
+    foreach($s in 'Skill | policy','Skill | actual','Skill | consumed','Skill | trigger','paid_unknown'){
+        if(!$txt.Contains($s)){throw "Missing D export field $s"}
+    }
+}
 if($runs -eq 117){
     foreach($s in '[craft] Trace |','[craft] Series |','craft.unclearPer10000=','craft.maxQueue=1','craft_stable','resultScope='){
         if(!$txt.Contains($s)){throw "Missing $s"}

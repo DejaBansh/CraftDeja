@@ -213,6 +213,11 @@ local function solve(page,goal,mode,src,timer,closing)
             m.forecast.ms=(timer()-begin)*1000
         end
     end
+    if app.skillPolicy then
+        local begin=timer()
+        app.skillPolicy.attach(m,src,closing)
+        m.policy.ms=(timer()-begin)*1000
+    end
     return m
 end
 function P.job(page,goal,mode,src)

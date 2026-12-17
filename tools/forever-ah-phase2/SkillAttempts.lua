@@ -212,6 +212,8 @@ end
 local function seal(s,g)
     local a=s.rows[s.first]
     local t=a.row
+    s.consumed=s.consumed or {}
+    for id,n in pairs(a.inputs) do s.consumed[id]=(s.consumed[id] or 0)+n*(#s.rows-s.first+1) end
     if #s.rows==s.first then
         t.quantity,t.materials,t.after=s.quantity,s.delta,t.before+g
         save(a,g==0 and "unchanged" or "gain","cast_bags_stable",g)
@@ -254,6 +256,7 @@ local function finish(reason)
         if d then push(d.series,rec,32) end
         count("series");count("series_"..status)
     end
+    if total then rec.consumed=s.consumed end
     A.last=rec
     trace(s,"end."..status)
     local lines={}

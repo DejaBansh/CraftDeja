@@ -13,6 +13,7 @@ for _,file in ipairs({"Economy","ProfitTest","VendorReagents","PriceStore","Skil
     if file=="SkillPlan" and loadfile(dir.."/SkillAccess.lua") then load("SkillAccess") end
     if file=="SkillPlan" and loadfile(dir.."/SkillPaths.lua") then load("SkillPaths") end
     if file=="SkillPlan" and loadfile(dir.."/SkillChance.lua") then load("SkillChance");load("SkillAttempts") end
+    if file=="SkillPlan" and loadfile(dir.."/SkillPolicy.lua") then load("SkillPolicy") end
     load(file)
 end
 local P=app.skillPlan
@@ -220,6 +221,43 @@ if arg[2] then
         print(("REPLAY 513 recorded inputs %s %d value %.1f paid %d"):format(k,b.segments[1].recipe,b.ticks/5,b.cash))
         assert(m.complete and #b.segments==1 and b.segments[1].recipe==entry.id and b.ticks==entry.ticks and b.cash==entry.cash,k)
     end
+end
+-- Catalog benchmark, same generated prices and timers on the two extracted packages.
+if arg[3]=="scale" then
+    local metrics={}
+    for _,prof in ipairs({171,164,165,197,202,185,333}) do
+        for _,n in ipairs({10,25,50,100}) do
+            local page={skill=prof,level=50,maximum=150,values={},proof={},gaps={},observed={}}
+            for id in pairs(app.catalog[prof]) do page.values[id]=true end
+            app.learningProfile=function()return {pages={[prof]=page}} end
+            local src={read=function(id)
+                return {bags=0,curve=app.profit.skillCurve({rows={{unitCopper=1+id%50,quantity=5000}}})}
+            end}
+            collectgarbage()
+            local start=gcinfo()
+            local times,blocks={},{}
+            local visited,cut,hits,budget,complete,effort=0,0,0,0,0,0
+            for i=1,5 do
+                local m,j=run(app.skillData.page(prof),50+n,src)
+                times[i]=j.elapsed*1000
+                for _,dt in ipairs(j.durations) do blocks[#blocks+1]=dt*1000 end
+                complete=complete+(m.complete and 1 or 0)
+                visited=visited+m.expansions
+                cut=cut+m.discarded
+                hits=hits+m.merged
+                budget=budget+(m.expansions==1600 and 1 or 0)
+                effort=effort+times[i]
+                assert((m.totalExpansions or m.expansions)<=1600)
+            end
+            local temp=gcinfo()
+            collectgarbage()
+            table.sort(times);table.sort(blocks)
+            print("SCALE",prof,n,#blocks,times[3],effort,blocks[math.ceil(#blocks/2)],blocks[math.ceil(#blocks*.95)],
+                blocks[#blocks],visited,cut,hits,budget,complete,start,temp,gcinfo())
+        end
+    end
+    print("PASS 28 scale inputs x 5")
+    return
 end
 for _,prof in ipairs({171,164,165,197,202}) do
     local sheet={skill=prof,level=50,maximum=150,values={},proof={},gaps={},observed={}}

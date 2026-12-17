@@ -182,6 +182,7 @@ local function outlook(m,add)
         add(1,L("Versuche mit Skillanstieg: ","Crafts gaining skill: ")..h.k.." / "..h.n..L(" · keine Prognose"," · no prediction"))
         add(1,L("Am Startskill beobachtet. Stichprobe oder Bonusnachweis reicht nicht.","At starting skill. Sample or modifier evidence insufficient."))
     end
+    if m.adaptive then return end
     if r.status~="model" then
         local why=r.status=="blocked" and L("Kein Fortschritt im Modell.","No progress in model.") or
             r.status=="dependencies" and L("Abhängige Schritte offen.","Dependent steps unresolved.") or
@@ -207,13 +208,132 @@ local function outlook(m,add)
             L(" · Kauf "," · buy ")..(x and (x.units or "?") or 0)..L(" · Rest "," · spare ")..(x and (x.left or "?") or 0))
     end
 end
+local scenario=0
+local ledger
+local function accountSeries(rec)
+    local x=ledger
+    if not x or rec.prof~=x.skill or rec.id==x.last then return end
+    x.last=rec.id
+    if not rec.gain or x.start+x.gain~=rec.before or rec.actions~=rec.covered or not rec.consumed then
+        x.gap=true;return
+    end
+    x.actions=x.actions+rec.actions
+    x.gain=x.gain+rec.gain
+    x.resolved=x.resolved+rec.resolved
+    x.aggregate=x.aggregate+(rec.covered-rec.resolved)
+    for id,n in pairs(rec.consumed) do x.used[id]=(x.used[id] or 0)+n end
+end
+local function track(m)
+    local b=m.best
+    if not b or m.goal~=goalFor(m.skill) then return end
+    local nextID=b.segments[1].recipe
+    local x=ledger
+    if not x or x.skill~=m.skill or x.goal~=m.goal then
+        x={skill=m.skill,start=m.start,goal=m.goal,planned=b.crafts,through=b.target,
+            actions=0,gain=0,resolved=0,aggregate=0,used={}}
+        ledger=x
+    end
+    if x.start+x.gain~=m.start then x.gap=true end
+    m.changed=x.prev and x.prev~=nextID and x.prev or nil
+    m.priorCash=x.cash
+    x.prev=nextID;x.cash=b.capital
+    m.actual=x
+end
+local function cause(s)
+    if s=="craft_stable" then return L("Herstellung und Taschenstand","Craft and bags") end
+    if s=="manual" then return L("Manuell geprüft","Manual check") end
+    if s=="initial" then return L("Gespeichertes Ziel","Saved goal") end
+    if s=="reserved" then return L("Reservierung","Reservation") end
+    if s=="model" then return L("Modellwahl","Model selection") end
+    if s=="mode" then return L("Strategiewahl","Strategy") end
+    if s and s:find("access",1,true) then return L("Angebot geändert","Offer changed") end
+    if s and s:find("BAG",1,true) then return L("Taschenstand","Bag stock") end
+    return L("Ziel, Beruf oder Preise aktualisiert","Goal, profession or prices updated")
+end
+local function difference(m,add)
+    local x=m.actual
+    if not x then return end
+    add(1,L("Start ","Start ")..x.start.." → "..m.start..L(" · Plan bis "," · planned to ")..x.through..
+        L(" mit "," in ")..x.planned..L(" Aktionen"," crafts"))
+    if x.gap then add(1,L("Beobachtung lückenhaft. Nur belegte Serien gezählt.","Incomplete history. Verified batches only.")) end
+    add(1,L("Ist: ","Observed: ")..x.actions..L(" Aktionen, +"," crafts, +")..x.gain..
+        L(" Punkte · einzeln "," points · individual ")..x.resolved..L(" · nur Summe "," · aggregate only ")..x.aggregate)
+    if not x.gap and m.best.target==x.through then
+        add(1,L("Abweichung mit neuem Restplan ","Change incl. revised plan ")..
+            ("%+d"):format(x.actions+m.best.crafts-x.planned)..L(" Aktionen · bisherige Ausgaben offen"," crafts · past spend unknown"))
+    end
+    if m.changed then add(1,L("Wechsel von ","Switched from ")..(m.rows[m.changed] and m.rows[m.changed].name or '?').." · "..cause(m.trigger)) end
+    if m.priorCash and m.priorCash~=m.best.capital then
+        add(2,L("Zukauf vorher ","Previous cash ")..money(m.priorCash).." → "..money(m.best.capital).." · "..cause(m.trigger))
+    end
+    for _,id in ipairs(P.ids(x.used)) do
+        add(2,name(id)..L(" · verbraucht "," · consumed ")..x.used[id]..L(" · übrig "," · left ")..tostring(m.prices[id] and m.prices[id].bags or "?"))
+    end
+end
+local function adaptive(m,add)
+    local o=m.policy
+    if m.sensitivity then
+        local h=m.sensitivity
+        add(3,L("Nur bei konstanten Einzelkosten, +1 sicher mit ","Only at fixed cost and +1 certain with ")..m.rows[h.a].name)
+        add(3,m.rows[h.b].name..L(" günstiger über "," cheaper above ")..("%.4f%%"):format(100*h.p)..
+            L(" für +1. Keine Spielchance."," for +1. Hypothetical."))
+    end
+    if not o or o.grade=="D" then return end
+    local k=choices[choice]
+    local title=o.grade=="C" and L("Was wäre wenn? Kein Einkaufsplan.","What if? Not a shopping list.") or
+        L("Prognose im Modell ","Modeled forecast ")..o.grade
+    add(3,title..(o.assumption and (" +1 %.0f%%"):format(100*o.assumption) or ""))
+    if o.status~="model" then
+        add(3,o.status=="limited" and L("Rechengrenze. Grundplan bleibt.","Computation limit. Base plan retained.") or
+            L("Vollständige Deckung oder Daten fehlen.","Insufficient coverage or data."))
+        local h=m.illustration
+        if h then
+            local t=k=="min" and h.minimum or k=="mean" and h.actions or h.q[k]
+            add(3,L("Nur bei stets genug Material: ","Assuming unlimited materials: ")..m.rows[h.id].name)
+            add(3,("Ø %.2f · %s %s"):format(h.actions,planName(),t and ("%.2f"):format(t) or "?")..
+                L(" Versuche. Kosten offen."," attempts. Cost unknown."))
+        end
+        return
+    end
+    add(3,L("Start ","First ")..m.rows[o.first].name..L(" · jetzt "," · now ")..money(o.immediate)..
+        L(" · fehlt "," · short ")..money(o.short))
+    add(3,("Ø %.2f"):format(o.actions)..L(" Aktionen · Wert "," crafts · value ")..money(o.value)..
+        L(" · Zahlung "," · payment ")..money(o.cash))
+    add(3,L("Darin Ø Lernen ","Includes mean training ")..money(o.training)..
+        L(" · Vorlagen "," · scrolls ")..money(o.template)..L(" · Ränge "," · ranks ")..money(o.rank))
+    local lastID
+    for i,r in ipairs(o.routes) do
+        if r.id~=lastID then add(3,L("Modellast ab ","Example branch from ")..r.level.." · "..m.rows[r.id].name) end
+        if r.retry and r.retry~=r.id then add(3,L("Ohne Punkt weiter mit ","After a miss use ")..m.rows[r.retry].name) end
+        lastID=r.id
+    end
+    if o.priceTie then
+        add(3,L("Andere Quelle desselben Rezepts · günstiger bis ","Same recipe from another source · cheaper through ")..money(o.strict))
+    end
+    add(3,L("Niedrigste beobachtete Zahlung ","Lowest modeled spend ")..money(o.minimumCash)..
+        L(" · Budget deckt mind. "," · wallet covers at least ")..("%.2f%%"):format(math.floor(o.withinWallet*10000)/100))
+    if o.alternative then add(3,L("Alternative ","Alternative ")..m.rows[o.alternative].name..
+        L(" · Mehrbedarf im Modus "," · extra in mode ")..("%.2f"):format(o.other-o.cost)) end
+    local a=o.plans[k]
+    if a then
+        add(3,planName()..L(" · bis "," · up to ")..a.at..L(" Aktionen · Vorrat "," crafts · stock ")..money(a.cash)..
+            L(" · Deckung >= "," · covered >= ")..("%.2f%%"):format(math.floor(a.covered*10000)/100))
+        for _,id in ipairs(P.ids(a.need)) do
+            add(3,name(id)..L(" · Ø Bedarf bis Abbruch "," · mean up to cutoff ")..("%.2f"):format(o.expected[id] or 0)..L(" · Bedarf bis "," · need up to ")..a.need[id]..L(" · Kauf "," · buy ")..a.units[id])
+        end
+    else add(3,L("Reserve außerhalb Modellgrenze","Reserve unavailable")) end
+    if o.grade=="B" then add(3,("n=%d · +Skill %.1f%% .. %.1f%%"):format(o.n,100*o.lo,100*o.hi)..L(" · Schätzbereich"," · estimate interval")) end
+    if o.tail or o.partial then add(3,L("Begrenzte Auswertung. Offene Wege.","Limited comparison. Unresolved paths.")) end
+    add(3,L("Nur im Modell, bei gleichbleibendem Angebot.","Model only, assuming stable offers."))
+end
 local function describe(m)
     local list={{},{},{},{}}
     local function add(i,s) local rows=list[i];rows[#rows+1]=s end
     local b=m.best
     local options=P.ids(m.recipes)
+    adaptive(m,add)
     compare(m,add)
-    outlook(m,add)
+    if b then outlook(m,add) end
     for _,r in ipairs(m.rankEvents) do if r.confirmed then add(1,r.at..L(" · Ausbildung bis "," · Training to ")..r.to.." · "..money(r.cost).." · "..r.location) end end
     if b then
         if m.limited then add(1,m.complete and L("Ziel erreichbar. Beste gefundene Route. Alternativen nur teilweise geprüft.","Goal reached in model. Best route found. Alternatives partly checked.") or L("Suche begrenzt. Weiterer Weg offen.","Limited search. Further progress unresolved.")) end
@@ -222,7 +342,17 @@ local function describe(m)
         end
         if b.unknown then add(1,L("Kein gesichertes Kostenminimum. Zahlungsdeckung und Fehlmengen zuerst.","No proven minimum. Payment coverage and shortages first.")) end
         local first=m.recipes[b.segments[1].recipe]
+        local supplies=math.huge
         local ready=first.info.learned
+        for _,item in ipairs(first.list) do
+            local p=m.prices[item]
+            if not p.bags then supplies=-1;break end
+            supplies=math.min(supplies,math.floor(math.max(0,p.bags-p.reserved)/first.inputs[item]))
+        end
+        if supplies>=0 and supplies<math.huge then
+            add(1,L("Material reicht für ","Bags cover ")..supplies.." x "..first.info.name..L(" · ohne Bank"," · excluding bank"))
+        end
+        difference(m,add)
         for _,item in ipairs(first.list) do
             local p=m.prices[item]
             if not p.bags or p.bags-p.reserved<first.inputs[item] then ready=false end
@@ -301,6 +431,12 @@ local function describe(m)
             if r.blocked and r.required and r.required<=level and r.gray and r.gray>level then add(1,r.name.." · "..r.note) end
         end
     end
+    for _,r in ipairs(m.page.rows) do
+        if r.conflict then
+            local color=({orange="Orange",yellow=L("Gelb","Yellow"),green=L("Grün","Green"),gray=L("Grau","Gray")})[r.currentColor]
+            add(3,r.name.." · "..(color or "?")..L(" bei "," at ")..m.start..L(" · Farbverlauf offen"," · future difficulty unresolved"))
+        end
+    end
     add(4,L("Nur fehlende Preisziele. + geplant, … vertagt, - offen. Belegt den Detailauftrag.","Only price gaps. + planned, … deferred, - unresolved. Uses the detail session."))
     local selected={}
     for i,id in ipairs(m.scan) do selected[id]=i<=29 and "+" or "…" end
@@ -341,12 +477,19 @@ local function redraw()
         if first.info.learned and first.info.materialsFromClient then
             for _,id in ipairs(first.list) do
                 local stock=m.prices[id]
-                if stock.bags and stock.bags<first.inputs[id] then
-                    f.next:SetText(L("Nächste Aktion · fehlt ","Next craft · missing ")..(first.inputs[id]-stock.bags).." x "..name(id))
+                if stock.bags and stock.bags-stock.reserved<first.inputs[id] then
+                    f.next:SetText(L("Nächste Aktion · fehlt ","Next craft · missing ")..(first.inputs[id]-math.max(0,stock.bags-stock.reserved)).." x "..name(id))
                     break
                 end
             end
         end
+    end
+    if m and m.adaptive and not f.message then
+        local o=m.adaptive
+        f.next:SetText(L("Prognose ","Forecast ")..o.grade.." · "..m.rows[o.first].name..
+            L(" · jetzt "," · now ")..money(o.immediate)..L(" · Details unter Vergleich"," · see Compare"))
+        f.info:SetText(("Ø %.2f"):format(o.actions)..L(" Aktionen · Wert "," attempts · value ")..money(o.value)..
+            L(" · Zahlung "," · payment ")..money(o.cash)..L(" · Materialseite zeigt +1"," · materials tab assumes +1"))
     end
     if f.result then f.result:SetText(resultText()) end
     if waiting() then
@@ -440,13 +583,33 @@ function V.invalidate(event)
     if not checkQueued then redraw() end
     schedule()
 end
+local function startSaved()
+    if not f or not f:IsShown() or view.running or job or report or checkQueued or waiting() or f.editing or not subject then return end
+    local goal=goalFor(subject.skill)
+    local profile=app.learningProfile()
+    local sheet=profile and profile.pages[subject.skill]
+    if sheet and sheet.status~="unready" and goal and goal>sheet.level and tonumber(f.target:GetText())==goal then
+        schedule("initial")
+    end
+end
 local function selectSkill()
-    reset();last=nil
+    reset();last=nil;f.editing=nil
     subject=skills[index] and app.skillData.page(skills[index])
     local saved=subject and goalFor(subject.skill)
     f.target:SetText(tostring(saved or (subject and math.min(450,subject.level+10) or 1)))
     if saved and saved<=subject.level then f.message=reached(saved) end
     redraw()
+    startSaved()
+end
+function V.captured()
+    if not f or not f:IsShown() or f.editing or job or report or checkQueued or waiting() or view.running then return end
+    local active=app.skillProfession and app.skillProfession(C_TradeSkillUI or {})
+    if not subject or active and active~=subject.skill then
+        local p=app.learningProfile()
+        skills=P.ids(p and p.pages or {})
+        index=1;for i,k in ipairs(skills) do if k==active then index=i end end
+        selectSkill()
+    else startSaved() end
 end
 local function record(m,t)
     local b=m.best
@@ -457,11 +620,48 @@ local function record(m,t)
         out[#out+1]=table.concat(a," | ")
     end
     line(m.skill,m.start,m.cap,m.goal,m.mode,m.reason or "scenario",m.scope,m.at,m.money,m.compared,m.expansions,m.limited,m.trimmed,m.cycle)
-    line("trigger",m.trigger,tab,page)
+    line("trigger",m.trigger,tab,page,m.at)
+    local o=m.policy
+    if o then
+        line("policy",m.mode,o.grade,o.source,o.scope,o.status,"assumed+1",o.assumption,"modelOnly",o.grade=="C",
+            o.n,o.lo,o.hi,o.method,"budget",o.expansions,m.totalExpansions,o.states,o.hits,o.discarded,o.sweeps,o.cut,o.error,o.ms)
+        if o.status=="model" then
+            line("expect","first",o.first,"unlock",o.unlock,"immediate",o.immediate,"actions",o.actions,"value",o.value,
+                "cash",o.cash,"fee",o.training,"template",o.template,"rank",o.rank,"objective",o.cost,"alt",o.alternative,o.other,
+                "walletLower",o.withinWallet,"tail",o.tail,o.residual,"selected",choices[choice])
+            line("offer_tie",o.competitor,o.priceTie,o.strict,"minObserved",o.minimumCash,"bagCoverage",o.fromBags)
+            for i,s in ipairs(o.routes) do line("branch",s.level,s.id,s.fail,s.retry,s.cash,s.fee) end
+            for _,k in ipairs(choices) do
+                local a=o.plans[k]
+                if a then line("joint",k,a.at,a.covered,a.cash,a.short,a.fee) end
+            end
+            for i,id in ipairs(P.ids(o.expected)) do
+                if i<=20 then
+                    local a=o.plans[choices[choice]]
+                    local p=m.prices[id]
+                    local free=p.bags-p.reserved
+                    line("balance",id,"prefix",o.expected[id],o.expectedUnits[id],free,"buffer",a and a.need[id],a and a.units[id],
+                        "meanLeft",not o.tail and free+o.expectedUnits[id]-o.expected[id])
+                end
+            end
+        elseif m.illustration then
+            local h=m.illustration
+            line("illustration","unlimited_materials",h.id,h.actions,h.q[80],h.q[90],h.q[95])
+        end
+        for _,k in ipairs(P.ids(o.reject)) do line("excluded",k,o.reject[k]) end
+    end
+    if m.sensitivity then line("threshold_fixed",m.sensitivity.a,m.sensitivity.b,m.sensitivity.p) end
+    if m.actual then
+        local x=m.actual
+        line("actual",x.start,m.start,x.goal,x.planned,x.actions,x.gain,x.resolved,x.aggregate,x.gap,m.changed,x.prev,
+            m.priorCash,x.cash,m.trigger,"paid_unknown")
+        for _,id in ipairs(P.ids(x.used)) do line("consumed",id,x.used[id],m.prices[id] and m.prices[id].bags) end
+    end
     for _,r in ipairs(m.page.rows) do
         if r.conflict then
             line("color_conflict",r.id,r.name,m.skill,m.start,m.cap,m.page.modifier,r.currentColor,r.catalogColor,
-                r.difficulty,r.canSkillUp,r.points,r.required,r.yellow,r.green,r.gray,r.learned,r.proof,r.blocked,r.restriction)
+                r.difficulty,r.canSkillUp,r.points,r.required,r.yellow,r.green,r.gray,r.learned,r.proof,r.blocked,r.restriction,
+                r.rangeSource,r.clientRequired,m.page.source,r.materialsFromClient,"current_only")
         end
     end
     local f=m.forecast
@@ -535,10 +735,18 @@ calculate=function(trigger)
     reset()
     if view.running then count("refused");log("Skill | scan_active");f.message=L("Scan zuerst abschließen.","Finish scan first.");redraw();return end
     local goal=tonumber(f.target:GetText())
+    if trigger=="initial" and (not subject or goalFor(subject.skill)~=goal) then redraw();return end
     if trigger=="manual" then app.captureLearning("skill") end
     subject=skills[index] and app.skillData.page(skills[index])
     if subject and goal and goal<=subject.level and goal==goalFor(subject.skill) then
-        last=nil;f.message=reached(goal);audit("actions","goal_reached "..goal);redraw();return
+        last=nil;f.message=reached(goal)
+        if ledger and ledger.skill==subject.skill and ledger.goal==goal then
+            if ledger.gap or ledger.start+ledger.gain~=subject.level then ledger.gap=true end
+            f.message=f.message..L(" · geplant "," · planned ")..ledger.planned..L(", beobachtet ",", observed ")..ledger.actions..
+                (ledger.gap and L(" (lückenhaft)"," (partial)") or "")
+            audit("actions","plan_end "..ledger.start.." "..subject.level.." "..ledger.actions.." "..ledger.gain.." "..tostring(ledger.gap))
+        end
+        audit("actions","goal_reached "..goal);redraw();return
     end
     if not subject or not goal or goal%1~=0 or goal<=subject.level or goal>450 then
         count("refused");log("Skill | invalid_target_or_profile")
@@ -556,6 +764,7 @@ calculate=function(trigger)
     learned=stamp.values
     local token=generation
     local src=P.inputs(subject.skill,held)
+    if scenario>0 and app.skillPolicy then src.policy=app.skillPolicy.scenario(scenario) end
     local t=P.job(subject,goal,modes[mode],src)
     job=t;inputs=src
     count("started")
@@ -583,6 +792,7 @@ calculate=function(trigger)
             count("expansions",t.result.expansions or 0)
             report=t.result;report.generation=token;last=nil
             report.trigger=trigger
+            track(report)
             report.display=describe(report)
             record(report,t)
         end
@@ -612,8 +822,15 @@ local function build()
     f.prof=button(f,18,37,206,"",function() index=index<#skills and index+1 or 1;selectSkill() end)
     text(f,235,41,47,20,L("Ziel","Goal"))
     f.target=field(288,38,53,3)
-    f.target:SetScript("OnTextChanged",function(_,user)if user then local again=job or report or f.editing;reset();last=nil;redraw();if again then f.editing=true;schedule("target") end end end)
-    f.mode=button(f,353,37,211,"",function()reset();last=nil;mode=mode%#modes+1;redraw()end)
+    f.target:SetScript("OnTextChanged",function(_,user)if user then local again=job or report or f.editing;reset();last=nil;f.editing=true;redraw();if again then schedule("target") end end end)
+    f.mode=button(f,353,37,211,"",function()
+        local again=job or report
+        reset();last=nil;mode=mode%#modes+1
+        local db=CraftDejaForeverAHPhaseFiveTests
+        if type(db)=="table" then db.levelPreference=modes[mode] end
+        if again then schedule("mode") else startSaved() end
+        redraw()
+    end)
     f.go=button(f,575,37,193,"",calculate)
     f.next=text(f,20,74,750,36,"","GameFontNormal")
     f.info=text(f,20,110,750,52)
@@ -635,6 +852,15 @@ local function build()
     text(f,20,470,522,40,L("+1 ist ein Szenario. Berechnen speichert das Ziel. AH-Frische offen.",
         "+1 is a scenario. Calculate saves the goal. AH freshness unverified."))
     f.result=text(f,20,513,520,35,"")
+    f.model=button(f,555,518,210,L("Vergleich: aus","What if: off"),function()
+        if job or dirty or waiting() or view.running or f.editing then return end
+        scenario=scenario==0 and .5 or scenario==.5 and .75 or 0
+        f.model:SetText(scenario==0 and L("Vergleich: aus","What if: off") or L("Szenario +1: ","What if +1: ")..(scenario*100).."%")
+        if report then
+            tab=3;page=1
+            calculate("model")
+        else redraw() end
+    end)
     local function caption() return L("Modell: ","Model: ")..planName() end
     f.reserve=button(f,555,485,210,caption(),function()
         choice=choice%#choices+1
@@ -660,6 +886,7 @@ local function build()
 end
 local resumePlan=false
 function V.craftState(started,rec)
+    if not started and rec then accountSeries(rec) end
     if not f or not f:IsShown() then resumePlan=false;return end
     if started then
         resumePlan=not not (resumePlan or job or report or checkQueued)
@@ -713,9 +940,13 @@ function V.setDefault(key)
 end
 function V.show()
     if not f then build() end
+    if f:IsShown() and (f.editing or checkQueued or job) then return end
     local profile=app.learningProfile()
+    if f:IsShown() and report and profile and sameProfile(stamp,profile.pages[report.skill])
+        and inputs and inputs.valid() and not inputs.bagsChanged() then redraw();return end
     skills=P.ids(profile and profile.pages or {})
     index=1
-    for i,k in ipairs(skills) do if subject and subject.skill==k then index=i end end
-    selectSkill();f:Show()
+    local active=app.skillProfession and app.skillProfession(C_TradeSkillUI or {})
+    for i,k in ipairs(skills) do if k==(active or subject and subject.skill) then index=i end end
+    selectSkill();f:Show();startSaved()
 end
