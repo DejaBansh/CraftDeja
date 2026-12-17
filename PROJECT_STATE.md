@@ -1,5 +1,9 @@
 # CraftDeja — aktueller Projektstand
 
+## 17.12.2026 · Phase 5.14D · Skillweg unter Unsicherheit
+
+C.1 ist für die stabilisierte Serie 77→78 und den Einzelversuch 78→78 live belegt. D kombiniert die bewährte Grundroute mit einer optionalen stochastischen Wegentscheidung, gemeinsamen Reserven, einer Sitzungsbilanz und dem automatischen ersten Plan bei bestätigtem Ziel. Es gibt keine freigegebene Forever-Formel. Ausschließlich der Spieler wählt hypothetische Modelle aus. Der technische Stand ist lokal, noch ohne Installation und eigene Spielbeobachtung. [Technischer Bericht](docs/PHASE514D_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14C.1 · Herstellung und Skillziel
 
 C.1 für Build 71427 ist lokal geprüft. C zeigte 75 → 76 sowie 76 → 77 bei drei weiteren Produkten. C.1 prüft die Bilanz vor der Neuberechnung und speichert bestätigte Ziele pro Charakter und Beruf. Echte Live-Daten des neuen Builds fehlen. Der Produktivstand bleibt unverändert. [Technischer Bericht](docs/PHASE514C1_RESULTS.md)

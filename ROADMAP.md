@@ -1,5 +1,9 @@
 # CraftDeja — nächste Schritte
 
+## 17.12.2026 · Phase 5.14D · Skillweg unter Unsicherheit
+
+Die lokale Wegoptimierung, Szenarien und Belegprüfung sind umgesetzt. Priorität hat nach gesonderter Freigabe die gemeinsame Prüfung der Anzeige, der automatischen Erstberechnung und der Trennung von Händlerbesuch und Historie. Weitere Fortschrittstests, kontrollierte Untersuchungen zu Farbkonflikten und Modifikatoren benötigen eigene Freigaben. Wiederverkaufsoptimierung und ein grafischer Umbau bleiben zurückgestellt. [Technischer Bericht](docs/PHASE514D_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14C.1 · Herstellung und Skillziel
 
 Vor einer weiteren Entwicklung die getrennte Einzel- und Serienauswertung, den stabilen Taschenstand und das bestätigte Ziel im gemeinsamen C.1-Spieltest nach Freigabe prüfen. Die Lernstatusabhängigkeit der drei Farbabweichungen ist offen. Keine 5.14D-Arbeiten begonnen. [Technischer Bericht](docs/PHASE514C1_RESULTS.md)

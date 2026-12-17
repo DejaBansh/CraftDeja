@@ -1,5 +1,9 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 17.12.2026 · Phase 5.14D · Skillweg unter Unsicherheit
+
+C1-01 · Für die beobachtete Dreierserie und den Einzelversuch ohne Fortschritt live bestätigt. C1-02 · Persistenz und automatischer Start im Zusammenspiel mit D im Spiel offen. C-01 · Farbdifferenzen 2332/2334/2335 auch bei 78. C-03 · Keine qualifizierte Regel oder geeignete Stichprobe. D-01 · Einmalige Erstrechnung, Seiten, Textumbruch und getrennte Szenarien im echten Client prüfen. D-02 · Große Modellwege können nach der Grundsuche das verbleibende Budget überschreiten. Bei +100 im Packungsmodell zehnmal kontrollierter Rückfall. D-03 · Fehlende Zahlungsbelege, unbekannte Preise und Herkunft von Modifikatoren offen. Ohne weitere Freigabe bei 78/150 und sechs Phiolen bleiben. [Technischer Bericht](PHASE514D_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14C.1 · Herstellung und Skillziel
 
 C-01 · Drei Farbkonflikte bei 75–77 bestätigt, Ursache offen. C-02 · Einzelgewinn live belegt. Serienfehler von C im Modell reproduziert und behoben. C1-01 · Ereignisfenster, Nullgewinn und Rechenabschluss live offen. C1-02 · Ziel und Statistik über Neustart im Modell bestätigt, Clientnachweis offen. C-03 · Modifikatoren und Stichprobenabbruch ungeklärt, keine empirischen Reserven. Ohne Freigabe bleibt der Charakter bei 77/150. [Technischer Bericht](PHASE514C1_RESULTS.md)

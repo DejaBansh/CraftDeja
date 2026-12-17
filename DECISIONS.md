@@ -1,5 +1,9 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 17.12.2026 · Phase 5.14D · Skillweg unter Unsicherheit
+
+Die geschützte Ein-Punkt-Route erhält Vorrang im gemeinsamen Budget von 1.600 Expansionen. Der optionale Zustandsgraph wählt vor dem Zufallsergebnis und berücksichtigt die wirtschaftliche Folge eines Fehlversuchs. Gebühren werden nur am erreichten Erwerb verbucht. Reserven entstehen über gemeinsame Pfade. Nur geprüfte Regeln oder qualifizierte Schätzungen können eine finanzierbare nächste Modellaktion in die Planung bringen. Die ausdrücklichen 50/75-Prozent-Szenarien bleiben von echten Bestellungen getrennt. Beobachtete Farben und Summen liefern keine Wahrscheinlichkeiten. [Verfahren und Quellen](docs/PHASE514D_METHOD.md) [Technischer Bericht](docs/PHASE514D_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14C.1 · Herstellung und Skillziel
 
 Ab C.1 bezeichnet die Sitzung die Herkunft. Identische fachliche Kontexte dürfen über Sitzungen beschreibend verglichen werden. Unbekannte Modifikatoren und das Ende des Skillstands beim ersten Gewinn sperren eine Prognose. Schema 1 bleibt erhalten. Nur abgesicherte Einzelwerte gelangen in Schema 2 ins Histogramm. Serien gewinnen keine künstlichen Einzelwerte. Berechnen bestätigt ein Ziel. [Technischer Bericht](docs/PHASE514C1_RESULTS.md)

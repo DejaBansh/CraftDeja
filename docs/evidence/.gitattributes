@@ -1,0 +1,2 @@
+# Preserve the exact bytes of the SHA256-pinned Windows package manifest.
+forever-phase5-14d.json -text whitespace=cr-at-eol

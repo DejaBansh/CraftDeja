@@ -1,5 +1,9 @@
 # CraftDeja — Testnachweise
 
+## 17.12.2026 · Phase 5.14D · Skillweg unter Unsicherheit
+
+1.0.0-phase5.14D, Basis fadef6a7dc5aa4d3f8e375d92c9bbb9e3e5d9385, Build 17d9fa8ef14b9901cc32abc1e033bbd6797a0f1b. Zwei identische Builds mit 27 Dateien. ZIP 8FFA3F4FE277BD0D3760D30B56F3FF670E052105064DD73443F25415A0928117, [Manifest mit Quelldateien und Git-Blobs](docs/evidence/forever-phase5-14d.json) 526048C91D259C5845A2EA365C3E33BF00E22739420088DB35B5D79705429350. Spieler 805, Queue 545, Adapter 165 bestanden. Pflichtfälle A–P, 2.000 neue Modelle mit Seed 5141701, davon 1.461 vollständige Strategien und 4.383 passende Quantile. 140/140 Grundwege je Stand. C.1-Vergleich, Regressionen, Leistungswerte und offene Modellgrenzen im Bericht. Keine Addition überlappender Profile und keine Live-Abnahme von D. [Technischer Bericht](docs/PHASE514D_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14C.1 · Herstellung und Skillziel
 
 Basis 51ce010c222dca9052d178f9fe8a1bc756e74608, Build 5f7737aef869e263560bedf9a54ab1d2a2cecd97. ZIP 256696AF40882E22F22CDE11BCD5FC422FB2CBAAE57F7EB53FF827FB167B6258 zweimal identisch, 26 Dateien. Seed 514031 mit 603 Einzelnachweisen, 200 Summen, 95 Beleglücken, 102 Unterbrechungen. Vier Lua-Prozesse, Export und UI DE/EN bestanden. Spieler 805, Queue 545, Adapter 165. Weitere getrennte Nachweise und Messgrenzen im Bericht. Kein Release. [Technischer Bericht](docs/PHASE514C1_RESULTS.md)

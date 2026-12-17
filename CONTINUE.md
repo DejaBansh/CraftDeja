@@ -1,5 +1,9 @@
 # CraftDeja — hier beginnen
 
+## 17.12.2026 · Phase 5.14D · Skillweg unter Unsicherheit
+
+1.0.0-phase5.14D ist lokal geprüft. Maßgeblicher Build 17d9fa8ef14b9901cc32abc1e033bbd6797a0f1b. Paket und vollständige Nachweise unter `reports/tests/forever-phase5-14d/final/`. C.1 bleibt installiert. Alchimie 78/150, Ziel 85, 18 Silberblatt, 8 Friedensblume, 6 Leere Phiolen. Keine automatische Preisabfrage, keine Spielaktion. Als Nächstes auf die gesonderte Freigabe für Sicherung, Installation und den gemeinsamen lesenden Test warten. [Technischer Bericht](docs/PHASE514D_RESULTS.md)
+
 ## 17.12.2026 · Phase 5.14C.1 · Herstellung und Skillziel
 
 Aktuell 77/150. Der Einzelversuch aus C ist belegt, die Dreierserie erst im rekonstruierten C.1-Modell korrekt ausgewertet. Das geprüfte Paket liegt unter reports/tests/forever-phase5-14c1/final/. Kein Push und keine Installation. Nächster Schritt ist die Freigabe durch die Projektleitung. Der gemeinsame spätere Test steht im Bericht. [Technischer Bericht](docs/PHASE514C1_RESULTS.md)
