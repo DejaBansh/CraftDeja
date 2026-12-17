@@ -26,6 +26,7 @@ function E.routeCurveCost(p,n)
 end
 function E.routeFinite(x) return type(x)=="number" and x==x and math.abs(x)<math.huge end
 function E.routeBetter(a,b)
+    if a.finance and b.finance and a.finance~=b.finance then return a.finance<b.finance end
     if a.provisional~=b.provisional then return not a.provisional end
     if a.unpriced~=b.unpriced then return not a.unpriced end
     if a.provisional then
@@ -80,6 +81,16 @@ local function inputs(skill,reserved)
     local src={access=access,scope=scope,at=now,stamp=active and o.at,money=wallet,skill=skill,valid=valid,
         level=UnitLevel and UnitLevel("player"),faction=faction,build=select(2,GetBuildInfo())}
     local observed={}
+    local function trend(key)
+        local h=app.timeline
+        if not h or not scope or not key or not CraftDejaForeverAHObservations then return end
+        local db=h.store()
+        if db then
+            local days=h.series(db,scope.."|"..key.."|C:unit|-",now)
+            if #days>0 then return h.trend(days,now,14) end
+        end
+    end
+    src.trend=trend
     function src.bagsChanged()
         for id,prior in pairs(observed) do if (app.bagCount(id) or false)~=prior then return true end end
         return false
@@ -89,6 +100,7 @@ local function inputs(skill,reserved)
         local k=keys[id]
         local value={bags=app.bagCount(id),reserved=reserved[id] or 0,scope=scope,cache={}}
         observed[id]=value.bags or false
+        if app.skillResale then value.npc=app.skillResale.vendor(id,src) end
         if access then value.vendor,value.vendorState=app.skillAccess.material(src,id) end
         if value.vendorState then
             value.vendorUnknown=not value.vendor
@@ -109,12 +121,15 @@ local function inputs(skill,reserved)
                 value.reason=q.latestAttempt or (q.status~="recent_observation" and q.status or "stale")
             else
                 local rows={}
+                value.ownRows,value.ownUnits=0,0
                 for _,r in ipairs(q.rows) do
-                    if not r.containsAccount and not r.containsOwner and r.ownerQuantity==0 then rows[#rows+1]=r end
+                    if not r.containsAccount and not r.containsOwner and r.ownerQuantity==0 then rows[#rows+1]=r
+                    else value.ownRows=value.ownRows+1;value.ownUnits=value.ownUnits+(r.ownerQuantity or 0) end
                 end
                 table.sort(rows,function(a,b)return a.unitCopper<b.unitCopper end)
                 value.at,value.source=q.updatedAt,q.source
                 expires=min(expires,q.updatedAt+600)
+                value.externalRows=#rows
                 if #rows>0 then value.curve=app.profit.skillCurve({rows=rows,updatedAt=q.updatedAt}) end
                 if not value.curve then value.reason="depth" end
             end
@@ -144,7 +159,11 @@ local function account(m,s)
         if not q or not economic then reason=p.reason or "depth" end
         if not q or p.bags==nil then incomplete=true;missingUnits=missingUnits+n end
         if p.bags==nil then reason="bags" end
-        if not economic then unknown=true else ticks=ticks+floor(economic.consumedCopper*5+.5) end
+        local basis=economic and economic.consumedCopper
+        if m.mode=="profit" then
+            basis=app.skillResale.basis(p,s.owned[id] or 0,n,basis,q and q.consumedCopper)
+        end
+        if not basis then unknown=true else ticks=ticks+floor(basis*5+.5) end
         if q then
             cash=cash+q.cost
             ah=ah+q.auctionCopper
@@ -188,6 +207,19 @@ local function solve(page,goal,mode,src,timer,closing)
         for _,item in ipairs(m.recipes[id].list) do other[item]={} end
         collect(other)
     end
+    if m.mode=="profit" and m.best then
+        local function products(route)
+            for _,id in ipairs(sorted(route.remaining)) do
+                local p=m.prices[id]
+                if route.remaining[id]>0 and not p.curve then
+                    -- Retain all indispensable material requests first.
+                    collect({[id]={reason=p.reason or "missing_price"}})
+                end
+            end
+        end
+        products(m.best)
+        if m.alt then products(m.alt) end
+    end
     -- Optional sale scenario. Only leftover confirmed output, with a matching
     -- detail already in the store. Never reduce required cash or add a search.
     local b=m.best
@@ -206,7 +238,9 @@ local function solve(page,goal,mode,src,timer,closing)
                 else certain=false end
             end
         end
-        if certain and credit>0 then b.sale=credit end
+        -- D comparison retained only as an explicit counterfactual.
+        if certain and credit>0 then b.sale=credit;b.saleModelOnly=true end
+        if app.skillResale then app.skillResale.details(m,b,src) end
         if app.skillChance and app.skillAttempts then
             local begin=timer()
             m.forecast=app.skillChance.evaluate(m,app.skillAttempts.lookup,closing)

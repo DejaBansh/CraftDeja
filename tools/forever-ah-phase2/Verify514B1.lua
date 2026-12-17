@@ -15,9 +15,11 @@ UnitLevel=function()return 10 end
 UnitFactionGroup=function()return "Horde" end
 GetMoney=function()return money end
 local bags={[765]=26,[2447]=16,[3371]=4}
-C_Item={GetItemCount=function(id)return bags[id] or 0 end}
+local bagReads=0
+C_Item={GetItemCount=function(id)bagReads=bagReads+1;return bags[id] or 0 end}
 for _,k in ipairs({"Economy","ProfitTest","VendorReagents","PriceStore","SkillSearch","SkillData","SkillPaths","SkillPlan","Guide"}) do load(k) end
 if loadfile(dir.."/SkillPolicy.lua") then load("SkillPolicy") end
+if loadfile(dir.."/SkillResale.lua") then load("SkillResale");load("SkillSales") end
 local c=io.open(dir.."/SkillChance.lua")
 if c then c:close();load("SkillChance");load("SkillAttempts") end
 local function bench(label,n,fn)
@@ -64,7 +66,7 @@ C_MerchantFrame={GetItemInfo=function(i)
     local r=product(i)
     return {itemID=r[1],price=r[2],stackCount=r[3],hasExtendedCost=extra,isPurchasable=true,numAvailable=stock}
 end}
-local function solve(single)
+local function solve(single,strategy)
     app.captureLearning("skill")
     local page=app.skillData.page(171)
     if single then
@@ -72,7 +74,7 @@ local function solve(single)
         for _,r in ipairs(page.rows)do if r.id==single then chosen=r end end
         page.rows={assert(chosen)}
     end
-    local t=P.job(page,85,"value",P.inputs(171,{}))
+    local t=P.job(page,85,strategy or "value",P.inputs(171,{}))
     while not t.step(os.clock) do end
     return assert(t.result,t.error),t
 end
@@ -178,6 +180,7 @@ end
 local function click(x,y)assert(buttons[x.."/"..y])()end
 local function emit(...)panel.scripts.OnEvent(panel,...)end
 local function visit(event)A.frame.scripts.OnEvent(A.frame,event)end
+local function tabX(i) return 18+(i-1)*(app.skillResale and 150 or 188) end
 local function tab(i,p)
     assert(panel.tabs[i].text:sub(1,1)==">" and tonumber(panel.num.text:match("^%d+"))==p,panel.num.text)
 end
@@ -285,7 +288,7 @@ if arg[4]=="timing" or arg[4]=="phaseD" or arg[4]=="series" or arg[4]=="reportB"
         drain()
         assert(counts.completed==1 and panel.target.text=="85")
         expect("trigger | initial")
-        click(206,161);click(151,435);tab(2,2)
+        click(tabX(2),161);click(151,435);tab(2,2)
         action(1,21,11,9,77)
         action(2,20,10,8,77)
         action(3,19,9,7,78)
@@ -324,16 +327,44 @@ if arg[4]=="timing" or arg[4]=="phaseD" or arg[4]=="series" or arg[4]=="reportB"
         click(555,518);drain();expect("assumed+1 | 0.75")
         click(555,518);drain();expect("policy | value | D")
         local initial=counts.completed
-        for i=1,4 do click(353,37);drain() end
-        assert(counts.completed==initial+4 and CraftDejaForeverAHPhaseFiveTests.levelPreference=="value")
+        local startReads=bagReads
+        for i=1,1000 do emit("PLAYER_MONEY");emit("BAG_UPDATE_DELAYED") end
+        drain()
+        assert(counts.completed==initial and #queue==0 and counts.nativeSends==0)
+        print("BURST 1000 money + 1000 bag, inventory reads",bagReads-startReads,"replans",counts.completed-initial)
+        local modes=app.skillResale and 5 or 4
+        for i=1,modes do
+            click(353,37);drain()
+            if i==4 and modes==5 then
+                assert(CraftDejaForeverAHPhaseFiveTests.levelPreference=="profit")
+                expect("resale | profit");expect("payment | 20 | false | 0")
+                local w=solve(7183,"profit")
+                local offer=w.best.lines[3371]
+                assert(w.complete and w.best.crafts==7 and w.best.capital==20 and w.best.resale.open)
+                assert(not w.best.resale.cost and w.best.resale.rows[5997].npc==0 and w.best.resale.unknown==7)
+                assert(offer.buy==1 and offer.quote.vendorQuantity==5 and offer.quote.vendorRemainder==4)
+                assert(w.best.lines[765].owned==7 and w.best.lines[2447].owned==7)
+                local info=C_Item.GetItemInfo
+                C_Item.GetItemInfo=function(id)
+                    if id==5997 then return "Model","|Hitem:5997:0|h",1,1,1,"","",20,"",1,35,0,0,0 end
+                end
+                local modeled=solve(7183,"profit")
+                assert(modeled.best.resale.net==245 and modeled.best.capital==20 and modeled.best.resale.open)
+                C_Item.GetItemInfo=info
+                print("W PASS 78/150 to 85, 7 actions, 6 in bags, cash 20, surplus 4, proceeds open")
+                click(tabX(5),161);click(20,435);tab(5,1)
+                assert(panel.rows[2].text:find(de and "Gewinnweg" or "profit forecast",1,true))
+            end
+        end
+        assert(counts.completed==initial+modes and CraftDejaForeverAHPhaseFiveTests.levelPreference=="value")
         panel:Hide();app.skillView.show()
         panel.target:SetText("89");panel.target.scripts.OnTextChanged(panel.target,true)
         app.skillView.captured();drain()
-        assert(panel.target.text=="89" and C.goal(171)==85 and counts.completed==initial+4)
+        assert(panel.target.text=="89" and C.goal(171)==85 and counts.completed==initial+modes)
         panel:Hide()
-        view.running=true;app.skillView.show();drain();assert(counts.completed==initial+4)
+        view.running=true;app.skillView.show();drain();assert(counts.completed==initial+modes)
         view.running=false;app.skillView.captured();drain()
-        assert(counts.completed==initial+5 and #queue==0 and counts.nativeSends==0)
+        assert(counts.completed==initial+modes+1 and #queue==0 and counts.nativeSends==0)
         print("PASS P | 77-78 aggregate, 78-78 zero, initial + edits, tabs, reserved budget, modes, history vs vendor, no transport",locale)
         return
     end
@@ -359,7 +390,7 @@ if arg[4]=="timing" or arg[4]=="phaseD" or arg[4]=="series" or arg[4]=="reportB"
     panel:Hide();app.skillView.show()
     assert(panel.target.text=="85")
     confirm(85)
-    click(206,161)
+    click(tabX(2),161)
     local prior=J.counts.started
     action(2,24,14,2,76)
     action(3,23,13,1,77)
@@ -399,7 +430,7 @@ end
 click(575,37);drain()
 local counts=J.counts
 assert(counts.completed==1 and counts.started==1)
-click(206,161);click(151,435);tab(2,2)
+click(tabX(2),161);click(151,435);tab(2,2)
 if app.skillChance then
     for i=1,5 do click(555,485);tab(2,2) end
     local skillText=panel.reserve.text
@@ -419,19 +450,19 @@ visit("TRAINER_SHOW");drain();tab(2,2)
 local started=counts.started
 visit("TRAINER_UPDATE");drain();assert(counts.started==started)
 visit("TRAINER_SHOW");drain();assert(counts.started==started)
-click(394,161)
+click(tabX(3),161)
 for i=2,4 do
     click(151,435);tab(3,i)
     money=money+1;emit("PLAYER_MONEY");drain();tab(3,i)
 end
-click(206,161);tab(2,2)
-click(394,161);tab(3,4)
+click(tabX(2),161);tab(2,2)
+click(tabX(3),161);tab(3,4)
 click(575,37);drain();tab(3,4)
-click(582,161);tab(4,1)
+click(tabX(4),161);tab(4,1)
 visit("TRAINER_CLOSED");drain();tab(4,1)
 npc=3348;visit("MERCHANT_SHOW");drain();tab(4,1)
 started=counts.started;visit("MERCHANT_UPDATE");drain();assert(counts.started==started)
-click(394,161);assert(tonumber(panel.num.text:match("^%d+"))<=tonumber(panel.num.text:match("%d+$")))
+click(tabX(3),161);assert(tonumber(panel.num.text:match("^%d+"))<=tonumber(panel.num.text:match("%d+$")))
 visit("MERCHANT_CLOSED");drain()
 assert(not P.inputs(171,{}).read(3371).vendor)
 level=76;started=counts.started;emit("SKILL_LINES_CHANGED");drain();assert(counts.started==started+1)
@@ -483,6 +514,13 @@ if app.skillAttempts then
     drain()
     assert(counts["craft.unchanged"]==1 and counts.started==t+(app.skillAttempts.busy and 1 or 0),counts.started.." vs "..t)
 end
+if app.skillSales then
+    app.skillSales.install()
+    GetNumBuybackItems=function()return 1 end
+    GetBuybackItemInfo=function()return "PRIVATE",2,123,3 end
+    GetBuybackItemLink=function()return "item:5997" end
+    app.skillSales.frame.scripts.OnEvent(nil,"MERCHANT_UPDATE")
+end
 visit("PLAYER_LOGOUT")
 local s=J.active
 assert(#s.header==1 and #s.vendor==2 and #s.trainer==2 and #s.plans==16 and counts["omitted.plans"]>0 and s.summary)
@@ -490,7 +528,7 @@ print("PASS session",counts.started,counts.completed,counts.cancelled,counts.eve
 if output then
     local f=assert(io.open(output,"wb"))
     f:write('CraftDejaForeverAHPhaseFiveTests = {\n"CDJ5|START legacy",\n"CDJ5|ENDE old",\n')
-    for _,k in ipairs({"header","plans","trainer","vendor","errors","actions","history","craft"})do
+    for _,k in ipairs({"header","plans","trainer","vendor","errors","actions","history","craft","sales"})do
         for _,block in ipairs(s[k] or {}) do
             for _,line in ipairs(block) do f:write(string.format("%q,\n",line)) end
         end

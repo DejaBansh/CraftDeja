@@ -64,6 +64,24 @@ local function distribution(m,q,r,at)
     for _,g in ipairs(ids(d)) do
         if d[g]>0 then list[#list+1]={gain=g,p=d[g]/sum} end
     end
+    -- Optional conditional yield law. Only an explicit/qualified provider
+    -- may replace the guaranteed minimum. Split before evaluating any tier.
+    if m.mode=="profit" and q.yields and r.outputItem then
+        local joint={}
+        for _,e in ipairs(list) do
+            local ys=q.yields(r.id,at,e.gain)
+            if type(ys)~="table" then return end
+            local total=0
+            for units,p in pairs(ys) do
+                if not finite(units) or units%1~=0 or units<r.outputMin or units>(r.info.maxUnits or r.outputMin)
+                    or not finite(p) or p<=0 or #joint>=16 then return end
+                total=total+p
+                joint[#joint+1]={gain=e.gain,p=e.p*p,units=units}
+            end
+            if abs(total-1)>1e-12 then return end
+        end
+        list=joint
+    end
     list.zero=z/sum
     return list
 end
@@ -142,12 +160,12 @@ local function split(c,node,r,b,dist,visit)
     local base=b.fee+b.purchases+tuition
     local s={owned=b.owned,stock=b.stock,learn=b.learn,offers=b.offers,templates=b.templates,
         ah=copy(prior.ah),packs=copy(prior.packs),spare=copy(prior.spare),basis=copy(prior.basis)}
-    if r.outputItem and m.requiredItems[r.outputItem] then inc(s.stock,r.outputItem,r.outputMin) end
+    if r.outputItem and m.requiredItems[r.outputItem] and m.mode~="profit" then inc(s.stock,r.outputItem,r.outputMin) end
     local demand,bought,paidAH,paidPacks={},{},{},{}
     local function buy(i,cash,value)
         if i>#items then
             spend(c)
-            if not value and m.mode=="value" then reject(c,"valuation");return end
+            if not value and (m.mode=="value" or m.mode=="profit") then reject(c,"valuation");return end
             local a={id=r.id,cash=cash,value=value,fee=base,rank=tuition,training=b.fee,template=b.purchases,
                 document=not prior.learn[r.id] and b.learn[r.id] or nil,
                 actions=1+b.crafts,fail=dist.zero,need=copy(demand),units=copy(bought),
@@ -165,6 +183,10 @@ local function split(c,node,r,b,dist,visit)
         local need=amount+(b.owned[id] or 0)-(prior.owned[id] or 0)
         demand[id]=need
         local cost,index=replacement(p,prior.basis[id] or 0,need)
+        if m.mode=="profit" and amount<need and p.floor then
+            local boughtValue=replacement(p,prior.basis[id] or 0,amount)
+            cost=app.skillResale.basis(p,need-amount,amount,cost,boughtValue)
+        end
         s.basis[id]=index
         local rest=(prior.spare[id] or 0)-amount
         local size=vendor and vendor.packQuantity or 1
@@ -227,16 +249,39 @@ local function graph(c,q)
                     X.branches(c,node.s,r,node.level,function(b)
                         made=true
                         split(c,node,r,b,d,function(s,a)
+                            local profit=m.mode=="profit"
+                            if profit and not r.outputItem then reject(c,"output");return end
                             a.self=0
+                            local proceeds,penalty,deposit=0,0,0
                             for _,e in ipairs(d) do
                                 step(c,4)
                                 local nextLevel=min(node.level+e.gain,a.cap,m.goal)
+                                if profit then
+                                    s.stock=copy(b.stock)
+                                    inc(s.stock,r.outputItem,e.units or r.outputMin)
+                                    app.skillResale.transition(m,node.s,s,a,r,nextLevel==node.level and 1 or 0)
+                                    if a.uncertain then out.unpricedSales=true end
+                                    proceeds=proceeds+e.p*a.proceeds
+                                    penalty=penalty+e.p*a.penalty
+                                    deposit=deposit+e.p*a.exposure
+                                end
                                 local nextNode
                                 if nextLevel<m.goal then nextNode=intern(nextLevel,a.cap,s) end
                                 if nextNode==node then a.self=a.self+e.p end
-                                a.arcs[#a.arcs+1]={p=e.p,node=nextNode,gain=e.gain}
+                                a.arcs[#a.arcs+1]={p=e.p,node=nextNode,gain=e.gain,exposure=a.exposure}
                             end
-                            a.loss=m.mode=="few" and a.actions or m.mode=="cash" and a.cash or
+                            if profit then
+                                a.proceeds,a.penalty,a.exposure=proceeds,penalty,deposit
+                                a.loss=a.value-proceeds+penalty
+                                -- Discount the remaining upside by the probability of progress.
+                                -- A profitable failure loop cannot buy a better priority.
+                                if a.loss<0 and a.fail>0 then
+                                    local extra=-a.loss*a.fail
+                                    a.penalty=a.penalty+extra
+                                    a.loss=a.loss+extra
+                                end
+                            end
+                            a.loss=a.loss or m.mode=="few" and a.actions or m.mode=="cash" and a.cash or
                                 m.mode=="reliable" and a.fail or a.value
                             node.choices[#node.choices+1]=a
                         end)
@@ -276,6 +321,7 @@ local function viable(c,group)
     end
 end
 local fields={"actions","cash","value","fail","fee","training","rank","template"}
+local profitFields={"actions","cash","value","fail","fee","training","rank","template","proceeds","exposure","penalty"}
 local function eval(v,a,field)
     local total=a[field]
     if total==nil then return end
@@ -293,6 +339,7 @@ local function choose(v,a,b)
     if not b then return true end
     if abs(a.score-b.score)>1e-10 then return a.score<b.score end
     -- Stable tie. Do not privilege the last observed or generated path.
+    if a.penalty and a.fail~=b.fail then return a.fail<b.fail end
     if a.cash~=b.cash then return a.cash<b.cash end
     if a.id~=b.id then return a.id<b.id end
     return a.unlock<b.unlock
@@ -301,7 +348,7 @@ local function solveLevel(c,group)
     viable(c,group)
     local contraction=0
     for _,v in ipairs(group) do
-        for _,k in ipairs(fields) do v[k]=0 end
+        for _,k in ipairs(c.m.mode=="profit" and profitFields or fields) do v[k]=0 end
         for _,a in ipairs(v.choices) do
             if not a.dead then
                 contraction=max(contraction,(a.fail-a.self)/(1-a.self))
@@ -330,7 +377,7 @@ local function solveLevel(c,group)
                         v.best,v.loss=best,best.score
                     else
                         step(c,4)
-                        for _,k in ipairs(fields) do
+                        for _,k in ipairs(c.m.mode=="profit" and profitFields or fields) do
                             local new=eval(v,v.best,k)
                             if new and not finite(new) then abort(c,"precision") end
                             if new==nil and v[k] then delta=math.huge
@@ -360,11 +407,11 @@ local function forward(c,root,q)
     local o,m=c.out,c.m
     local layers={[0]={{p=1,node=root,need={},ah={},packs={},fee=0,cash=0}}}
     local need,ah,packs={},{},{}
-    local fees,done,work,active=0,0,0,1
+    local fees,done,work,active,exposure=0,0,0,1,0
     o.q,o.plans,o.expected,o.expectedUnits,o.cdf={},{},{},{},{}
     o.residual,o.coverage,o.withinWallet,o.fromBags=1,0,0,0
     local function plan(k,t)
-        local reserve={need=copy(need),cash=fees,units={},covered=done,at=t,fee=fees}
+        local reserve={need=copy(need),cash=fees+exposure,exposure=exposure,units={},covered=done,at=t,fee=fees}
         for id in pairs(need) do
             step(c)
             local p=m.prices[id]
@@ -387,7 +434,7 @@ local function forward(c,root,q)
             if not path.node then
                 terminal=terminal+path.p
                 envelope(need,path.need);envelope(ah,path.ah);envelope(packs,path.packs)
-                fees=max(fees,path.fee)
+                fees=max(fees,path.fee);exposure=max(exposure,path.exposure or 0)
                 if path.cash==path.fee then o.fromBags=o.fromBags+path.p end
                 if q.supply and fits(q.supply,path.need) then o.coverage=o.coverage+path.p end
                 if m.money and path.cash<=m.money then o.withinWallet=o.withinWallet+path.p end
@@ -406,11 +453,12 @@ local function forward(c,root,q)
                     key(parts,req);key(parts,h);key(parts,p)
                     local suffix=table.concat(parts,";")
                     for _,e in ipairs(a.arcs) do
-                        local id=(e.node and e.node.no or 0)..":"..suffix
+                        local locked=(path.exposure or 0)+(e.exposure or 0)
+                        local id=(e.node and e.node.no or 0)..":"..locked..":"..suffix
                         local z=dst[id]
                         if not z then
                             if active>=1500 then o.tail="width";return end
-                            z={node=e.node,p=0,need=req,ah=h,packs=p,fee=fee,cash=cash}
+                            z={node=e.node,p=0,need=req,ah=h,packs=p,fee=fee,cash=cash+(e.exposure or 0),exposure=locked}
                             active=active+1
                             dst[#dst+1]=z;dst[id]=z
                         end
@@ -444,9 +492,14 @@ local function solve(c,q)
         return
     end
     out.status="model"
-    for _,k in ipairs(fields) do out[k]=root[k] end
+    for _,k in ipairs(c.m.mode=="profit" and profitFields or fields) do out[k]=root[k] end
     out.first=root.best.id
     out.immediate=root.best.cash
+    if m.mode=="profit" then
+        out.netValue=not out.unpricedSales and root.value-root.proceeds or nil
+        -- Supply and funding remain path-specific. Never turn a mean into a guarantee.
+        out.exposureOnly=true
+    end
     out.short=m.money and max(0,out.immediate-m.money)
     out.cost=root.loss
     out.firstNeed=root.best.need
@@ -486,6 +539,11 @@ local function solve(c,q)
         if not n then break end
     end
     forward(c,root,q)
+    if m.mode=="profit" then
+        -- An unbounded geometric tail is not a production instruction.
+        -- Never present it as a financial forecast beyond the resolved horizon.
+        if out.tail or out.actions>256 then out.netValue=nil;out.forecastOpen=true end
+    end
 end
 local function compute(m,q,closing)
     local out={status="unknown",grade="D",states=0,hits=0,sweeps=0,discarded=0,reject={},expansions=0}
@@ -495,7 +553,7 @@ local function compute(m,q,closing)
     out.build,out.proof=m.context.build,q.proof
     if m.target~=m.goal then out.status="rank";return out end
     local c={m=m,out=out,stage={unlocks=0},work=0,ops=0,cuts={},prices=m.prices,
-        providers=m.providers,rankAt=m.rankAt,expansions=m.expansions,closing=closing}
+        mode=m.mode,providers=m.providers,rankAt=m.rankAt,expansions=m.expansions,closing=closing}
     local job=coroutine.create(function() solve(c,q) end)
     while coroutine.status(job)~="dead" do
         if closing and closing() then c.reason="budget";break end
@@ -551,7 +609,7 @@ local function illustration(m,p,closing)
     if f.status=="model" then return {q=f.q,minimum=f.minimum,actions=f.mean,id=steps[1].recipe} end
 end
 function S.attach(m,src,closing)
-    if not closing or not closing() then m.sensitivity=sensitivity(m) end
+    if m.mode~="profit" and (not closing or not closing()) then m.sensitivity=sensitivity(m) end
     local model=src.policy or (S.provider and S.provider.grade~="C" and S.provider)
     if model and model.grade=="C" and model.explicit and model.scope=="iid_+1"
         and model.assumption and app.skillChance and (not closing or not closing()) then
@@ -559,7 +617,7 @@ function S.attach(m,src,closing)
     end
     m.policy=compute(m,model,closing)
     m.totalExpansions=m.expansions+m.policy.expansions
-    if m.policy.grade~="C" and m.policy.status=="model" and not m.policy.cut and m.policy.short==0 then
+    if m.mode~="profit" and m.policy.grade~="C" and m.policy.status=="model" and not m.policy.cut and m.policy.short==0 then
         m.adaptive=m.policy
     end
 end

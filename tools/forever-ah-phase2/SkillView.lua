@@ -6,9 +6,9 @@ local button,text=app.widgets.button,app.widgets.text
 local f,view,command,used,log,job,timer,subject,report
 local skills,held={},{}
 local index,mode,page,tab=1,1,1,1
-local modes={"value","cash","reliable","few"}
-local labels={L("Verbrauch günstig","Lowest value used"),L("Wenig Zukaufgeld","Least cash"),L("Sichere Farben","Prefer orange"),L("Wenige Aktionen","Fewest crafts")}
-local tabs={L("Skillweg","Route"),L("Material","Materials"),L("Vergleich","Compare"),L("Preisbedarf","Price gaps")}
+local modes={"value","cash","reliable","few","profit"}
+local labels={L("Verbrauch günstig","Lowest value used"),L("Wenig Zukaufgeld","Least cash"),L("Sichere Farben","Prefer orange"),L("Wenige Aktionen","Fewest crafts"),L("Gewinnbringend","Level for profit")}
+local tabs={L("Skillweg","Route"),L("Material","Materials"),L("Vergleich","Compare"),L("Preisbedarf","Price gaps"),L("Verkauf & Bilanz","Sales & balance")}
 local tints={orange="ffff9933",yellow="ffffff44",green="ff69cf6c"}
 local function money(v)
     if not v then return "?" end
@@ -217,6 +217,7 @@ local function accountSeries(rec)
     if not rec.gain or x.start+x.gain~=rec.before or rec.actions~=rec.covered or not rec.consumed then
         x.gap=true;return
     end
+    if rec.units and x.units then x.units=x.units+rec.units else x.units=nil end
     x.actions=x.actions+rec.actions
     x.gain=x.gain+rec.gain
     x.resolved=x.resolved+rec.resolved
@@ -229,7 +230,7 @@ local function track(m)
     local nextID=b.segments[1].recipe
     local x=ledger
     if not x or x.skill~=m.skill or x.goal~=m.goal then
-        x={skill=m.skill,start=m.start,goal=m.goal,planned=b.crafts,through=b.target,
+        x={wallet=m.money,units=0,skill=m.skill,start=m.start,goal=m.goal,planned=b.crafts,through=b.target,
             actions=0,gain=0,resolved=0,aggregate=0,used={}}
         ledger=x
     end
@@ -327,11 +328,157 @@ local function adaptive(m,add)
     if o.tail or o.partial then add(3,L("Begrenzte Auswertung. Offene Wege.","Limited comparison. Unresolved paths.")) end
     add(3,L("Nur im Modell, bei gleichbleibendem Angebot.","Model only, assuming stable offers."))
 end
+local function sales(m,add)
+    local b,x=m.best,m.actual
+    local t=b and b.resale
+    if not t then return end
+    local function row(s) add(5,s) end
+    row(L("Weg mit +1 je Aktion · Mindestproduktion · kein automatischer Verkauf",
+          "Route with +1 per craft · minimum output · no automatic sale"))
+    if m.mode=="profit" then
+        row(t.open and L("Kein ausreichend belegter Gewinnweg. Nur gedeckte Werte zählen.",
+            "No supported profit forecast. Only supported values count.") or
+            L("Geringster gefundener Nettoaufwand im Budget bevorzugt.","Lowest net cost found within budget preferred."))
+    end
+    row(L("Verbrauch ","Gross cost ")..value(not b.unknown and b.ticks)..L(" · Einkauf und Gebühren "," · purchases and training ")..money(not b.unpriced and b.cash))
+    row(L("Startkapital ","Upfront ")..money(b.capital)..L(" · fehlt "," · short ")..money(b.funds)..
+        L(" · ohne künftige Erlöse"," · no future receipts"))
+    if b.funds and b.funds>0 then
+        row(L("Nur gedeckten Abschnitt planen. Nach Geldeingang neu rechnen.","Stop at funded steps. Replan after actual receipt."))
+    end
+    if b.material5 and not b.unknown then
+        row(L("Material allein ","Materials alone ")..value(b.material5)..L(" · Einmalkosten "," · one-time costs ")..value(b.once5))
+    end
+    if t.cost then
+        row(L("Nettoerlös bei Verwertung ","Net proceeds if sold ")..money(t.net)..
+            (t.cost<0 and L(" · möglicher Gewinn "," · potential gain ") or L(" · Nettoaufwand "," · net cost "))..money(math.abs(t.cost)))
+        if t.advantage then row(L("Nettoabstand zur Alternative ","Net saving vs alternative ")..money(t.advantage)) end
+        if t.count>0 then
+            row(L("Nur Modell · Einheitspreis zum Ausgleich bei 5 % je Stück abgerundet, ohne Verluste ",
+                "Model only · break-even per unit at 5% rounded down, no losses ")..money(t.unitTie))
+        end
+    else
+        row(L("Verwertung oder Materialwert offen. Kein Gewinn belegt.","Proceeds or material value unknown. No demonstrated profit."))
+    end
+    if m.alt and m.mode=="profit" then
+        row(L("Alternative beginnt mit ","Alternative starts with ")..m.rows[m.alt.segments[1].recipe].name)
+        row(L("Startkapital der Alternative ","Alternative capital ")..money(m.alt.capital)..
+            L(" · Nettoaufwand "," · net cost ")..money(m.alt.resale.cost))
+    end
+    if t.book then
+        local h=t.book
+        row(L("Marktweit offen ","Open on this market ")..h.pending..L(" · ohne Zuordnung "," · unlinked ")..h.unlinked..
+            L(" · als verkauft gemeldet "," · reported sold ")..h.sold)
+        if h.due>0 then row(L("Belegter offener Eingang, noch nicht verfügbar ","Documented but uncollected ")..money(h.due)) end
+    end
+    if t.lockedOut then
+        row(L("Ohne AH-Verkauf geplant. Zusätzlich benötigte Liquidität für Einstellungen ",
+            "No auction resale planned. Posting would require additional capital of ")..money(t.lockedOut))
+    end
+    if t.model then row(L("Nur Annahme · Erlös von ","Model only · proceeds from ")..money(t.low)..L(" bis "," to ")..money(t.high)) end
+    for _,id in ipairs(P.ids(b.lines)) do
+        local line=b.lines[id]
+        local p=m.prices[id]
+        if (line.owned or 0)>0 and p.floor then
+            row(name(id)..L(" · eigener Bestand im Weg "," · own units in route ")..line.owned..
+                L(" · Händlerwert "," · vendor alternative ")..money(p.floor*line.owned))
+        end
+        if line.maxUnit then row(name(id)..L(" · maximal je Stück bei sonst gleichem Weg "," · max per unit on fixed route ")..money(line.maxUnit)) end
+    end
+    if m.policy and m.policy.status=="model" and m.mode=="profit" then
+        row(L("Getrenntes Chancenmodell · Ø Nettoaufwand ","Separate chance model · mean net cost ")..money(m.policy.netValue)..
+            L(" · keine Kaufzusage"," · no order"))
+    end
+    for _,id in ipairs(P.ids(t.rows)) do
+        local r,p=t.rows[id],m.prices[id]
+        row(name(id)..L(" · geplant "," · planned ")..r.produced..L(" · weiterverarbeitet "," · reused ")..r.used)
+        row(L("Reserviert ","Held ")..r.held..L(" · verfügbar "," · available ")..r.free..
+            L(" · davon ohne Preis "," · unpriced ")..r.left..L(" · schon in Taschen "," · already in bags ")..tostring(p.bags or "?"))
+        local old=t.book and t.book.history[id]
+        if old then
+            row(L("Früherer Zufluss nach Abzügen ","Past proceeds after costs ")..money(old.net)..
+                L(" · Menge "," · quantity ")..old.sold..L(" · kein heutiger Preis"," · not a current price"))
+        end
+        if r.minSold then
+            row(r.enough and L("Zum Ausgleich bei sonst gleichen Erlösen verkaufen ","Units to sell to break even ")..r.minSold or
+                L("Dieser Händlererlös allein reicht nicht zum Ausgleich.","These vendor proceeds cannot cover the remaining cost."))
+        end
+        if p.floor then
+            row(L("Händlerankauf je Stück ","Vendor pays per unit ")..money(p.floor)..
+                L(" · für den Rest "," · surplus ")..money(p.floor*r.npc))
+        else
+            row(p.npc and L("Händlerwert je Stück ","Vendor quote per unit ")..money(p.npc.unit)..
+                L(" · Händlerzugang prüfen"," · check vendor access") or L("Händlerankauf offen.","Vendor proceeds unknown."))
+        end
+        local history=r.marketHistory
+        if history then
+            row(L("Angebote über 14 Tage · Beobachtungstage ","14-day asks · days observed ")..history.n..
+                L(" · Median "," · median ")..money(history.center)..L(" · Streuung (MAD) "," · spread (MAD) ")..money(history.mad))
+        end
+        if p.curve then
+            row(L("AH-Angebot ab ","AH ask from ")..money(p.curve.lowest)..L(" · Menge "," · quantity ")..p.curve.quantity..
+                L(" · Absatz und Gebühren offen"," · demand and fees unknown"))
+            if r.example and r.example>=0 and r.example<=1 then
+                row(L("Modell für 1 Stück · 5 % abgerundet, 1k Verlust bei Ablauf · AH besser über ",
+                    "One-unit model · 5% rounded down, 1c expiry loss · AH better above ")..("%.2f%%"):format(100*r.example))
+            end
+        else
+            row(L("AH-Preis offen · ","AH price unavailable · ")..reason(p.reason or "missing_price"))
+        end
+    end
+    if t.count==0 then row(L("Kein belegter verkäuflicher Überschuss.","No demonstrated surplus for sale.")) end
+    if x then
+        row(L("Bilanz seit Planbeginn · Geld ","Session wallet · start ")..money(x.wallet)..L(" · jetzt "," · now ")..money(m.money))
+        row(L("Herstellungen ","Crafts ")..x.actions..L(" · erzeugt "," · produced ")..(x.units or "?")..
+            L(" · Skillpunkte "," · skill gains ")..x.gain)
+        row(L("Eingänge und tatsächlicher Gewinn offen. Goldänderungen sind kein Verkaufsbeleg.",
+            "Receipts and actual profit unresolved. A gold change is not proof of sale."))
+    end
+end
+local function saleLog(m,line)
+    local b,x=m.best,m.actual
+    local t=b and b.resale
+    if not t then return end
+    line("resale",m.mode,m.scope,m.at,"gross5",not b.unknown and b.ticks or nil,"payment",not b.unpriced and b.cash or nil,
+        "capital",b.capital,"short",b.funds,"quoted_net",t.net,"open_units",t.unknown,"net_cost",t.cost,
+        "pessimistic",t.worst,"optimistic",t.best,"deposit_post",t.capital,"fees",t.fees,"lost",t.loss,
+        "deposit_excluded",t.lockedOut,"vs_alt",t.advantage,"tie_5pct_unit_model",t.unitTie,"ask_only",b.sale,"no_wallet_credit",true)
+    local o=m.policy
+    if o and m.mode=="profit" then
+        line("policy_net","one_surplus_per_gain",o.status,o.cut,o.cost,o.netValue,o.proceeds,o.penalty,o.exposure,o.unpricedSales,o.forecastOpen,
+            "fallback",not m.adaptive,"first",o.first,"second",o.alternative,o.other,"wallet_mass",o.withinWallet)
+    end
+    local book=t.book
+    if book then line("market_book",book.pending,book.unlinked,book.sold,book.locked,book.due,book.cash,book.net,book.rotated,"not_project_income") end
+    for i,id in ipairs(P.ids(b.lines)) do
+        if i>24 then line("basis_limit",24);break end
+        local p=m.prices[id]
+        line("basis",id,"owned",b.lines[id].owned,p.reserved,"npc_buys",p.floor,"pack",p.vendor and p.vendor.packQuantity,
+            p.vendor and p.vendor.packCopper,p.vendorState,"max_unit_fixed",b.lines[id].maxUnit)
+    end
+    if x then line("wallet",x.wallet,m.money,x.units,x.gain,x.gap,"unattributed","actual_net_unknown") end
+    for i,id in ipairs(P.ids(t.rows)) do
+        if i>24 then line("resale_detail_limit",24);break end
+        local r,p=t.rows[id],m.prices[id]
+        line("output",id,r.produced,r.used,r.held,r.free,r.left,"bags",p.bags,"npc",p.floor,r.npc,p.npc and p.npc.source,
+            p.npc and p.npc.unit,p.npc and p.npc.at,"auction",r.auction,r.sold,"gross",r.gross,"net",r.net,r.grade,
+            "ask",p.curve and p.curve.lowest,p.source,p.at,p.at and m.at-p.at,p.key,p.reason,p.ownRows,p.ownUnits,
+            "no_demand_inferred","tie_model_1c",r.example,"sales_to_tie",r.minSold,r.enough)
+        local h=r.marketHistory
+        line("market_signals",id,p.externalRows,p.curve and p.curve.quantity,"14d",h and h.n,h and h.center,h and h.mad,h and h.delta,
+            "demand_and_fees",r.auction>0 and "model" or "unverified")
+        for _,a in ipairs(p.resale.tiers) do
+            line("outlet",id,a.source,a.grade,a.n,a.hours,a.sold,a.fees,a.loss,a.capital,a.low,a.high,a.lower,a.upper)
+            for _,u in ipairs(a.trials) do line("terms",id,u.price,u.hours,u.p,u.bps,u.round,u.post,u.deposit,u.refund) end
+        end
+    end
+end
 local function describe(m)
-    local list={{},{},{},{}}
+    local list={{},{},{},{},{}}
     local function add(i,s) local rows=list[i];rows[#rows+1]=s end
     local b=m.best
     local options=P.ids(m.recipes)
+    sales(m,add)
     adaptive(m,add)
     compare(m,add)
     if b then outlook(m,add) end
@@ -434,10 +581,10 @@ local function describe(m)
             for _,ex in ipairs(path.extras) do add(3,"   + "..ex.crafts.." x "..m.rows[ex.id].name) end
         end
         if not m.alt then add(3,L("Kein zweiter vollständiger Weg im Suchfenster.","No second complete route in search window.")) end
-        if b.sale and not b.unknown then
+        if b.sale and not b.unknown and m.mode~="profit" then
             add(3,L("Optionaler Verkauf zum Minimum, geschätzt 5 % je Stück. Absatz offen.","Optional sale at minimum, estimated 5% per unit. Demand unknown."))
             add(3,L("Erlös nach Gebühr ","After fee ")..money(b.sale)..L(" · Restaufwand "," · Remaining cost ")..value(b.ticks-b.sale*5))
-        else add(3,L("Wiederverkauf offen. Kein Verkaufserlös im Startkapital.","Resale unknown. Proceeds never fund purchases.")) end
+        else add(3,L("Siehe Verkauf & Bilanz. Erlöse finanzieren keinen Zukauf.","See Sales & balance. Proceeds never fund purchases.")) end
         if m.cycle then add(3,L("Zyklische oder zu tiefe Kette ausgeschlossen.","Cyclic or excessively deep branch excluded.")) end
     end
     if m.reason=="rank" then add(1,(m.rankEvents[#m.rankEvents] or {}).hint or L("Nächsten Rang prüfen","Check next rank")) end
@@ -510,6 +657,11 @@ local function redraw()
                 end
             end
         end
+    end
+    if m and m.mode=="profit" and b and b.resale and not f.message and not m.shortItem and b.funds==0 then
+        local c=b.resale.cost
+        f.next:SetText((c and (L("Nettoaufwand im Modell ","Modeled net cost ")..money(c)) or
+            L("Verwertung offen · Grundweg","Proceeds unknown · base plan")).." · "..m.rows[b.segments[1].recipe].name)
     end
     if m and m.adaptive and not f.message then
         local o=m.adaptive
@@ -648,6 +800,7 @@ local function record(m,t)
     end
     line(m.skill,m.start,m.cap,m.goal,m.mode,m.reason or "scenario",m.scope,m.at,m.money,m.compared,m.expansions,m.limited,m.trimmed,m.cycle)
     line("trigger",m.trigger,tab,page,m.at)
+    saleLog(m,line)
     local o=m.policy
     if o then
         line("policy",m.mode,o.grade,o.source,o.scope,o.status,"assumed+1",o.assumption,"modelOnly",o.grade=="C",
@@ -862,7 +1015,7 @@ local function build()
     f.next=text(f,20,74,750,36,"","GameFontNormal")
     f.info=text(f,20,110,750,52)
     f.tabs={}
-    for i,label in ipairs(tabs) do f.tabs[i]=button(f,18+(i-1)*188,161,182,label,function()tab=i;page=selectedPages[i] or 1;redraw()end) end
+    for i,label in ipairs(tabs) do f.tabs[i]=button(f,18+(i-1)*150,161,144,label,function()tab=i;page=selectedPages[i] or 1;redraw()end) end
     f.rows={}
     for i=1,6 do f.rows[i]=text(f,22,201+(i-1)*38,744,37) end
     button(f,20,435,50,"<",function()page=page-1;redraw()end)

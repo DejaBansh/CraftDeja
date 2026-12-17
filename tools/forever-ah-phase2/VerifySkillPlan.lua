@@ -16,6 +16,7 @@ for _,file in ipairs({"Economy","ProfitTest","VendorReagents","PriceStore","Skil
     if file=="SkillPlan" and loadfile(dir.."/SkillPolicy.lua") then load("SkillPolicy") end
     load(file)
 end
+if loadfile(dir.."/SkillResale.lua") then load("SkillResale");load("SkillSales") end
 local P=app.skillPlan
 local function row(id,a,b,material,out,n)
     return {id=id,name="Model "..id,required=a,yellow=b,green=b,gray=b,learned=true,ingredients=material,output=out,units=n}
@@ -184,7 +185,7 @@ o.build="71427"
 print("PASS native scope, key, variant, multi, age, absent, focused queue binding")
 -- Optional local projection of a private report. Only compare the two recorded
 -- recipe routes with matching observations, balances and item keys.
-if arg[2] then
+if arg[2] and arg[2]~="-" then
     local expected={[765]="765/5/0/0 | Neu | 1797382373",[785]="785/10/0/0 | Neu | 1797382370",[2447]="2447/5/0/0 | Neu | 1797382371"}
     local items,mode,current,proof={},nil,nil,{}
     local times={reliable=1797382436,value=1797382474,cash=1797382604,few=1797382623}
@@ -230,15 +231,16 @@ if arg[3]=="scale" then
             local page={skill=prof,level=50,maximum=150,values={},proof={},gaps={},observed={}}
             for id in pairs(app.catalog[prof]) do page.values[id]=true end
             app.learningProfile=function()return {pages={[prof]=page}} end
-            local src={read=function(id)
-                return {bags=0,curve=app.profit.skillCurve({rows={{unitCopper=1+id%50,quantity=5000}}})}
+            local src={synthetic=true,build="71427",at=5000,money=1000000,read=function(id)
+                local npc=id%2==0 and {id=id,build="71427",at=5000,unit=id%17,source="fixture",available=true,plain=true}
+                return {bags=0,npc=npc,curve=app.profit.skillCurve({rows={{unitCopper=1+id%50,quantity=5000}}})}
             end}
             collectgarbage()
             local start=gcinfo()
             local times,blocks={},{}
             local visited,cut,hits,budget,complete,effort=0,0,0,0,0,0
             for i=1,5 do
-                local m,j=run(app.skillData.page(prof),50+n,src)
+                local m,j=run(app.skillData.page(prof),50+n,src,arg[4])
                 times[i]=j.elapsed*1000
                 for _,dt in ipairs(j.durations) do blocks[#blocks+1]=dt*1000 end
                 complete=complete+(m.complete and 1 or 0)

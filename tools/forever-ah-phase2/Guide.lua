@@ -142,7 +142,7 @@ function app.enableGuide(view,command,status,save)
         if view.running then return end
         hide()
         if not welcome then
-            welcome=panel(560,394,L("CraftDeja   /   Meine Spielweise","CraftDeja   /   My preferences"))
+            welcome=panel(560,530,L("CraftDeja   /   Meine Spielweise","CraftDeja   /   My preferences"))
             text(welcome,22,44,515,36,L("Was ist dir beim Skillen wichtig?","What matters most when leveling?"),"GameFontNormalLarge")
             local function choice(y,key,label,help)
                 button(welcome,22,y,516,label,function()
@@ -161,8 +161,12 @@ function app.enableGuide(view,command,status,save)
                 L("Nutze zuerst, was du schon hast. So bleibt mehr Gold übrig.","Use what you already have to keep more gold in your pocket."))
             choice(216,"reliable",L("Lieber sicherer vorankommen","Prefer steady progress"),
                 L("Rezepte mit besseren Chancen haben Vorrang. Das kann mehr kosten.","Favor recipes more likely to raise your skill. This can cost more."))
-            choice(284,"value",L("Überspringen und Empfehlung nutzen","Skip and use recommended settings"))
-            text(welcome,24,326,510,52,L("Später ändern? In der Übersicht auf „Meine Spielweise“ klicken. Öffne deinen Beruf und wähle „Beruf skillen“.","Change this later under My preferences in Overview. Open your profession and choose Level profession."))
+            choice(284,"few",L("Mit möglichst wenigen Herstellungen","Fewest crafts"),
+                L("Erreiche dein Ziel mit möglichst wenigen Aktionen.","Reach the target with fewer actions."))
+            choice(352,"profit",L("Möglichst gewinnbringend skillen","Level for profit"),
+                L("Zählt belegbare Verkaufserlöse. Der Weg kann länger dauern.","Counts supported proceeds. The route may take longer."))
+            choice(420,"value",L("Überspringen und Empfehlung nutzen","Skip and use recommended settings"))
+            text(welcome,24,462,510,52,L("Später ändern? In der Übersicht auf „Meine Spielweise“ klicken. Öffne deinen Beruf und wähle „Beruf skillen“.","Change this later under My preferences in Overview. Open your profession and choose Level profession."))
         end
         welcome:Show()
     end

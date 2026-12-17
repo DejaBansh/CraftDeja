@@ -5,6 +5,9 @@ local app={}
 for _,k in ipairs({"Economy","ProfitTest","SkillAccess","SkillSearch","SkillData","SkillPaths","SkillPolicy","SkillPlan"}) do
     assert(loadfile(root.."/"..k..".lua"))("Simulation",app)
 end
+if loadfile(root.."/SkillResale.lua") then
+    for _,k in ipairs({"SkillResale","SkillSales"}) do assert(loadfile(root.."/"..k..".lua"))("Simulation",app) end
+end
 local S=app.skillPolicy
 local function near(a,b,epsilon) assert(a and math.abs(a-b)<(epsilon or 1e-7),tostring(a).." vs "..tostring(b)) end
 local function shop(c,n,bags)

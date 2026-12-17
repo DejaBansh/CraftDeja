@@ -42,6 +42,9 @@ if phase5Package then
             table.insert(modules,6,"SkillAttempts")
             if loadfile(dir.."/SkillPolicy.lua") then table.insert(modules,7,"SkillPolicy") end
         end
+        if loadfile(dir.."/SkillResale.lua") then
+            table.insert(modules,1,"SkillResale");table.insert(modules,2,"SkillSales")
+        end
         for _,name in ipairs(modules) do
             assert(loadfile(dir.."/"..name..".lua"))("PhaseTwo",app)
         end
@@ -571,6 +574,36 @@ if activation then
                 cmd("skillscan");assert(m.sends==1)
                 app.learningReport=old
                 app.learningProfile=prior
+            end)
+        end
+        if app.skillResale then
+            check("profit: manual product request, cap 128, partial, interference, cleanup",function()
+                local old=app.learningProfile
+                local P=app.skillPlan
+                local row={id=7183,name="Model",required=1,yellow=55,green=75,gray=95,learned=true,ingredients={[765]=1},output=7909,units=1}
+                local page={skill=171,at=5000,level=1,maximum=75,rows={row},gaps={},source="model",status="complete",seen=1,total=1,yes=1,no=0,unknown=0,book=0}
+                local scope="Forever/3/Normal/Horde"
+                local key="7909/45/0/0"
+                app.learningProfile=function()return {pages={[171]=page},owner="model",build="71427",usable=1,yes=1,no=0,unknown=0,rows={},values={}} end
+                for _,v in ipairs({{128,"full","done"},{129,"full","partial"},{129,"changed","changed"},{153,"foreign","foreign"},{153,"limit","limit"}}) do
+                    local root={schema=1,records={},overview={at=5000,scope=scope,build="71427",source="replicate",
+                        items={["765/5/0/0"]={id=765},[key]={id=7909}},singles={}}}
+                    CraftDejaForeverAHPhaseFivePrices=root
+                    CraftDejaForeverAHObservations=nil
+                    local m=model({series=true,profit=true,expected={765,7909},detailLevels={[765]=5,[7909]=45},limitCount=v[1],limitMode=v[2]})
+                    m.faction,m.side,m.wallTime,m.build="Horde","Horde",5000,"71427"
+                    local cmd=bootClient(m)
+                    local job=P.job(page,3,"profit",P.inputs(171,{}))
+                    while not job.step(os.clock) do end
+                    P.pending=assert(job.result,job.error)
+                    assert(m.sends==0 and table.concat(P.pending.scan,",")=="765,7909")
+                    cmd("skillscan");cmd(function()m.advance(50)end);cmd("report")
+                    local state=m.export:match("report.state%s+([%w_]+)")
+                    assert(state==v[3] and m.sends==2 and m.register==0 and m.liveAlarms()==0 and m.peak<=40,tostring(state).." sends="..m.sends)
+                    local saved=root.records[scope.."\n"..key]
+                    assert(v[1]==128 and saved and #saved.rows==128 or v[1]>128 and not saved)
+                end
+                app.learningProfile=old
             end)
         end
         print("Targeted watch verification complete")

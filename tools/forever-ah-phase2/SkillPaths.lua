@@ -122,11 +122,24 @@ local function materials(m,s,r,at,batches,stack,depth,visit)
         local p=m.prices[id]
         count(t.need,id,n)
         local fromShelf=min(n,t.stock[id] or 0)
+        -- Keep a second feasible choice: replace a necessary intermediate
+        -- from freshly priced supply, retaining the already produced output.
+        if m.mode=="profit" and fromShelf>0 and not m.seeding and not t.skipShelf and
+            p.floor and p.floor>0 and p.curve and p.curve.lowest<p.floor and
+            (p.bags or 0)<=p.reserved+(t.owned[id] or 0) and spend(m) then
+            local alt=fork(t)
+            count(alt.need,id,-n)
+            alt.routeKey=alt.routeKey..'b'..id..'x'..n
+            alt.skipShelf=true
+            take(alt,i)
+        end
+        local replacing=t.skipShelf
+        if replacing then fromShelf=0;t.skipShelf=nil end
         count(t.stock,id,-fromShelf);count(t.used,id,fromShelf)
         local owned=min(n-fromShelf,max(0,(p.bags or 0)-p.reserved-(t.owned[id] or 0)-(t.templates[id] or 0)))
         count(t.owned,id,owned)
         local left=n-fromShelf-owned
-        local makers=not m.seeding and m.providers[id]
+        local makers=not replacing and not m.seeding and m.providers[id]
         local function produce(v,missing,k)
             if m.stop then return end
             -- In bounded mode always consider the direct purchase first.
@@ -187,7 +200,7 @@ local function better(a,b)
     return app.skillEngine.routeBetter(a,b)
 end
 local function evaluate(m,s,r,at)
-    if r.outputItem then count(s.stock,r.outputItem,r.outputMin) end
+    if r.outputItem then count(s.stock,r.outputItem,r.outputMin) else s.noProduct=true end
     s.crafts=s.crafts+1
     local c=app.skillData.color(r.info,at)
     s.risk=s.risk+(c=="green" and 451 or c=="yellow" and 1 or 0)
@@ -209,6 +222,12 @@ local function evaluate(m,s,r,at)
     q.priority=m.mode=="reliable" and s.risk or m.mode=="few" and s.crafts or 0
     q.net=m.mode=="cash" and q.cash or m.mode=="reliable" and s.risk or m.mode=="few" and s.crafts or q.ticks
     q.remaining,q.learn=s.stock,s.learn
+    q.noProduct=s.noProduct
+    if m.mode=="profit" then
+        local e=app.skillResale
+        e.close(m,q,s)
+        if q.resale.open then m.openValue=true end
+    end
     q.unlockCount=s.unlockCount
     q.target,q.start=at+1,m.start
     s.routeKey=s.routeKey.."/"..r.id
@@ -241,7 +260,8 @@ local function describe(q,m)
             else last.to=p.at+1;last.crafts=last.crafts+1 end
             split=false
             local step=q.steps[#q.steps]
-            step[p.color]=(step[p.color] or 0)+1
+            local color=p.color or 'unknown'
+            step[color]=(step[color] or 0)+1
             step.cash=p.cash and step.startCash and p.cash-step.startCash or nil
             step.ticks=p.ticks and step.startTicks and p.ticks-step.startTicks or nil
             cash,ticks=p.cash,p.ticks
@@ -260,13 +280,13 @@ local function record(m,s,q)
     m.first=m.first or m.expansions
     m.firstTime=m.firstTime or m.timer()
     m.compared=m.compared+1
-    if q.provisional then m.hasGap=true end
+    if q.provisional or q.resale and q.resale.open then m.hasGap=true end
     if better(q,m.best) then m.alt=m.best;m.best=q
     elseif q.routeKey~=m.best.routeKey and better(q,m.alt) then m.alt=q end
     if q.funds==0 and better(q,m.affordable) then m.affordable=q end
     local field=s.unlockCount==0 and "baseline" or "newRoute"
     if better(q,m[field]) then m[field]=q end
-    if m.hasUnlocks then m.final[#m.final+1]={learn=q.learn,cash=q.cash,ticks=q.ticks,unpriced=q.unpriced,unknown=q.unknown} end
+    if m.hasUnlocks then m.final[#m.final+1]={learn=q.learn,cash=q.capital or q.cash,ticks=m.mode=="profit" and q.net or q.ticks,unpriced=q.unpriced,unknown=q.unknown} end
 end
 local function thresholds(m,closing)
     m.limits={}
@@ -324,7 +344,7 @@ end
 local function stateKey(m,s)
     -- Only merge equal future inventories, source commitments and accrued
     -- balances. Two equal skill levels alone tell nothing about continuation.
-    local parts={s.risk,s.crafts,s.fee,s.purchases,s.held5}
+    local parts={s.risk,s.crafts,s.fee,s.purchases,s.held5,s.noProduct and 1 or 0}
     -- Every ingredient has a need entry. Reuse its order for the four
     -- balances instead of allocating and sorting four equivalent key lists.
     for _,id in ipairs(app.skillPlan.ids(s.need)) do
@@ -361,6 +381,7 @@ local function project(m,page,src)
             for i,t in ipairs(p.curve.tiers) do curve.tiers[i]=copy(t);pause(m) end
             p.curve=curve
         end
+        if app.skillResale then app.skillResale.prepare(p,id,m,src) end
         m.prices[id]=p
         return p
     end
@@ -627,13 +648,22 @@ function X.search(m,page,src,account,timer,closing)
                     end
                 end
             end
+            -- Keep one liquidity hedge without widening the beam. A cheap
+            -- economic prefix can consume the wallet before the final step.
+            local liquid
+            if m.mode=="profit" then
+                for _,s in ipairs(front) do
+                    local cost=s.quote.capital
+                    if cost and (not liquid or cost<liquid.quote.capital) then liquid=s end
+                end
+            end
             for i=7,#front do front[i]=nil end
             local function retain(s,index)
                 if not s then return end
                 for _,old in ipairs(front) do if old==s then return end end
                 front[index]=s
             end
-            retain(learned,6);retain(extra,5)
+            retain(learned,6);retain(extra,5);retain(liquid,4)
         end
         stage.kept=#front
         coroutine.yield()
@@ -649,6 +679,6 @@ function X.search(m,page,src,account,timer,closing)
     if not m.best then m.best=m.prefix;m.reason=m.limited and "limited" or "gap"
     elseif m.goal>m.target then m.reason="rank" end
     m.complete=m.best~=nil and m.best.target==m.goal
-    m.optimal=m.complete and not m.limited and not m.hasGap and not m.best.provisional
+    m.optimal=m.mode~="profit" and m.complete and not m.limited and not m.hasGap and not m.best.provisional
     describe(m.best,m);describe(m.alt,m);describe(m.baseline,m);describe(m.newRoute,m);describe(m.affordable,m);describe(m.funded,m)
 end

@@ -23,6 +23,12 @@ if($raw.Contains('Skill | policy')){
         if(!$txt.Contains($s)){throw "Missing D export field $s"}
     }
 }
+if($raw.Contains("Skill | resale")){
+    foreach($s in 'Skill | resale','Skill | basis','Skill | output','[sales] Sale | unlinked | buyback/5997/123/3/1'){
+        if(!$txt.Contains($s)){throw "Missing E export field $s"}
+    }
+    if($txt.Contains("PRIVATE")){throw "unwanted link text"}
+}
 if($runs -eq 117){
     foreach($s in '[craft] Trace |','[craft] Series |','craft.unclearPer10000=','craft.maxQueue=1','craft_stable','resultScope='){
         if(!$txt.Contains($s)){throw "Missing $s"}

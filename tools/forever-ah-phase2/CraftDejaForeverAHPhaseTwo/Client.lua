@@ -997,6 +997,7 @@ if approved and workshop and addon.skillView then
         session.start(VERSION)
         session.write(area or (lines:find("^Skill | %d") and "plans" or "errors"),lines)
     end)
+    if addon.skillSales then addon.skillSales.install() end
     if addon.skillAccess then addon.skillAccess.install(addon.skillView.log,VERSION) end
 end
 if approved and workshop and addon.enableGuide then

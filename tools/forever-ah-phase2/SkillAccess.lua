@@ -326,7 +326,7 @@ end
 -- without executing a SavedVariables file. Do not copy player GUIDs into TXT.
 local J={counts={started=0,completed=0,cancelled=0,failed=0,coalesced=0,irrelevant=0,nativeSends=0,events=0},serial=0}
 app.skillSession=J
-local limits={craft=64,header=1,trainer=5,vendor=5,plans=16,actions=64,errors=32,history=2,scan=16}
+local limits={sales=48,craft=64,header=1,trainer=5,vendor=5,plans=16,actions=64,errors=32,history=2,scan=16}
 function J.count(key,n)
     J.counts[key]=(J.counts[key] or 0)+(n or 1)
 end

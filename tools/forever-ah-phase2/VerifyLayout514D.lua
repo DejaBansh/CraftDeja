@@ -57,8 +57,8 @@ local function geometry()
     end
     assert(visible>=20 and #panel.rows==6)
     for i=2,6 do assert(panel.rows[i-1].y+panel.rows[i-1].h<=panel.rows[i].y) end
-    for i=1,4 do
-        click(18+(i-1)*188,161)
+    for i=1,#panel.tabs do
+        click(tabX(i),161)
         local pages=tonumber(panel.num.text:match("(%d+)$"))
         assert(pages and pages<200)
         for k=1,pages do click(20,435) end
