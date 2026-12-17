@@ -655,7 +655,7 @@ local function describe(m)
         for _,id in ipairs(P.ids(b.lines)) do
             local p,a=m.prices[id],b.lines[id]
             local q,h=a.quote,p.history
-            add(2,name(id)..L(" · Bedarf "," · need ")..a.total..L(" · Tasche "," · bags ")..(p.bags or "?")..
+            add(2,(#list[2]%6==0 and L("Taschen ohne Bank · ","Bags only · ") or "")..name(id)..L(" · Bedarf "," · need ")..a.total..L(" · Tasche "," · bags ")..(p.bags or "?")..
                 L(" · reserviert "," · held ")..p.reserved..L(" · genutzt "," · used ")..a.owned..
                 L(" · selbst "," · made ")..a.self..L(" · fehlt "," · missing ")..a.buy)
             local detail=a.buy==0 and L("Gedeckt · kein Einkauf","Covered · no purchase") or reason(a.reason or "missing_price")
@@ -764,10 +764,6 @@ local function redraw()
     end
     local visible=not dirty and m
     local lines=visible and visible.display[tab] or {}
-    if visible and tab==2 and b then
-        f.info:SetText(L("Taschen ohne Bank · Startkapital ","Bags only · upfront ")..money(m.plan.capital)..
-            L(" · Reserven gelten für diese Sitzung"," · reservations only this session"))
-    end
     if visible and tab==4 then
         local why=used() and L("Detailauftrag bereits genutzt","Detail session already used") or
             #m.scan==0 and L("Keine prüfbaren Detailziele","No eligible detail targets") or
