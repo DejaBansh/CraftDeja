@@ -11,7 +11,7 @@ import sys
 import statistics
 
 dir = Path(sys.argv[1])
-seed = 5141705
+seed = int(sys.argv[3]) if len(sys.argv)>3 else 5141705
 rng = random.Random(seed)
 draw = rng.randint
 
@@ -92,6 +92,8 @@ def check():
     assert len(source)==len(new)==len(old)==3200
     costs,prior,delta=[],[],[]
     bound_gaps=[]
+    onlyE=onlyD=negative=blocked=0
+    worse=[]
     exact=bounded=diff=miss=unknown=policies=0
     with (dir/'reference.txt').open('w',encoding='ascii') as fo:
         print("index family optimal_net_given_wallet_priority selected_net capital credit policy_score",file=fo)
@@ -117,8 +119,12 @@ def check():
                 close(i,x)
             if a[0]==b[0]:
                 prior.append(float(a[1]-b[1]))
+                if a[1]<b[1]:worse.append((index,float(b[1]-a[1])))
             else:
                 diff+=1
+                onlyE+=int(not b[0]);onlyD+=int(not a[0])
+            negative+=int(b[1]<0)
+            blocked+=int(b[1]<0 and b[0])
             if b[0]!=best[0]:
                 miss+=1
             else:
@@ -145,6 +151,7 @@ def check():
                 policies+=1
             print(k,f,best[1],b[1],b[5],b[4],expected,file=fo)
     print("seed",seed,"3200 inputs, enumeration exact",exact,"limited",bounded,"unknown",unknown,"stochastic",policies)
+    print("only E funded",onlyE,"only D funded",onlyD,"worse",worse,"negative",negative,"of which funding gaps",blocked)
     print("limited within same class",len(bound_gaps),"exact",bound_gaps.count(0),"mean",statistics.mean(bound_gaps),"max",max(bound_gaps))
     print("equal wallet class",len(costs),"optimum",costs.count(0),"mean gap",statistics.mean(costs),"max",max(costs),"missed funding",miss)
     print("D value route revalued vs E profit, comparable",len(prior),"improved",sum(x>0 for x in prior),
@@ -153,5 +160,5 @@ def check():
     assert len(delta)==500 and min(delta)>=0
 
 if __name__=="__main__":
-    if len(sys.argv)>2: check()
+    if len(sys.argv)>2 and sys.argv[2]=="check": check()
     else: inputs()

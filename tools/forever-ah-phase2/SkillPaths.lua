@@ -650,11 +650,14 @@ function X.search(m,page,src,account,timer,closing)
             end
             -- Keep one liquidity hedge without widening the beam. A cheap
             -- economic prefix can consume the wallet before the final step.
-            local liquid
+            local liquid,economic
             if m.mode=="profit" then
                 for _,s in ipairs(front) do
                     local cost=s.quote.capital
                     if cost and (not liquid or cost<liquid.quote.capital) then liquid=s end
+                    -- Preserve one fully priced economic alternative even if its
+                    -- prefix exceeds the wallet. Some goals have no funded route.
+                    if cost and not s.quote.resale.open and (not economic or s.quote.net<economic.quote.net) then economic=s end
                 end
             end
             for i=7,#front do front[i]=nil end
@@ -663,7 +666,7 @@ function X.search(m,page,src,account,timer,closing)
                 for _,old in ipairs(front) do if old==s then return end end
                 front[index]=s
             end
-            retain(learned,6);retain(extra,5);retain(liquid,4)
+            retain(learned,6);retain(extra,5);retain(liquid,4);retain(economic,3)
         end
         stage.kept=#front
         coroutine.yield()
