@@ -17,6 +17,8 @@ GetMoney=function()return money end
 local bags={[765]=26,[2447]=16,[3371]=4}
 C_Item={GetItemCount=function(id)return bags[id] or 0 end}
 for _,k in ipairs({"Economy","ProfitTest","VendorReagents","PriceStore","SkillSearch","SkillData","SkillPaths","SkillPlan","Guide"}) do load(k) end
+local c=io.open(dir.."/SkillChance.lua")
+if c then c:close();load("SkillChance");load("SkillAttempts") end
 local function bench(label,n,fn)
     collectgarbage("collect")
     local h=gcinfo()
@@ -194,6 +196,10 @@ click(575,37);drain()
 local counts=J.counts
 assert(counts.completed==1 and counts.started==1)
 click(206,161);click(151,435);tab(2,2)
+if app.skillChance then
+    for i=1,5 do click(555,485);tab(2,2) end
+    J.write("craft","Craft | simulation | unchanged")
+end
 for i=1,100 do emit("BAG_UPDATE_DELAYED");emit("UNIT_SPELLCAST_SUCCEEDED","player","cast",999999) end
 assert(#queue==1);drain();tab(2,2)
 bags[999999]=1;emit("BAG_UPDATE_DELAYED");drain()
@@ -255,7 +261,7 @@ print("PASS session",counts.started,counts.completed,counts.cancelled,counts.eve
 if output then
     local f=assert(io.open(output,"wb"))
     f:write('CraftDejaForeverAHPhaseFiveTests = {\n"CDJ5|START legacy",\n"CDJ5|ENDE old",\n')
-    for _,k in ipairs({"header","plans","trainer","vendor","errors","actions","history"})do
+    for _,k in ipairs({"header","plans","trainer","vendor","errors","actions","history","craft"})do
         for _,block in ipairs(s[k] or {}) do
             for _,line in ipairs(block) do f:write(string.format("%q,\n",line)) end
         end

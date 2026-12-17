@@ -149,12 +149,55 @@ local function compare(m,add)
     end
 end
 V.comparison=compare
+local choices={"min","mean",80,90,95}
+local choice=1
+local function planName()
+    if choice==1 then return L("Minimum","Minimum") end
+    if choice==2 then return L("Mittelwert","Mean") end
+    return choices[choice].."%"
+end
+local function outlook(m,add)
+    local r=m.forecast
+    if not r then return end
+    local h=r.first or r.sample
+    add(1,L("Szenario: +1 je Aktion. Keine Mengenzusage. ","Scenario: +1 per craft. Quantities uncertain. ")..
+        (m.best.target-m.start)..L(" Punkte"," points"))
+    if h and h.n then
+        add(1,("%d/%d · %.1f%% · Wilson 95%% [%.1f–%.1f%%]"):format(h.k,h.n,h.p*100,h.lo*100,h.hi*100))
+        add(1,L("Am Startskill beobachtet. Stichprobe oder Bonusnachweis reicht nicht.","At starting skill. Sample or modifier evidence insufficient."))
+    end
+    if r.status~="model" then
+        local why=r.status=="blocked" and L("Kein Fortschritt im Modell.","No progress in model.") or
+            r.status=="dependencies" and L("Abhängige Schritte offen.","Dependent steps unresolved.") or
+            L("Skillchance noch unbekannt ab ","Skill chance still unknown from ")..(r.at or m.start)
+        add(1,why..L(" · Reserve offen"," · reserve unknown"))
+        return
+    end
+    local k=choices[choice]
+    local count=r.q[k] or k=="min" and r.minimum or k=="mean" and r.mean
+    add(1,("Min %d · Ø %.2f · %s %s · %s"):format(r.minimum,r.mean,planName(),count and ("%.2f"):format(count) or "?",r.first.source))
+    if r.expectedCash then add(2,L("Ø Zahlung (Näherung) ","Mean payment (approx.) ")..money(r.expectedCash)) end
+    if r.value then add(1,L("Erwarteter Verbrauch inkl. Lernen ","Expected value incl. training ")..money(r.value)) end
+    if r.bestKey and r.bestKey~=m.best.routeKey then add(1,L("Alternative mit geringerem Erwartungswert ","Lower expected alternative ")..money(r.bestValue)) end
+    local p=r.purchases[k]
+    if not p then add(1,L("Reserve außerhalb Rechengrenze.","Reserve outside computation limit."));return end
+    add(1,L("Zusatzversuche ggü. Minimum ","Extra attempts over minimum ")..("%.2f"):format(count-r.minimum)..
+        (r.conservative and choice>=3 and L(" · konservativer Materialpuffer"," · conservative materials") or ""))
+    add(2,planName()..L(" · separater Plan, Zahlung "," · separate plan, payment ")..money(p.cash)..
+        L(" · fehlt "," · short ")..money(p.short)..(p.estimate and L(" (geschätzt)"," (estimate)") or ""))
+    for _,id in ipairs(P.ids(r.items)) do
+        local x=p.lines[id]
+        add(2,name(id)..(" · Ø %.2f"):format(r.items[id])..L(" · Bedarf "," · required ")..(x and x.need or 0)..
+            L(" · Kauf "," · buy ")..(x and (x.units or "?") or 0)..L(" · Rest "," · spare ")..(x and (x.left or "?") or 0))
+    end
+end
 local function describe(m)
     local list={{},{},{},{}}
     local function add(i,s) local rows=list[i];rows[#rows+1]=s end
     local b=m.best
     local options=P.ids(m.recipes)
     compare(m,add)
+    outlook(m,add)
     for _,r in ipairs(m.rankEvents) do if r.confirmed then add(1,r.at..L(" · Ausbildung bis "," · Training to ")..r.to.." · "..money(r.cost).." · "..r.location) end end
     if b then
         if m.limited then add(1,m.complete and L("Ziel erreichbar. Beste gefundene Route. Alternativen nur teilweise geprüft.","Goal reached in model. Best route found. Alternatives partly checked.") or L("Suche begrenzt. Weiterer Weg offen.","Limited search. Further progress unresolved.")) end
@@ -376,6 +419,25 @@ local function record(m,t)
     end
     line(m.skill,m.start,m.cap,m.goal,m.mode,m.reason or "scenario",m.scope,m.at,m.money,m.compared,m.expansions,m.limited,m.trimmed,m.cycle)
     line("trigger",m.trigger,tab,page)
+    for _,r in ipairs(m.page.rows) do
+        if r.conflict then
+            line("color_conflict",r.id,r.name,m.skill,m.start,m.cap,m.page.modifier,r.currentColor,r.catalogColor,
+                r.difficulty,r.canSkillUp,r.points,r.required,r.yellow,r.green,r.gray,r.learned,r.proof,r.blocked,r.restriction)
+        end
+    end
+    local f=m.forecast
+    if f then
+        local h=f.first or f.sample or {}
+        line("forecast",f.status,f.at,h.source,h.n,h.k,h.p,h.lo,h.hi,f.minimum,f.mean,f.ms,"ms",f.cut,f.value,f.bestValue,f.expectedCash,f.cashTail)
+        for id,v in pairs(f.spare or {}) do line("expected_spare",id,v) end
+        for _,k in ipairs(choices) do
+            local v=f.purchases and f.purchases[k]
+            if v then
+                line("reserve",k,f.q[k],v.once,v.cash,v.short,f.conservative)
+                for id,l in pairs(v.lines) do line("reserve_item",k,id,f.items[id],l.need,l.buy,l.units,l.left) end
+            end
+        end
+    end
     if m.stages then
         local r=m.reference
         line("reference",r~=nil,r and r.target,r and r.capital,r and not r.unknown and r.ticks,r and r.target==m.target,
@@ -518,8 +580,16 @@ local function build()
         local id,n=tonumber(item:GetText()),tonumber(qty:GetText())
         if id and id>0 and n and n~=(held[id] or 0) then local again=job or report or checkQueued;reset();held[id]=n;if again then schedule("reserved") end;f.message=name(id).." x "..n..L(" reserviert. Neu berechnen."," reserved. Recalculate.");redraw() end
     end)
-    text(f,20,475,752,62,L("Test · Lernwege nur mit Beleg. Ein Punkt je erfolgreichem Schritt, keine Erfolgsquote. Gelb und Grün können mehr Versuche kosten. Nach jedem Versuch neu rechnen. AH-Zuordnung und Frische offen. Nur belegte Rangkosten.",
-        "Test · Verified access required. One point per successful step, no probability assumed. Yellow and green may take extra attempts. Recalculate after each try. AH attribution and freshness unverified. Verified rank costs only."))
+    text(f,20,475,520,62,L("Test: +1 je Aktion ist ein Szenario. Reserve nur mit Beleg. Nach Versuchen neu rechnen. AH-Zuordnung und Frische offen.",
+        "Test: +1 per craft is a scenario. Reserves need evidence. Replan after attempts. AH attribution and freshness unverified."))
+    local function caption() return L("Modell: ","Model: ")..planName() end
+    f.reserve=button(f,555,485,210,caption(),function()
+        choice=choice%#choices+1
+        f.reserve:SetText(caption())
+        if report and not dirty and not job then report.display=describe(report) end
+        audit("actions","reserve "..choices[choice])
+        redraw()
+    end)
     button(f,18,555,195,L("Zur Übersicht","Overview"),function()f:Hide();app.home()end)
     button(f,224,555,247,L("Offenen Beruf erfassen","Capture open profession"),function()app.captureLearning("manual");V.show()end)
     f.scan=button(f,482,555,285,"",function()
@@ -534,6 +604,20 @@ local function build()
         P.pending=report
         f:Hide();command("skillscan");P.pending=nil;app.home()
     end)
+end
+function V.trialRecorded(t)
+    if not report or dirty or job or not f or not f:IsShown() then return end
+    local m=report
+    if m.skill~=t.prof or m.start~=t.before or t.after~=t.before or not m.forecast then return end
+    local s=m.best.segments[1]
+    if s.recipe~=t.recipe then return end
+    local h=app.skillAttempts.lookup(m,m.rows[t.recipe],m.start,t.color)
+    if h and not h.dist then
+        m.forecast.first=h
+        m.forecast.status="insufficient"
+        m.display=describe(m)
+        redraw()
+    end
 end
 function V.bind(w,cmd,busy,logger) V.log=logger;view,command,used,log=w,cmd,busy,logger end
 function V.setDefault(key)

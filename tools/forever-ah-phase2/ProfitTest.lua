@@ -81,6 +81,7 @@ local function profession(api)
     return base.professionID,base.sourceCounter,base
 end
 
+app.skillProfession=profession
 function app.captureLearning(origin,valid)
     local api=C_TradeSkillUI or {}
     local player=read(UnitGUID,"player")

@@ -46,7 +46,7 @@ end
 function S.observe(page,id,info)
     if type(info)~="table" or info.recipeID~=id or type(info.learned)~="boolean" then return end
     page.observed=page.observed or {}
-    page.observed[id]={negative=info.learned==false,name=info.name,color=bands[info.relativeDifficulty],canSkillUp=info.canSkillUp,
+    page.observed[id]={negative=info.learned==false,name=info.name,color=bands[info.relativeDifficulty],canSkillUp=info.canSkillUp,difficulty=info.relativeDifficulty,
         points=info.numSkillUps,disabled=info.disabled,reason=info.disabledReason,
         limited=info.canCreateMultiple==false,
         unsupported=info.isDummyRecipe or info.isGatheringRecipe or info.isRecraft or info.isSalvageRecipe,
@@ -78,6 +78,7 @@ local function schematic(o,id,s)
     end
 end
 
+S.bands,S.schematic=bands,schematic
 -- Limit native lookups even on a profession with hundreds of learned recipes.
 -- Product references only guide selection. Only a client schematic yields usable output.
 function S.enrich(page,api)
@@ -144,6 +145,8 @@ local function rowFor(sheet,id,r)
         specialization=weaponsmith[id] and 9787 or nil,source=(source and source.categories) or r.sources}
     if weaponsmith[id] or id==10630 or id==10632 then row.source={"trainer"} end
     if camping[id] then row.required,row.yellow,row.green,row.gray=20,20,20,20;row.rangeSource="correction" end
+    row.difficulty,row.canSkillUp=o.difficulty,o.canSkillUp
+    row.catalogColor=band(row.yellow,row.green,row.gray,sheet.level)
     if o.color and band(row.yellow,row.green,row.gray,sheet.level)~=o.color then
         local raw=r.raw
         if row.rangeSource=="reference" and raw and band(raw[1],raw[2],raw[3],sheet.level)==o.color then

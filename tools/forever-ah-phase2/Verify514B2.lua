@@ -47,6 +47,25 @@ local function run(kind)
         assert(b.target==85 and b.cash==(kind=="vendor" and 40 or 34) and b.learning==0)
     end
 end
+if arg[2]=="replay" then
+    npc=3348
+    CraftDejaForeverAHPhaseFiveTests={skillVisits={vendor={rows=A.scan("vendor").rows}}}
+    for _,kind in ipairs({"closed","trainer","closed","vendor","closed"}) do
+        npc=kind=="vendor" and 3348 or 3347
+        A.visit=kind~="closed" and A.scan(kind) or nil
+        local m,t=solve()
+        local b=m.best
+        assert(m.complete and b.target==85 and #b.segments==1 and b.segments[1].recipe==7183 and b.learning==0)
+        if app.skillChance then assert(m.forecast.status=="unknown" and not m.forecast.mean) end
+        if kind=="vendor" then
+            local q=b.lines[3371].quote
+            assert(b.capital==40 and q.vendorPacks==2 and q.vendorRemainder==4)
+        else assert(b.unpriced and not b.capital and b.missingUnits==6) end
+        if kind=="trainer" then assert(m.expansions==610 and m.compared==24 and m.first==10) end
+        print("PASS B2 observed-input model",kind,m.expansions,b.target,b.capital)
+    end
+    return
+end
 if arg[2]=="bench" or arg[2]=="legacy" then
     for i=1,15 do run("trainer") end
     return

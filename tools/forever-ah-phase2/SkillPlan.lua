@@ -207,6 +207,11 @@ local function solve(page,goal,mode,src,timer,closing)
             end
         end
         if certain and credit>0 then b.sale=credit end
+        if app.skillChance and app.skillAttempts then
+            local begin=timer()
+            m.forecast=app.skillChance.evaluate(m,app.skillAttempts.lookup,closing)
+            m.forecast.ms=(timer()-begin)*1000
+        end
     end
     return m
 end

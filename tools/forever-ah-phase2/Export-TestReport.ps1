@@ -61,10 +61,10 @@ function Format-Session($s){
     "=== Sitzung $($s.id) | Abschluss=$($s.complete) ==="
     if(!$s.complete){'UNVOLLSTAENDIG - kein eindeutiger Start/Abschluss'}
     'Skill offer: Slot | Spell | Vorlage/Material | Status | Preis/Gebuehr | Gebinde | Bestand | Rest | Beruf | Rang | Skill | Berufstext | Name | Bindung | Zusatzkosten | Linktyp | Produkt | Bedingung | API-Form | Zuordnung | Materialberufe | kaufbar'
-    foreach($area in 'header','summary','errors','scan','trainer','vendor','history','actions','plans'){
+    foreach($area in 'header','summary','errors','scan','trainer','vendor','history','actions','craft','plans'){
         $rows=@($s.rows|Where-Object {$_.area -ceq $area}|Sort-Object seq,pos)
         if(!$rows.Count){continue}
-        $label=@{header='Uebersicht';summary='Statistik und Auslassungen';errors='Fehler und Abbrueche';scan='AH und Rueckbau';trainer='Lehrer';vendor='Haendler und Material';history='Fruehere skillVisits';actions='Ausloeser und Bedienung';plans='Ergebnisse und Performance'}
+        $label=@{header='Uebersicht';summary='Statistik und Auslassungen';errors='Fehler und Abbrueche';scan='AH und Rueckbau';trainer='Lehrer';vendor='Haendler und Material';history='Fruehere skillVisits';actions='Ausloeser und Bedienung';craft='Passive Herstellung und Nachweis';plans='Ergebnisse und Performance'}
         "--- $($label[$area]) ---"
         foreach($row in $rows){"$($row.seq) [$($row.area)] $($row.body)"}
     }

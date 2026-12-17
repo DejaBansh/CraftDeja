@@ -5,6 +5,8 @@ local app={}
 GetLocale=function()return "deDE" end
 local function load(k) assert(loadfile(dir.."/"..k..".lua"))("Model",app) end
 for _,k in ipairs({"Economy","ProfitTest","SkillSearch","SkillData","SkillPaths","SkillPlan","Guide","SkillView"}) do load(k) end
+local chance=io.open(dir.."/SkillChance.lua")
+if chance then chance:close();load("SkillChance");load("SkillAttempts") end
 local function row(id,item,known,cost)
     return {id=id,name="Model "..id,required=1,yellow=450,green=450,gray=450,learned=known,ingredients={[item]=1},
         blocked=not known and "unlearned" or nil,listed=true,scroll=900+id,price=cost}

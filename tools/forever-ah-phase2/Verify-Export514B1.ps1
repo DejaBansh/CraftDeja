@@ -16,6 +16,7 @@ $txt=[IO.File]::ReadAllText($path)
 foreach($s in '5000-1 | Abschluss=True','trainer | 3347','vendor | 3348','event.BAG_UPDATE_DELAYED=10102','nativeSends=0','[summary] END','[errors]','omitted.plans','started=116','completed=113','cancelled=3','[plans] Skill | trigger'){
     if(!$txt.Contains($s)){throw "Missing $s"}
 }
+if($raw.Contains('Craft | simulation') -and (!$txt.Contains('[craft] Craft | simulation') -or !$txt.Contains('Skill | forecast'))){throw 'Missing C session fields'}
 if($txt.Contains('legacy') -or $txt.Contains('START | incomplete') -or $txt.Contains('START | old') -or
    [regex]::Matches($txt,'\[plans\] Skill \| blocks').Count -ne 16){throw 'Mixed sessions / duplicate rows'}
 if((& $reader -SavedVariables $test -OutputDirectory $out) -cne $path){throw 'Repeated export'}
