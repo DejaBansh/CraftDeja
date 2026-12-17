@@ -1,5 +1,13 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
+
+Der Berater projiziert den abgeschlossenen, aktuell gültigen Skillweg einmal pro Auftrag. Übersicht und Reiter verwenden dieselbe Generation. Nur der eigene Beruf mit expliziter Rezeptbestätigung erlaubt eine unmittelbare Herstellangabe. Andernfalls wird zwischen Materialdeckung und offener Prüfung unterschieden. Das +1-Modell bleibt von Reserven hypothetischer Chancen getrennt.
+
+Die Gewinnstrategie schützt bei Konkurrenz um Platz drei den günstigsten belegten finanzierbaren Brutto-Präfix an diesem Platz. Keine zweite Suche. Die Breite bleibt sechs, das gemeinsame Budget 1.600 Expansionen. Der reine NPC-Vergleich berücksichtigt nur eingesetzte eigene Ware und passende Reste. Er ist keine Marktpreisfreigabe. Echte Zahlungseingänge erfordern weiterhin einen eigenen Beleg.
+
+[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14E.1 · Händlerankauf und Planverlauf
 
 Für 71427 gelten Leerstring und die konkret beobachtete Kennung `INVTYPE_NON_EQUIP_IGNORE` für zulässige ungebundene Standardstapel. Bei ungeklärten Varianten, Kontext oder Preis erfolgt keine Gutschrift. Bestandswert, Erlös der neu geplanten Menge, Gebindezahlung, wirtschaftlicher Verbrauch und verbuchter Zufluss bleiben getrennt. Nur belegte Mindestwerte lassen die genaue Gewinnrechnung offen. Der Detailring bleibt bei 16 Blöcken, eine eigene Spur hält bis zu 48 zusammengefasste Kurzstände. Keine zusätzliche AH-Sendung.

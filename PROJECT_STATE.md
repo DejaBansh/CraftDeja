@@ -1,5 +1,13 @@
 # CraftDeja — aktueller Projektstand
 
+## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
+
+E.1 live mit 9/9 Berechnungen, 567 Expansionen, 0 Auslassungen und 0 nativen Sendungen. F offline mit derselben Reihenfolge, fünf Strategien, Übersicht und fünf Reitern. Die Anzeige trennt sofort gedeckte Versuche, Mindestfehlmenge, Gebinde, Vorabkapital und Händlervergleich. Ein realer Skillpunkt ist nicht garantiert. Markterlös und Gebühren bleiben unbestätigt.
+
+Build `e2be2fc0a90fecc8a5310d8f68060db72c57b67f`. Zwei identische lokale ZIPs, 29 Dateien, 41 Build-Eingaben. Kein Push oder Austausch der installierten E.1. Die 3.x-Spielerversion bleibt getrennt.
+
+[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14E.1 · Händlerankauf und Planverlauf
 
 E wurde passiv beobachtet. 21 Rechnungen und korrekter Gebindeeinkauf, aber kein aktiver Ankauf trotz bestätigter 5 Kupfer für 5997. E.1 behebt die Slotprüfung im isolierten Paket und ergänzt die getrennte Anzeige für geplante Stücke, Taschen und Geldfluss. Der vollständige Materialwert bleibt bei fehlender Wiederbeschaffung offen. Offline bestätigt, Live-Abnahme steht aus. Keine produktive Preisfreigabe.

@@ -1,5 +1,11 @@
 # CraftDeja — nächste Schritte
 
+## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
+
+Der gemeinsame persönliche Plan ist offline geprüft. Der nächste Nachweis ist eine gebündelte passive Live-Abnahme nach gesonderter Freigabe. Bei der Auswertung haben widerspruchsfreie erste Handlung, Aktualisierung ohne alte Empfehlungen, echte Schrift und belastbare Blockzeiten Vorrang. Die acht verbleibenden Suchlücken, kalte Itemdaten und fehlenden Verkaufsbelege bleiben getrennte Aufgaben. Keine zusätzliche Strategie, kein automatisierter Handel und keine Änderung am produktiven Guide.
+
+[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14E.1 · Händlerankauf und Planverlauf
 
 E.1 ist der lokale Korrekturstand für Händlerankauf und Sitzungsnachweis. Als Nächstes nach Freigabe den Händlerwechsel, den aktiven Stückwert und die getrennten Mengen gemeinsam im Spiel bestätigen. Sucharchitektur, Produktivintegration und weitere Entwicklung bleiben außerhalb dieses Auftrags.

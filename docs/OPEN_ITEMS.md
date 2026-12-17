@@ -1,5 +1,16 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
+
+- E-01 und E1-01 · Geschlossen für die passive E.1-Reihenfolge mit warmen Daten, den vier beobachteten NPC-Werten, Zahlung, Besuchsende und Journal. Das späte reale Nachladen bleibt F-01 zugeordnet.
+- E-03 · Modell 3193 bei unveränderter Eingabe geschlossen. 110,5 K geringerer Nettoaufwand und 30 K weniger Kapital. Allgemeine Grenzen weiter unter F-03.
+- F-01 · F noch nicht installiert. Nach Freigabe einmal passiv Übersicht und Reiter bei 78/150, Ziel 85, Händlerwechsel und Clientbestätigung prüfen. Schrift, Skalierung und gegebenenfalls spätes Nachladen im Spiel beobachten.
+- F-02 · Frühere 30-ms-Offlinespitze nicht reproduziert. Nachmessung bis 18 ms. Ursache, echte Frameverteilung und große Live-Wege offen.
+- F-03 · Je vier finanzierbare Gegenbeispiele pro Hauptreihe. Differenz 5 bis 131 K. Die Suche mit sechs Plätzen und begrenzter stochastischer Fortsetzung kann bessere Wege verpassen.
+- E-02 und E-04 · Gebührenbasis, Kaution, Absatz und tatsächliche Zahlungseingänge weiterhin gesondert belegen. Keine produktive Verwertung.
+
+[Prüfergebnisse](PHASE514F_RESULTS.md) · [Berechnung und Quellen](PHASE514F_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14E.1 · Händlerankauf und Planverlauf
 
 - E-01 · Teilweise live bestätigt. E rechnete 21-mal ohne AH-Versand, nahm aber den Händlerwert für 5997 nicht an. In E.1 im Modell behoben.

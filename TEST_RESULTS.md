@@ -1,5 +1,13 @@
 # CraftDeja — Testnachweise
 
+## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
+
+Build `e2be2fc0a90fecc8a5310d8f68060db72c57b67f`, Basis `c21427221c96a7afb30064e23f4bc9a135e2762b`. ZIP `C729ACA5D8B53129FC3F956C2BD6B39EB24D418347D2524E68EFC5ABF4979B03`. [41 Git-Blobs und 29 Paketprüfsummen](docs/evidence/forever-phase5-14f.json). Manifest SHA256 `407F86A3D0B04EDDB3D591DD43BE44E4733F3E1E8E724F7D22DA74692F4E4AE1`.
+
+F offline mit Referenz A und B1–B17, 38 nativen Standardfällen und getrennten Fachgruppen. Je 2.696/2.700 Referenzminima in zwei Reihen mit je 500 weiteren offenen Modellen. 600 neue kleine Modelle und 48 Varianten am Minimum. 420/420 vollständige, suchbegrenzte Modellwege je Stand. P95 2 ms, F-Spitze im Hauptlauf 8 ms und bei Nachmessung 18 ms. Windows-Spielerstand separat 805/805 vor isolierten Änderungen. Die Abnahmematrix benennt Prüfumfang, offene Live-Punkte und überlappende Gruppen.
+
+[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14E.1 · Händlerankauf und Planverlauf
 
 Basis `b295aac68d8e89eb78d6412563f117694a8209c1`, Build `92aaafa872fe4db3e77eb6c7f228ccd9437e6fc6`. ZIP `4E9793C494B5F6F696A7A4120A96C405E6786C62C0F57342C66BFEC1A3AB94D0`. [Dateiprüfsummen und Git-Eingaben](docs/evidence/forever-phase5-14e1.json), Manifest-SHA256 `F871230841E995FD3ABACA0312B08587760FE925D115FB448830E91692F9429A`. Zweifacher bytegleicher Nachbau. Neue Händlerfälle A–W und bestehende E-Fälle, zweimal 3.200 Modelle mit identischen Ergebnisdateien, 600 Verkaufsabläufe, D 2.000, C.1 1.000, 38 Standardfälle und Watch, Queue 545, Adapter 165, Windows-Spieler 805/805. Getrennte Gruppen mit Überschneidungen. PowerShell 5.1 und DE/EN geprüft. E.1 nicht live ausgeführt.

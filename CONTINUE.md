@@ -1,5 +1,13 @@
 # CraftDeja — hier beginnen
 
+## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
+
+Lokaler Prüfstand `1.0.0-phase5.14F` auf `codex/craftdeja-4x-phase514-start`. Build `e2be2fc0a90fecc8a5310d8f68060db72c57b67f` ab `c21427221c96a7afb30064e23f4bc9a135e2762b`. Die technische Laufzeit und die nachfolgende reine Dokumentationsübergabe sind getrennt. Paket und Nachweise liegen lokal unter `reports/tests/forever-phase5-14f/final/`. ZIP SHA256 `C729ACA5D8B53129FC3F956C2BD6B39EB24D418347D2524E68EFC5ABF4979B03`.
+
+E.1 ist installiert und für den beobachteten passiven Ablauf bestätigt. F erklärt einen gemeinsamen Plan, lässt die erste gedeckte Herstellung sichtbar und korrigiert die Verdrängung in Modell 3193. Die Suche bleibt begrenzt. Nächster Schritt erst nach ausdrücklicher Freigabe für Push und isolierte Installation. Dann einmal passiv 78→85 mit Händleröffnung prüfen. Kein Scan, Kauf, Lernen oder Herstellen.
+
+[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+
 ## 17.12.2026 · Phase 5.14E.1 · Händlerankauf und Planverlauf
 
 Lokaler Testbuild `1.0.0-phase5.14E.1` aus `92aaafa872fe4db3e77eb6c7f228ccd9437e6fc6`. Nur der technische Worktree, kein Push oder Installation. Die passive Prüfung von E zeigte eine falsche Slotprüfung. E bleibt installiert. Nach gesonderter Freigabe den Kandidaten aus `reports/tests/forever-phase5-14e1/final/` verwenden. Ein gemeinsamer lesender Besuch bei Kor'geld genügt. Alchimie 78/150, Ziel 85, keine Herstellung, kein Handel oder Scan.
