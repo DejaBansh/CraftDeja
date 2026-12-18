@@ -1,5 +1,9 @@
 # CraftDeja — hier beginnen
 
+## 18.12.2026 · Phase 5.14H.1 · Forever 71542
+
+[Lokale Übergabe](docs/PHASE514H1_HANDOVER.md) und [Prüfbericht](docs/PHASE514H1_RESULTS.md). G ist installiert, H bleibt Vergleichsbasis. Für Forever 71542 liegt ein passiver Kandidat vor. Nächste Entscheidung ist die separate GitHub-Sicherung. Keine Installation oder Fortsetzung des alten H-Auftrags. Die nachfolgenden Einträge dokumentieren frühere Stände.
+
 ## 18.12.2026 · Phase 5.14H · Projektbilanz und Materialreserve
 
 Aktuellste lokale Übergabe im technischen 4.x-Worktree. G ist installiert, H liegt ausschließlich unter `reports/tests/forever-phase5-14h/final/`. Build 1c52c0a18d99692d4cdb0f9c5afd32ace414b64b. ZIP und PACKAGE.json sind aus zwei leeren Zielordnern bytegleich. Die genaue Commitkette steht in HANDOVER.txt. Frühere Abschnitte sind historische Übergaben.

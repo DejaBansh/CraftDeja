@@ -1,5 +1,9 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 18.12.2026 · Phase 5.14H.1 · Forever 71542
+
+Die [Funktionsprüfung in Market.lua](docs/PHASE514H1_METHOD.md) ist getrennt von der Herkunft der Datensätze. 71542 erhält nur passive Pfade, keine AH-Sendeberechtigung. Keine Übernahme früherer Angebote, Detailpreise ohne Buildbeleg oder alter Versuche als aktuelle 71542-Belege. Historische Daten bleiben gespeichert.
+
 ## 18.12.2026 · Phase 5.14H · Projektbilanz und Materialreserve
 
 Projekt je Charakter, Fraktion, Markt, Build, Beruf und Ziel. Schema 1 mit 24 Projekten und je 16 letzten Bewegungen. Keine rückwirkenden Ausgaben. Übereinstimmende Geld- und Warenbewegungen dürfen einen plausiblen Einkauf zeigen. Ohne eindeutige Quittung bleibt die Buchung offen. Der Restplan verwendet den neuen freien Taschenstand. Simulation, Verkaufsbuch und beobachtete Herstellung bleiben getrennt. Nur vollständige Serien mit belegtem Verbrauch zählen, Einzelpunkte nur bei Einzelbeleg.

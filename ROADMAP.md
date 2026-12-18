@@ -1,5 +1,9 @@
 # CraftDeja — nächste Schritte
 
+## 18.12.2026 · Phase 5.14H.1 · Forever 71542
+
+Vor einer neuen Installationsentscheidung den passiven [71542-Kandidaten](docs/PHASE514H1_HANDOVER.md) separat sichern und die Clientidentität nach Freigabe prüfen. Passive Abnahme und aktive Einzelprüfung bleiben getrennte Entscheidungen. Kein Übergang zu 5.15 oder zu produktiven Preisen.
+
 ## 18.12.2026 · Phase 5.14H · Projektbilanz und Materialreserve
 
 H.1–H.6 lokal umgesetzt. Nächste Entscheidung über gesonderte Sicherung und passive Erprobung. Die tatsächliche Händlerzahlung braucht einen eindeutigen Abschlussbeleg, die drei Farbkonflikte benötigen geeignete Forever-Nachweise. Die 5.15-[Funktionskarte](docs/PHASE515_FUNCTIONS.md) ist eine Vorbereitung für den Design-Chat. Gestaltung, weitere Serien, Handel und produktive Preisfreigabe bleiben getrennt.

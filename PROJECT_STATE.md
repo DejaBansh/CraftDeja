@@ -1,5 +1,9 @@
 # CraftDeja — aktueller Projektstand
 
+## 18.12.2026 · Phase 5.14H.1 · Forever 71542
+
+1.0.0-phase5.14H.1 ist lokal offline geprüft. Der installierte Client ist 1.60.1.71542, das isolierte Addon weiterhin G. H.1 verlangt zusätzlich Interface 16001 und Camelot 18/18. Aktive AH-Befehle sind auf dem Ziel gesperrt. [Paket und Grenzen](docs/PHASE514H1_HANDOVER.md).
+
 ## 18.12.2026 · Phase 5.14H · Projektbilanz und Materialreserve
 
 Zwei G-Sitzungen als Text bestätigt. Im aktiven Durchgang A → B → D entstand ein Elixier ohne Punkt. H trennt Geldänderung, plausible Beschaffung, reale Beobachtungen und neuen Restbedarf. In D ist die Blumenreserve null. P95-Beispiele gelten ausschließlich für die Simulation. Titelzug, neue Vergleichsseiten und Lehrerzeiten sind offline geprüft. Installiert bleibt G. Keine produktive Auswertung und keine H-Livemessung.

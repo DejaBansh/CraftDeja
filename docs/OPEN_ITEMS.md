@@ -1,5 +1,9 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 18.12.2026 · Phase 5.14H.1 · Forever 71542
+
+H1-BUILD-01 · Die lokalen H-Listen sperrten 71542. Für den passiven Umfang offline korrigiert. H1-LIVE-01 · Reale Rückgaben 16001 und Camelot 18/18, Cache, Händler, Lehrer und Darstellung noch zu bestätigen. H1-CAST-01 · Tatsächliche Ereignisfolge bei Herstellung offen. H1-AH-01 · Auf 71542 kein Transport und keine Freigabe der Verkaufszuordnung. Drei Farbkonflikte, acht Modellabweichungen und frühere Lastspitzen bleiben offen. [Entscheidungsfolge](PHASE514H1_HANDOVER.md).
+
 ## 18.12.2026 · Phase 5.14H · Projektbilanz und Materialreserve
 
 - H-01 · Zuordnung von NPC-Zahlungen ohne eindeutige Quittung nur plausibel. Nicht trennbare Bewegungen und unvollständige Signale bleiben eine Grenze. Kein erneuter Kauf zum Nachweis erlaubt.
