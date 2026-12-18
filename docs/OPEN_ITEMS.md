@@ -1,6 +1,15 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
-## 18.12.2026 · Phase 5.14H.1 · Forever 71542
+## 18.12.2026 · Phase 5.14H.1 · Live-Abnahme auf 71542
+
+[Live-Nachweis und Restumfang](PHASE514H1_LIVE.md)
+
+- **H1-LIVE-01** im belegten Umfang bestanden. Passive Planung, Simulation, Händler, Lehrer, Neustart und gemeldete Fensterbedienung bestätigt. Weitere Cachefälle, Strategien und Sprachen bleiben ungeprüft.
+- **H1-CAST-01** für vier manuelle Einzelherstellungen mit und ohne Punkt bestanden. Serienverarbeitung offen. Freigabe ausgeschöpft.
+- **H1-AH-01** offen. Aktiver Transport auf 71542 gesperrt. Eindeutige Zahlungs- und Verkaufsbelege fehlen.
+- Weiter offen bleiben die alte Stichprobe 0/2 auf 71427 im echten Datenbestand, drei Farbkonflikte, acht wirtschaftliche Modellabweichungen und frühere Lastspitzen bis 30 ms. Bedienhinweise betreffen die Unteransicht „Quellen und Konflikte“ und die Auffindbarkeit der Simulation unter „Vergleich“.
+
+## Historischer Offline-Stand · 18.12.2026 · Phase 5.14H.1 · Forever 71542
 
 H1-BUILD-01 · Die lokalen H-Listen sperrten 71542. Für den passiven Umfang offline korrigiert. H1-LIVE-01 · Reale Rückgaben 16001 und Camelot 18/18, Cache, Händler, Lehrer und Darstellung noch zu bestätigen. H1-CAST-01 · Tatsächliche Ereignisfolge bei Herstellung offen. H1-AH-01 · Auf 71542 kein Transport und keine Freigabe der Verkaufszuordnung. Drei Farbkonflikte, acht Modellabweichungen und frühere Lastspitzen bleiben offen. [Entscheidungsfolge](PHASE514H1_HANDOVER.md).
 

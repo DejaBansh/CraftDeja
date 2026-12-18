@@ -1,6 +1,10 @@
 # CraftDeja — geltende technische Entscheidungen
 
-## 18.12.2026 · Phase 5.14H.1 · Forever 71542
+## 18.12.2026 · Phase 5.14H.1 · Live-Abnahme auf 71542
+
+Die spätere separate Freigabe galt für vier manuelle Einzelversuche und ist verbraucht. [Beobachtungen und Grenzen](docs/PHASE514H1_LIVE.md) bleiben buildbezogen. Der Punkt zählt zum Startskill 78. Aus 1/4 folgt keine Skillchance. Die passive Prüfung mit null AH-Sendungen begründet keine Transportfreigabe.
+
+## Historischer Offline-Stand · 18.12.2026 · Phase 5.14H.1 · Forever 71542
 
 Die [Funktionsprüfung in Market.lua](docs/PHASE514H1_METHOD.md) ist getrennt von der Herkunft der Datensätze. 71542 erhält nur passive Pfade, keine AH-Sendeberechtigung. Keine Übernahme früherer Angebote, Detailpreise ohne Buildbeleg oder alter Versuche als aktuelle 71542-Belege. Historische Daten bleiben gespeichert.
 

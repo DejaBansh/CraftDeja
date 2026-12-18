@@ -1,6 +1,10 @@
 # CraftDeja — aktueller Projektstand
 
-## 18.12.2026 · Phase 5.14H.1 · Forever 71542
+## 18.12.2026 · Phase 5.14H.1 · Live-Abnahme auf 71542
+
+Das isolierte Testaddon 1.0.0-phase5.14H.1 wurde direkt von G auf Forever 1.60.1.71542 übernommen. [Vier abgeschlossene Sitzungen](docs/PHASE514H1_LIVE.md) belegen den geprüften Teilumfang. Letzte Referenz bei Alchimie 79/150 und Ziel 85 sind 13 Silberblatt, 3 Friedensblumen, 6 Leere Phiolen, 21 Elixiere und 99.660 Kupfer. Im Ein-Punkt-Modell sind drei von sechs Restaktionen sofort möglich. Aktiver AH-Transport bleibt gesperrt.
+
+## Historischer Offline-Stand · 18.12.2026 · Phase 5.14H.1 · Forever 71542
 
 1.0.0-phase5.14H.1 ist lokal offline geprüft. Der installierte Client ist 1.60.1.71542, das isolierte Addon weiterhin G. H.1 verlangt zusätzlich Interface 16001 und Camelot 18/18. Aktive AH-Befehle sind auf dem Ziel gesperrt. [Paket und Grenzen](docs/PHASE514H1_HANDOVER.md).
 

@@ -1,6 +1,10 @@
 # CraftDeja — hier beginnen
 
-## 18.12.2026 · Phase 5.14H.1 · Forever 71542
+## 18.12.2026 · Phase 5.14H.1 · Live-Abnahme auf 71542
+
+Die [Live-Abnahme](docs/PHASE514H1_LIVE.md) bestätigt den geprüften passiven Ablauf und vier später separat freigegebene Einzelherstellungen. Installiert ist H.1. Letzte Referenz nach dem Skillpunkt ist Alchimie 79/150 mit Ziel 85. Die Versuchsfreigabe ist ausgeschöpft. Bis zur Entscheidung der Projektleitung keine Spieltests oder Folgeentwicklung.
+
+## Historischer Offline-Stand · 18.12.2026 · Phase 5.14H.1 · Forever 71542
 
 [Lokale Übergabe](docs/PHASE514H1_HANDOVER.md) und [Prüfbericht](docs/PHASE514H1_RESULTS.md). G ist installiert, H bleibt Vergleichsbasis. Für Forever 71542 liegt ein passiver Kandidat vor. Nächste Entscheidung ist die separate GitHub-Sicherung. Keine Installation oder Fortsetzung des alten H-Auftrags. Die nachfolgenden Einträge dokumentieren frühere Stände.
 

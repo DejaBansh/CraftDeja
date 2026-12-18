@@ -1,6 +1,10 @@
 # CraftDeja — nächste Schritte
 
-## 18.12.2026 · Phase 5.14H.1 · Forever 71542
+## 18.12.2026 · Phase 5.14H.1 · Live-Abnahme auf 71542
+
+Nach der [Teilabnahme auf 71542](docs/PHASE514H1_LIVE.md) entscheidet die Projektleitung, ob die aktive AH-Unterstützung separat geprüft werden soll. H1-AH-01 bleibt offen. Keine neue Phasennummer, kein Übergang zu den Marktcharts aus 5.15 und keine Freigabe für weitere Versuche, Entwicklung oder produktive Preise.
+
+## Historischer Offline-Stand · 18.12.2026 · Phase 5.14H.1 · Forever 71542
 
 Vor einer neuen Installationsentscheidung den passiven [71542-Kandidaten](docs/PHASE514H1_HANDOVER.md) separat sichern und die Clientidentität nach Freigabe prüfen. Passive Abnahme und aktive Einzelprüfung bleiben getrennte Entscheidungen. Kein Übergang zu 5.15 oder zu produktiven Preisen.
 

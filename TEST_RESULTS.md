@@ -1,6 +1,10 @@
 # CraftDeja — Testnachweise
 
-## 18.12.2026 · Phase 5.14H.1 · Forever 71542
+## 18.12.2026 · Phase 5.14H.1 · Live-Abnahme auf 71542
+
+[Live-Nachweis A–D](docs/PHASE514H1_LIVE.md) zum Übergabestand `fa8c1a2ced880213b1b33eef667eed873d456c56`. Vier Originalexporte per SHA-256 geprüft. 32 Starts, 29 Abschlüsse, drei Abbrüche, null Fehlschläge. 442 gemessene Blöcke mit maximal 2,5740 ms. Vier Einzelherstellungen mit einem Punkt. Der [Nachweisindex](docs/evidence/index.json) dokumentiert unter `forever-phase5-14h1` den damaligen Offline-Stand vor dieser Live-Auswertung. Keine neuen Laufzeittests.
+
+## Historischer Offline-Stand · 18.12.2026 · Phase 5.14H.1 · Forever 71542
 
 [H.1-Ergebnisse](docs/PHASE514H1_RESULTS.md) · [Manifest](docs/evidence/forever-phase5-14h1.json) · [API-Matrix](docs/PHASE514H1_MATRIX.md). Build 457ee93c8597249c209af66ca214969bb1c20222. Zwei bytegleiche Builds. 73/73 H.1-Prüfschritte, H-Regressionsmatrix und getrennter Windows-Basislauf 805/805 bestanden. Keine Addition überlappender Profile und keine Live-Prüfung.
 
