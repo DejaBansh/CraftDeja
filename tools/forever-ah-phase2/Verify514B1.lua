@@ -3,11 +3,14 @@
 local dir,output,locale=assert(arg[1]),arg[2],arg[3] or "deDE"
 local de=locale=="deDE"
 local app={}
+assert(loadfile(arg[1].."/Market.lua"))("Model",app)
 local function load(k)assert(loadfile(dir.."/"..k..".lua"))("Simulation",app) end
 GetLocale=function()return locale end
 local now,money,npc,level=5000,99720,3347,75
 GetServerTime=function()return now end
-GetBuildInfo=function()return "1.60.1","71427",0,16001 end
+local testBuild=arg[8] or "71427"
+if arg[8] then WOW_PROJECT_ID,WOW_PROJECT_CAMELOT=18,18 end
+GetBuildInfo=function()return "1.60.1",testBuild,"",16001 end
 UnitName=function()return npc==3347 and "Yelmak" or "Kor'geld" end
 GetRealZoneText=function()return "Orgrimmar" end
 UnitGUID=function(kind)return kind=="npc" and "Creature-0-0-0-0-"..npc.."-0" or "model" end

@@ -2,6 +2,7 @@
 -- Private-free offline models, never loaded by the game.
 local dir=assert(arg[1])
 local app={}
+assert(loadfile(arg[1].."/Market.lua"))("Model",app)
 GetLocale=function()return "deDE" end
 local function load(k) assert(loadfile(dir.."/"..k..".lua"))("Model",app) end
 for _,k in ipairs({"Economy","ProfitTest","SkillSearch","SkillData","SkillPaths","SkillPlan","Guide","SkillView"}) do load(k) end
@@ -93,7 +94,7 @@ local npc=3347
 UnitGUID=function(kind)return kind=="npc" and ("Creature-0-0-0-0-"..npc.."-0") or "owner" end
 UnitName=function()return "TEST" end
 UnitLevel=function()return 12 end;UnitFactionGroup=function()return "Horde" end
-GetServerTime=function()return 5000 end;GetBuildInfo=function()return "1.60.1","71427" end
+GetServerTime=function()return 5000 end;GetBuildInfo=function()return "1.60.1","71427","",16001 end
 local id,fee,state=3101,31,"available"
 GetNumTrainerServices=function()return 1 end
 GetTrainerServiceInfo=function()return "TEST",state,99001 end

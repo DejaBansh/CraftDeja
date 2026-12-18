@@ -2,6 +2,7 @@
 -- Simulated event delivery on the packaged modules. No actual player data.
 local dir=arg[1]
 local app={}
+assert(loadfile(arg[1].."/Market.lua"))("Model",app)
 local function load(k)assert(loadfile(dir.."/"..k..".lua"))("Simulation",app) end
 GetLocale=function()return "enUS" end
 local build,owner,level,maximum,bonus,epoch="71427","model",75,150,0,1

@@ -2,6 +2,8 @@
 -- Phase 5.14E. All monetary observations here are artificial.
 local root=assert(arg[1])
 local app={}
+assert(loadfile(root.."/Market.lua"))("Model",app)
+GetBuildInfo=function()return "1.60.1","71427","",16001 end
 local has=loadfile(root.."/SkillResale.lua")
 for _,name in ipairs({"Economy","ProfitTest","SkillAccess","SkillSearch","SkillData","SkillPaths","SkillPolicy","SkillPlan"}) do
     assert(loadfile(root.."/"..name..".lua"))("Simulation",app)

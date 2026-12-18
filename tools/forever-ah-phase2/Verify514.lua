@@ -2,6 +2,7 @@
 -- Synthetic acquisition documents. This file is deliberately outside the TOC.
 local dir=assert(arg[1])
 local app={}
+assert(loadfile(dir.."/Market.lua"))("Model",app)
 GetLocale=function()return "deDE" end
 local function load(k) assert(loadfile(dir.."/"..k..".lua"))("Model",app) end
 for _,k in ipairs({"Economy","ProfitTest","SkillSearch","SkillData","SkillPaths","SkillPlan","Guide","SkillView"}) do load(k) end

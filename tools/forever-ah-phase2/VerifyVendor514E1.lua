@@ -2,6 +2,8 @@
 -- 71427 non-equipped stack and unit price reproduced from a passive observation.
 -- The surrounding item metadata and all other prices are test inputs.
 local app={}
+GetBuildInfo=function()return "1.60.1","71427","",16001 end
+assert(loadfile(arg[1].."/Market.lua"))("Model",app)
 assert(loadfile(arg[1].."/SkillResale.lua"))("Model",app)
 local R=app.skillResale
 local visit={kind="vendor",owner="model",npc=3348,at=900,build="71427",scope="local"}

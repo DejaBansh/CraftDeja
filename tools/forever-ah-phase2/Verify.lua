@@ -536,6 +536,24 @@ if activation then
             return messages[#messages]
         end,messages
     end
+    if phase5Package and app.clientBuild and arg[5]=="passive" then
+        for _,id in ipairs({"71542","71543","70000"}) do
+            check("manual entry blocked on "..id,function()
+                WOW_PROJECT_ID,WOW_PROJECT_CAMELOT=18,18
+                local m=model({series=true,profit=true,benchmark=true})
+                m.build=id
+                local command=bootClient(m)
+                local before=m.sends
+                for _,input in ipairs({"start","replicate 15","benchmark","hybrid all","personal","watchscan","skillscan","sample"}) do
+                    local message=command(input)
+                    assert(message:find(id=="71542" and "passive" or "Client",1,true),message)
+                end
+                assert(before==0 and m.sends==0 and m.liveAlarms()==0 and next(m.hooks)==nil)
+                WOW_PROJECT_ID,WOW_PROJECT_CAMELOT=nil,nil
+            end)
+        end
+        return
+    end
     if phase5Package and arg[5]=="watch" then
         assert(loadfile("tools/forever-ah-phase2/VerifyWatch.lua"))(app,model,bootClient,check)
         if app.skillPlan then

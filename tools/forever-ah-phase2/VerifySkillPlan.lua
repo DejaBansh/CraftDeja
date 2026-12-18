@@ -2,12 +2,13 @@
 -- Run with Lua 5.1 and the extracted test package. No game, transport or SavedVariables output.
 local dir=assert(arg[1])
 local app={}
+assert(loadfile(dir.."/Market.lua"))("Model",app)
 local function load(name) assert(loadfile(dir.."/"..name..".lua"))("Simulation",app) end
 GetLocale=function()return "deDE" end
 UnitFactionGroup=function()return "Horde" end
 GetMoney=function()return 320 end
 GetServerTime=function()return 5000 end
-GetBuildInfo=function()return "1.60.1","71427" end
+GetBuildInfo=function()return "1.60.1","71427","",16001 end
 UnitLevel=function()return 10 end
 for _,file in ipairs({"Economy","ProfitTest","VendorReagents","PriceStore","SkillSearch","SkillData","SkillPlan"}) do
     if file=="SkillPlan" and loadfile(dir.."/SkillAccess.lua") then load("SkillAccess") end
@@ -123,7 +124,7 @@ local function tier(id,p,n)
     local key=id.."/5/0/0"
     local idx="fixture\n"..key
     o.items[key]={id=id}
-    local r=root.records[idx] or {itemID=id,itemKey=key,scope="fixture",source="forever_native_diagnostic",
+    local r=root.records[idx] or {build=o.build,itemID=id,itemKey=key,scope="fixture",source="forever_native_diagnostic",
         updatedAt=4960,quantity=0,rows={},clientFull=true}
     r.rows[#r.rows+1]={auctionID=#r.rows+1,unitCopper=p,quantity=n,containsAccount=false,containsOwner=false,ownerQuantity=0}
     r.quantity=r.quantity+n
@@ -158,6 +159,15 @@ assert(optimum==winner.cash)
 print("CATALOG MODEL 23-25 7183 x2 / 25-28 2331 x3 | 765 x1 + 2447 x4 + 785 x3 + 3371 x5 = 149 cash, value 188. Alternative 157.")
 local key="765/5/0/0"
 local original=root.records["fixture\n"..key]
+if app.clientBuild then
+    local book=app.newNativeAHPriceStore(root)
+    original.build=nil
+    assert(select(2,book.inspect("fixture",key,5000))=="price_build_unknown")
+    original.build="71542"
+    assert(select(2,book.inspect("fixture",key,5000))=="price_build_unknown")
+    original.build=o.build
+    assert(book.inspect("fixture",key,5000))
+end
 original.updatedAt=4200
 assert(P.inputs(171,{}).read(765).reason=="stale")
 original.updatedAt=4960

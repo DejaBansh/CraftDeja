@@ -4,6 +4,16 @@ local file=assert(io.open(arg[0]:gsub("Verify514H.lua","VerifyAdvisor514F.lua"),
 local fixture=file:read("*a");file:close()
 arg[0]=arg[0]:gsub("Verify514H.lua","VerifyAdvisor514F.lua")
 fixture=fixture:gsub('local key,n=file:', 'local key,goal=file:'):gsub("sv.goals%[key%]=tonumber%(n%)","sv.goals[key]=tonumber(goal)")
+if arg[4]=="migration" then
+    -- Replace only the seed in the offline driver: no craft or purchase in this session.
+    local a=assert(fixture:find("bags[765],bags[2447],bags[3371],bags[5997]=19,9,7,15",1,true))
+    local b=assert(fixture:find("colorsCheck()",a,true))
+    fixture=fixture:sub(1,a-1)..[=[
+bags[765],bags[2447],bags[3371],bags[5997],money=17,7,10,17,99660
+local old="18/model/71427/171/7183/5997/78/150/green/0/true/1/modifiers_unknown"
+sv.keys={old};sv.bins={[old]={[0]=2}}
+]=]..fixture:sub(b)
+end
 local marker=assert(fixture:find('V.show();verify(1,"value")',1,true))
 local probe=[=[
 local getTime=os.clock
@@ -48,6 +58,32 @@ local function joined()
     local t={}
     for _,v in ipairs(last.display) do for _,row in ipairs(v) do t[#t+1]=row end end
     return table.concat(t,"\n")
+end
+if role=="migration" then
+    V.show()
+    local z=done()
+    assert(z.route.crafts==7 and z.recipe==7183 and z.start==78 and z.immediate==7 and z.missing==0)
+    assert(z.goal==85 and z.mode=="value" and z.project.initial==17 and z.project.plausible==0)
+    assert(z.project.actions==0 and z.project.gain==0 and #z.project.moves==0)
+    for id,n in pairs({[765]=10,[2447]=0,[3371]=3}) do assert(z.route.lines[id].reserve==n) end
+    assert(z.route.lines[2447].retry==1)
+    visit("MERCHANT_SHOW");done()
+    for i=1,4 do click(555,485) end
+    for _,q in ipairs({{.5,21,4,14,11,3,60,4},{.75,13,0,6,3,1,20,2}}) do
+        click(555,518)
+        local m=done().hypothesis
+        assert(m.chance==q[1] and m.attempts==q[2] and not m.cash)
+        assert(m.lines[765].buy==q[3] and m.lines[2447].buy==q[4])
+        local x=m.lines[3371]
+        assert(x.buy==q[5] and x.packs==q[6] and x.vendor==q[7] and x.left==q[8])
+    end
+    click(555,518);done();visit("MERCHANT_CLOSED");z=done()
+    assert(not z.hypothesis and z.cash==0 and z.project.plausible==0 and #z.project.moves==0)
+    assert(z.project.actions==0 and counts.nativeSends==0 and not C.last and not next(queue))
+    assert(#sv.keys==1 and sv.bins[sv.keys[1]][0]==2 and sv.keys[1]:find("/71427/",1,true))
+    assert(bags[765]==17 and bags[2447]==7 and bags[3371]==10 and bags[5997]==17 and money==99660)
+    print("PASS D migration 0/2 historical only, 7 actions, reserve 10/0/3, both P95, zero moves")
+    return
 end
 if role=="teacher" or role=="pages" or profile then
     -- Four known recipes. Only the two relevant spells contribute above 78.
