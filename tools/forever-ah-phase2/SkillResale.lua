@@ -81,16 +81,17 @@ local function accessStatus(src)
     local v=a and a.visit
     if not v or v.kind~="vendor" then return a and a.visitReason or "vendor_closed" end
     if v.error or not int(v.npc) or v.npc<1 then return "vendor_invalid" end
+    if src.build=="71542" and (not app.skillAccess or v~=app.skillAccess.visit or not app.skillAccess.current(a)) then return "vendor_changed" end
     if v.build~=src.build then return "unsupported_build" end
     if type(a.owner)~="string" or a.owner=="" or v.owner~=a.owner then return "vendor_owner_mismatch" end
-    if v.scope~=src.scope or v.faction~=src.faction or v.marketReason~=src.marketReason or
+    if src.marketReason=="unsupported_client" or v.scope~=src.scope or v.faction~=src.faction or v.marketReason~=src.marketReason or
         src.marketReason=="market_conflict" or src.marketReason=="ruleset_conflict" then return "vendor_market_mismatch" end
     if not int(src.at) or not int(v.at) or v.at>src.at or src.at-v.at>600 then return "vendor_stale" end
     return "accepted"
 end
 function R.vendor(id,src)
     if not int(id) or id<1 then return nil,"invalid_item" end
-    if src.build~="71427" then return nil,"unsupported_build" end
+    if not src.build or not app.clientBuild("value",src.build) then return nil,"unsupported_build" end
     local f=C_Item and C_Item.GetItemInfo
     if type(f)~="function" then return nil,"item_info_unavailable" end
     local cache="absent"

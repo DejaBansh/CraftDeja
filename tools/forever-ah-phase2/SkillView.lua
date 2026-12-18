@@ -954,7 +954,7 @@ local function draw()
     f.source:SetEnabled(visible and not job or false)
     if visible and tab==4 then
         local ready,state=pcall(app.guideReadiness)
-        local why=view.running and L("Scan läuft","Scan active") or used() and L("Detailauftrag bereits genutzt","Detail session already used") or
+        local why=state=="passive" and L("Nur Ansicht · AH gesperrt","View only · AH disabled") or view.running and L("Scan läuft","Scan active") or used() and L("Detailauftrag bereits genutzt","Detail session already used") or
             #m.scan==0 and L("Keine prüfbaren Detailziele","No eligible detail targets") or
             ready and state=="ready" and L("Optional manuell prüfen","Optional manual check") or
             L("AH öffnen und Bereitschaft prüfen","Open AH and check readiness")

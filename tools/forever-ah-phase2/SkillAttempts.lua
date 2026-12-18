@@ -61,7 +61,7 @@ local function context(owner,build,prof,id,item,level,cap,color,bonus,can,points
     end
 end
 function A.lookup(m,row,level,color)
-    if not app.skillSession or not app.skillSession.active or level~=m.start then return end
+    if not app.skillSession or not app.clientBuild("attempt") or not app.skillSession.active or level~=m.start then return end
     local k=context(UnitGUID("player"),select(2,GetBuildInfo()),m.skill,row.id,row.output or row.referenceOutput,
         level,m.cap,color,m.page.modifier,row.canSkillUp,row.points)
     local d=k and db()
@@ -132,7 +132,7 @@ local function snapshot(spell)
         before=b.skillLevel,cap=b.maxSkillLevel,bonus=b.skillModifier,color=app.skillData.bands[r.relativeDifficulty],
         can=r.canSkillUp,points=r.numSkillUps}
     a.row=t
-    if t.build~="71427" then a.bad="unverified_build";return a end
+    if not t.build or not app.clientBuild("attempt",t.build) then a.bad="unverified_build";return a end
     if not t.product or not t.color or not int(t.bonus) or not int(epoch) or o.invalid or r.isRecraft or r.isSalvageRecipe then a.bad="schema";return a end
     a.output=app.bagCount(t.product)
     for id,n in pairs(a.inputs) do
@@ -174,7 +174,7 @@ local function measure(s)
     local a=s.rows[s.first]
     local t=a.row
     local prof,epoch,b=app.skillProfession(C_TradeSkillUI)
-    if prof~=t.prof or epoch~=a.epoch or UnitGUID("player")~=a.owner or select(2,GetBuildInfo())~=t.build
+    if not app.clientBuild("attempt",t.build) or prof~=t.prof or epoch~=a.epoch or UnitGUID("player")~=a.owner or select(2,GetBuildInfo())~=t.build
         or b.maxSkillLevel~=t.cap or b.skillModifier~=t.bonus or not int(b.skillLevel) then return nil,"context" end
     local n,qty=0,0
     for i=s.first,#s.rows do

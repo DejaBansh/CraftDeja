@@ -34,8 +34,7 @@ local function inPurchase()
     return false
 end
 local function preflight()
-    local version,build,_,interface=GetBuildInfo()
-    if version~="1.60.1" or (tonumber(build)~=71346 and tonumber(build)~=71427) or interface~=16001
+    if not addon.clientBuild("transport")
         or type(GetTimePreciseSec)~="function" or type(GetServerTime)~="function"
         or not AuctionHouseFrameDisplayMode or not C_AuctionHouse or
         Enum.AuctionHouseSortOrder.Price~=0 or type(AuctionHouseFramePopups)~="table" then return false end
@@ -747,6 +746,10 @@ if addon.newWorkshop then
 end
 SlashCmdList[commandKey]=function(input)
     if not approved then write(phase3 and "phase_3_locked" or "phase_2_locked");return end
+    if not addon.clientBuild("market") and input~="stop" then
+        write(GetLocale()=="deDE" and "Client nicht unterstützt. Build und Projekt prüfen." or "Unsupported client. Check build and project.")
+        return
+    end
     if addon.home and (input=="" or input=="home") then addon.home();return end
     if addon.watch and input=="watch" then addon.watch.show();return end
     if workshop and input=="view" then workshop:show();return end
@@ -785,6 +788,10 @@ SlashCmdList[commandKey]=function(input)
             if scope then snapshot,reason=book.inspect(scope,key,GetServerTime()) end
         end
         export({storedPrice=snapshot,priceStatus=snapshot and snapshot.status or reason})
+        return
+    end
+    if not addon.clientBuild("transport") and input~="stop" and input~="report" then
+        write(GetLocale()=="deDE" and "Für diesen Build ist nur die passive Ansicht geprüft." or "Only the passive view is verified for this build.")
         return
     end
     if addon.profitPlan and (input=="cache" or input=="profit" or input:match("^profit ")) then
@@ -991,18 +998,19 @@ SlashCmdList[commandKey]=function(input)
     else write(workshop and "profile | pick <Spell> | personal | view | replicate 15 | hybrid items all | stop | report | profit | cache | price <ItemKey> | market" or phase4 and "start | stop | report [itemID] | price <ItemKey> | market"
         or phase3 and "start | stop | report [itemID]" or "start | stop | report") end
 end
-if approved and workshop and addon.skillView then
+if approved and workshop and addon.skillView and addon.clientBuild("market") then
     addon.skillView.bind(workshop,SlashCmdList[commandKey],function()return started~=nil end,function(lines,area)
         if not session then return end
         session.start(VERSION)
         session.write(area or (lines:find("^Skill | %d") and "plans" or "errors"),lines)
     end)
-    if addon.skillSales then addon.skillSales.install() end
+    if addon.skillSales and addon.clientBuild("transport") then addon.skillSales.install() end
     if addon.skillAccess then addon.skillAccess.install(addon.skillView.log,VERSION) end
 end
-if approved and workshop and addon.enableGuide then
+if approved and workshop and addon.enableGuide and addon.clientBuild("market") then
     -- Read-only status. The transport still performs its independent final guards.
     function addon.guideReadiness()
+        if not addon.clientBuild("transport") then return "passive" end
         local frame=currentFrame()
         if not frame or not frame:IsShown() then return "closed" end
         if InCombatLockdown() then return "combat" end

@@ -54,6 +54,7 @@ function addon.newNativeAHPriceStore(root)
             end
         end
         saved.scope=scope
+        if addon.clientBuild then saved.build=addon.clientBuild("transport") end
         saved.publishedAt=report.publishedAt
         saved.attribution,saved.freshness="unverified","unverified"
         saved.attemptID=report.attemptID
@@ -89,6 +90,11 @@ function addon.newNativeAHPriceStore(root)
             return nil,"invalid_lookup"
         end
         local stored=records[recordKey(scope,key)]
+        if addon.clientBuild then
+            local build=addon.clientBuild("transport")
+            if not build then return nil,"unsupported_client" end
+            if plain(stored) and stored.build~=build then return nil,"price_build_unknown" end
+        end
         local detail=plain(stored) and addon.phaseFourPriceBook.snapshot(stored)
         local run=root.lastRun
         local matchingFailure=plain(run) and run.scope==scope and run.incomplete==true

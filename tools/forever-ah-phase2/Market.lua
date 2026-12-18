@@ -27,15 +27,33 @@ local function detectRuleset()
     return detected,nil,{Hardcore=hc,RP=rp,PvP=pvp}
 end
 
+-- A capability is not a data migration. Only compare records with their own build.
+local clients={
+    ["71346"]={market=true,transport=true},
+    ["71427"]={market=true,transport=true,vendor=true,trainer=true,value=true,attempt=true},
+    ["71542"]={market=true,vendor=true,trainer=true,value=true,attempt=true},
+}
+function addon.clientBuild(feature,source)
+    if type(GetBuildInfo)~="function" then return nil end
+    local ok,version,b,_,ui=pcall(GetBuildInfo)
+    if not ok or version~="1.60.1" or ui~=16001 then return nil end
+    -- Older market checks accepted numeric builds. No coercion of other strings.
+    if (feature=="market" or feature=="transport") and (b==71346 or b==71427) then b=tostring(b) end
+    local allowed=clients[b]
+    if not allowed or not allowed[feature] or source~=nil and source~=b then return end
+    if WOW_PROJECT_ID~=nil and WOW_PROJECT_ID~=18 or WOW_PROJECT_CAMELOT~=nil and WOW_PROJECT_CAMELOT~=18 then return end
+    if b=="71542" and (WOW_PROJECT_ID~=18 or WOW_PROJECT_CAMELOT~=18) then return end
+    return b
+end
+
 local function environment()
-    local version,build,_,interface=GetBuildInfo()
-    if version~="1.60.1" or (tonumber(build)~=71346 and tonumber(build)~=71427) or interface~=16001 then return nil,"unsupported_client" end
+    if not addon.clientBuild("market") then return nil,"unsupported_client" end
     local region=read(GetCurrentRegion)
     if type(region)~="number" or region<=0 or region%1~=0 then return nil,"region_unknown" end
     local faction=read(UnitFactionGroup,"player")
     if faction~="Alliance" and faction~="Horde" then return nil,"faction_unknown" end
     local player=read(UnitGUID,"player")
-    if type(player)~="string" or player=="" then return nil,"player_unknown" end
+    if type(player)~="string" or not player:find("%S") then return nil,"player_unknown" end
     local rule,reason,flags=detectRuleset()
     if reason then return nil,reason end
     for _,getter in pairs({GetRealmName,GetNormalizedRealmName}) do

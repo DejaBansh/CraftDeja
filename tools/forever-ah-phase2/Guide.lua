@@ -317,7 +317,7 @@ function app.enableGuide(view,command,status,save)
         f.personal:SetEnabled(not not (ready and fresh and p and p.yes>0 and not p.invalidPick))
         f.check:SetEnabled(not not (ready and fresh and t and next(t.stars)))
         f.stop:SetEnabled(not not view.running);f.skill:SetEnabled(not s.used)
-        local state=s.ready and L("bereit","ready") or s.open and L("geöffnet","open") or L("geschlossen","closed")
+        local state=s.block=="passive" and L("nur Ansicht","view only") or s.ready and L("bereit","ready") or s.open and L("geöffnet","open") or L("geschlossen","closed")
         f.info:SetText("AH  "..state.."    /    "..(scope or L("Markt offen","Market unknown")).."\n"..
             L("Übersicht   ","Overview   ")..(age and date("%d.%m. %H:%M",o.at).." · "..age.." s" or "-")..
             (fresh and L(" · aktuell"," · current") or L(" · bitte erneuern"," · refresh needed")).."\n"..
@@ -326,6 +326,7 @@ function app.enableGuide(view,command,status,save)
         if view.running then advice=L("Bitte warten. Keine weiteren AH-Aktionen.","Wait. Avoid other AH actions.")
         elseif s.used then advice=view.saved and L("WoW regulär beenden und neu starten. Dann eigenen Beruf öffnen.","Exit WoW and restart. Then open your profession.")
             or L("Ergebnis und Rückbau prüfen. Kein weiterer Scan in dieser Sitzung.","Review results and cleanup. No more scans this session.")
+        elseif s.block=="passive" then advice=L("Passive Prüfung. AH-Abfragen sind für diesen Build gesperrt.","Passive check. AH queries are disabled for this build.")
         elseif not s.open then advice=L("AH öffnen und leere Kaufen-Ansicht wählen.","Open the AH and select an empty Buy tab.")
         elseif not s.ready then
             local why=blockers[s.block] or blockers.loading
@@ -353,7 +354,7 @@ function app.enableGuide(view,command,status,save)
         elseif observing then
             local delay=left>0 and left or nil
             if fresh then delay=math.min(delay or 901,901-age) end
-            if not s.ready and retry<#retryDelays then
+            if not s.ready and s.block~="passive" and retry<#retryDelays then
                 retry=retry+1
                 delay=math.min(delay or 901,retryDelays[retry])
             end

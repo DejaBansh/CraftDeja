@@ -161,7 +161,7 @@ local function scoped(store,owner)
     local scope=read(app.resolveMarket,CraftDejaForeverAHPhaseFivePrices)
     local _,build=read(GetBuildInfo)
     local faction=read(UnitFactionGroup,"player")
-    if not scope or not faction then return end
+    if not scope or not faction or not app.clientBuild("market",build) then return end
     local rows={}
     for i=1,math.min(#h.visits,6) do
         local v=h.visits[i]
@@ -200,7 +200,10 @@ function A.current(s)
         (not s.visit or s.visit.error or s.visit.npc==identity() and GetServerTime()<=s.visit.at+600)
 end
 local function valid(v,src)
-    return v and not v.error and v.npc and src.access.owner and v.owner==src.access.owner and v.build=="71427" and v.build==src.build and
+    return v and not v.error and v.npc and src.access.owner and v.owner==src.access.owner and v.build and v.build==src.build and app.clientBuild(v.kind,v.build) and
+        (v.build~="71542" or v==A.visit and v.npc==identity() and src.access.revision==A.revision and
+            v.scope==src.scope and v.marketReason==src.marketReason and v.marketReason~="market_conflict" and
+            v.marketReason~="ruleset_conflict" and v.marketReason~="unsupported_client") and
         num(v.at) and v.at<=src.at and src.at-v.at<=600 and num(src.level) and v.level==src.level
         and v.faction==src.faction and (v.faction=="Horde" or v.faction=="Alliance")
 end
@@ -539,7 +542,7 @@ local function publish(v,log,unchanged)
         local list=h.visits
         for i=#list,1,-1 do
             local old=list[i]
-            if type(old)=="table" and old.kind==v.kind and old.npc==v.npc and old.scope==v.scope and old.owner==v.owner then
+            if type(old)=="table" and old.kind==v.kind and old.npc==v.npc and old.build==v.build and old.scope==v.scope and old.owner==v.owner then
                 table.remove(list,i)
             end
         end
@@ -634,7 +637,7 @@ local focus,pending,sample
 local function clock() return (GetTimePreciseSec or GetServerTime)() end
 local function liveContext(x)
     local db=CraftDejaForeverAHPhaseFivePrices
-    return x and read(UnitGUID,"player")==x.owner and select(2,GetBuildInfo())==x.build
+    return x and app.clientBuild("vendor",x.build) and read(UnitGUID,"player")==x.owner and select(2,GetBuildInfo())==x.build
         and UnitFactionGroup("player")==x.faction and ((db and read(app.resolveMarket,db) or nil)==x.scope)
 end
 local function logMove(x,r)
@@ -677,7 +680,7 @@ end
 local function get(m,d)
     local db=CraftDejaForeverAHPhaseFiveTests
     local f=UnitFactionGroup("player")
-    if not (type(db)=="table" and d.owner and f and d.scope and d.build and num(m.money)) then return end
+    if not app.clientBuild("vendor",d.build) or not (type(db)=="table" and d.owner and f and d.scope and d.build and num(m.money)) then return end
     if db.projects==nil then db.projects={schema=1,items={}} end
     local t=db.projects
     if type(t)~="table" or t.schema~=1 or type(t.items)~="table" or #t.items>24 then return end
