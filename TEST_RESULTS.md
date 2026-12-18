@@ -1,10 +1,16 @@
 # CraftDeja — Testnachweise
 
+## 18.12.2026 · Phase 5.14H · Projektbilanz und Materialreserve
+
+Basis 5165d6a430614233cd95439a111538528a50b10f. Build 1c52c0a18d99692d4cdb0f9c5afd32ace414b64b. [Paket- und Quellidentität](docs/evidence/forever-phase5-14h.json). 38 Standardfälle am extrahierten H-Paket bestanden. Weitere Reihen separat ausgewertet, darunter die synthetischen H-Ereignisse, 7048 wirtschaftliche Eingaben mit identischen Ergebnissen in G und H, 100 warme Lehrerzyklen und 420 + 120 Lastmodelle pro Version. Windows-Spielertests 805/805, Queue 545, Adapter 165. Exporter in Windows PowerShell 5.1 geprüft. Keine H-Liveabnahme.
+
+[Ergebnisse](docs/PHASE514H_RESULTS.md) · [Methode](docs/PHASE514H_METHOD.md) · [Matrix](docs/PHASE514H_MATRIX.tsv) · [Nächster Schritt](docs/PHASE514H_HANDOVER.md)
+
 ## 17.12.2026 · Phase 5.14G · Spielerführung und Messwerte
 
 Build 27ba7f6fb71fd525588ec6d07e824526def0daf8. 38 Kandidatenfälle, 805/805 unveränderte Windows-Spielertests, A und B1–B17, A–W, G-Farbvergleich, Händlerwechsel, Journal, PowerShell-Export und synthetische Zustände A–E geprüft. F/G je 420 warme und 120 Fokusläufe, maximal 3 ms im Modell. Wirtschaftliche Ergebnisse für 3200 + 3200 + 648 identisch. Keine G-Liveabnahme. Quellidentitäten und SHA256 im [Manifest](docs/evidence/forever-phase5-14g.json).
 
-[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+[Prüfergebnisse](docs/PHASE514G_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514G_METHOD.md)
 
 ## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
 

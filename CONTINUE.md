@@ -1,10 +1,18 @@
 # CraftDeja — hier beginnen
 
+## 18.12.2026 · Phase 5.14H · Projektbilanz und Materialreserve
+
+Aktuellste lokale Übergabe im technischen 4.x-Worktree. G ist installiert, H liegt ausschließlich unter `reports/tests/forever-phase5-14h/final/`. Build 1c52c0a18d99692d4cdb0f9c5afd32ace414b64b. ZIP und PACKAGE.json sind aus zwei leeren Zielordnern bytegleich. Die genaue Commitkette steht in HANDOVER.txt. Frühere Abschnitte sind historische Übergaben.
+
+Zuletzt live bestätigt ist Zustand D mit Alchimie 78/150, Ziel 85, 17/7/10, 17 Elixieren und 99660 Kupfer. Der G-Einzelversuch ist verbraucht. Über eine Sicherung, die isolierte Installation und zunächst nur passive Prüfung getrennt entscheiden. Kein weiterer Kauf, kein Herstellungsversuch, kein Scan und keine Folgephase freigegeben.
+
+[Ergebnisse](docs/PHASE514H_RESULTS.md) · [Methode](docs/PHASE514H_METHOD.md) · [Matrix](docs/PHASE514H_MATRIX.tsv) · [Nächster Schritt](docs/PHASE514H_HANDOVER.md)
+
 ## 17.12.2026 · Phase 5.14G · Spielerführung und Messwerte
 
 Lokale Übergabe 1.0.0-phase5.14G im technischen 4.x-Worktree. Ausschließlich reports/tests/forever-phase5-14g/final/ verwenden. Build 27ba7f6fb71fd525588ec6d07e824526def0daf8. Zwei bytegleiche Builds. F ist die installierte Referenz. Als Nächstes getrennte Entscheidungen über Push und passive Testinstallation. Keine aktive Handlung freigegeben.
 
-[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+[Prüfergebnisse](docs/PHASE514G_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514G_METHOD.md)
 
 ## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
 

@@ -1,5 +1,15 @@
 # Offene Fehler, Abnahmen und Datenlücken
 
+## 18.12.2026 · Phase 5.14H · Projektbilanz und Materialreserve
+
+- H-01 · Zuordnung von NPC-Zahlungen ohne eindeutige Quittung nur plausibel. Nicht trennbare Bewegungen und unvollständige Signale bleiben eine Grenze. Kein erneuter Kauf zum Nachweis erlaubt.
+- H-02 · Ziehen über Schrift, Tooltips, Schriftmetriken, zugängliche Blizzard-Knöpfe und Position nach Neustart im echten Client prüfen. Die Modellkontrolle ersetzt keine Sichtprüfung.
+- H-03 · 2332/2334/2335 weiterhin Farbkonflikte. 7183 bei 78 konsistent. Die kumulierte Lehrerarbeit und ältere einzelne Lastspitzen bleiben live zu beobachten.
+- H-04 · Passiv ab D nach gesonderter Freigabe. Ein weiterer Einzelversuch und Serien sind gesperrt. Acht bekannte wirtschaftliche Abstände, keine globale Optimalitätszusage.
+- Die 25 G-UI-IDs in der aktuellen Matrix beziehen sich auf die Befunde nach dem G-Livetest. Die älteren gleichnamigen Einträge im G-Übergabestand beziehen sich auf F.
+
+[Ergebnisse](PHASE514H_RESULTS.md) · [Methode](PHASE514H_METHOD.md) · [Matrix](PHASE514H_MATRIX.tsv) · [Nächster Schritt](PHASE514H_HANDOVER.md)
+
 ## 17.12.2026 · Phase 5.14G · Spielerführung und Messwerte
 
 - F-01 · Passive F-Referenz liegt vor. G-UI-01 · F-UI-01 bis 09 im Modell bearbeitet. Echte Schrift, Tooltip, späte Daten, Erstansicht und erneuten Besuch nach separater Freigabe prüfen.
@@ -7,7 +17,7 @@
 - F-02 / F-TECH-04 · Spitzen bis 30 ms ungeklärt. F-03 · Acht bekannte wirtschaftliche Abweichungen unverändert, keine Optimalitätszusage.
 - G-AKT-01 · Einmaliger Kauf und Versuch ausschließlich simuliert. Keine Freigabe für dauerhafte Charakteränderungen.
 
-[Prüfergebnisse](PHASE514F_RESULTS.md) · [Berechnung und Quellen](PHASE514F_METHOD.md)
+[Prüfergebnisse](PHASE514G_RESULTS.md) · [Berechnung und Quellen](PHASE514G_METHOD.md)
 
 ## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
 

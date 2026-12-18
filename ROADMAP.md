@@ -1,10 +1,16 @@
 # CraftDeja — nächste Schritte
 
+## 18.12.2026 · Phase 5.14H · Projektbilanz und Materialreserve
+
+H.1–H.6 lokal umgesetzt. Nächste Entscheidung über gesonderte Sicherung und passive Erprobung. Die tatsächliche Händlerzahlung braucht einen eindeutigen Abschlussbeleg, die drei Farbkonflikte benötigen geeignete Forever-Nachweise. Die 5.15-[Funktionskarte](docs/PHASE515_FUNCTIONS.md) ist eine Vorbereitung für den Design-Chat. Gestaltung, weitere Serien, Handel und produktive Preisfreigabe bleiben getrennt.
+
+[Ergebnisse](docs/PHASE514H_RESULTS.md) · [Methode](docs/PHASE514H_METHOD.md) · [Matrix](docs/PHASE514H_MATRIX.tsv) · [Nächster Schritt](docs/PHASE514H_HANDOVER.md)
+
 ## 17.12.2026 · Phase 5.14G · Spielerführung und Messwerte
 
 G.1–G.6 lokal vorbereitet. Erst passiv Erfassung, Texte, aktuelle und vergangene NPC-Angebote, Farbdiagnose und Sitzungsmaximum prüfen. Die abweichenden Grenzen nur mit passenden Forever-Belegen ändern. Ein einzelner Kauf und eine einzelne Herstellung benötigen eine eigene spätere Entscheidung. Keine Erweiterung des Scanbudgets oder der Strategien.
 
-[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+[Prüfergebnisse](docs/PHASE514G_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514G_METHOD.md)
 
 ## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
 

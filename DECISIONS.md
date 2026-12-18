@@ -1,10 +1,18 @@
 # CraftDeja — geltende technische Entscheidungen
 
+## 18.12.2026 · Phase 5.14H · Projektbilanz und Materialreserve
+
+Projekt je Charakter, Fraktion, Markt, Build, Beruf und Ziel. Schema 1 mit 24 Projekten und je 16 letzten Bewegungen. Keine rückwirkenden Ausgaben. Übereinstimmende Geld- und Warenbewegungen dürfen einen plausiblen Einkauf zeigen. Ohne eindeutige Quittung bleibt die Buchung offen. Der Restplan verwendet den neuen freien Taschenstand. Simulation, Verkaufsbuch und beobachtete Herstellung bleiben getrennt. Nur vollständige Serien mit belegtem Verbrauch zählen, Einzelpunkte nur bei Einzelbeleg.
+
+Keine höheren Suchgrenzen. Wiederverwendung einer Kurzbewertung nur innerhalb derselben vorbereiteten Preisgrundlage. UI-Aufwand separat vom Sitzungsmaximum. Manuelle Fensterposition hat Vorrang. Neue Position und Projekte sind Zusatzfelder der isolierten Testdaten. Die produktive Addonlinie und die Ersteinrichtung bleiben unverändert.
+
+[Ergebnisse](docs/PHASE514H_RESULTS.md) · [Methode](docs/PHASE514H_METHOD.md) · [Matrix](docs/PHASE514H_MATRIX.tsv) · [Nächster Schritt](docs/PHASE514H_HANDOVER.md)
+
 ## 17.12.2026 · Phase 5.14G · Spielerführung und Messwerte
 
 Eine gültige Planversion für Übersicht und Reiter. Auch bei raw_match keine Ableitung zukünftiger Farbbänder aus einem einzelnen Konfliktpunkt. Letzter Anbieter ist nur Orientierung. NPC-Vergleich, Kapitalbedarf und bestätigte Einnahmen getrennt. Sitzungsmaximum vor Verdrängung in ganzen ns speichern, erste Gleichstandsstelle behalten. Keine Rekonstruktion historischer Maxima aus Teildaten.
 
-[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+[Prüfergebnisse](docs/PHASE514G_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514G_METHOD.md)
 
 ## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
 

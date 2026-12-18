@@ -1,10 +1,16 @@
 # CraftDeja — aktueller Projektstand
 
+## 18.12.2026 · Phase 5.14H · Projektbilanz und Materialreserve
+
+Zwei G-Sitzungen als Text bestätigt. Im aktiven Durchgang A → B → D entstand ein Elixier ohne Punkt. H trennt Geldänderung, plausible Beschaffung, reale Beobachtungen und neuen Restbedarf. In D ist die Blumenreserve null. P95-Beispiele gelten ausschließlich für die Simulation. Titelzug, neue Vergleichsseiten und Lehrerzeiten sind offline geprüft. Installiert bleibt G. Keine produktive Auswertung und keine H-Livemessung.
+
+[Ergebnisse](docs/PHASE514H_RESULTS.md) · [Methode](docs/PHASE514H_METHOD.md) · [Matrix](docs/PHASE514H_MATRIX.tsv) · [Nächster Schritt](docs/PHASE514H_HANDOVER.md)
+
 ## 17.12.2026 · Phase 5.14G · Spielerführung und Messwerte
 
 F passiv beobachtet. 21 Abschlüsse bei 78/150 und Ziel 85 ohne AH-Sendung. G verbindet Übersicht und Skillbereich, trennt Angebote nach Kontext und hält das Blockmaximum über Detailrotationen. Im Zweisprachenmodell 20 statt 21 Berechnungen bei gleicher fachlicher Folge. Farbkonflikte 2332/2334/2335 bleiben offen. G nur lokal offline geprüft.
 
-[Prüfergebnisse](docs/PHASE514F_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514F_METHOD.md)
+[Prüfergebnisse](docs/PHASE514G_RESULTS.md) · [Berechnung und Quellen](docs/PHASE514G_METHOD.md)
 
 ## 17.12.2026 · Phase 5.14F · Persönlicher Berufsberater
 
